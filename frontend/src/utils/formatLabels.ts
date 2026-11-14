@@ -1,7 +1,16 @@
-import type { EvidenceLevel, MarkerRole, MarkerStatus } from '../types/api';
+import type {
+  CatalogName,
+  EvidenceLevel,
+  MarkerRole,
+  MarkerStatus,
+} from '../types/api';
 
 export function formatEvidenceLabel(level: EvidenceLevel) {
   return level.charAt(0).toUpperCase() + level.slice(1);
+}
+
+export function formatCatalogLabel(catalog: CatalogName) {
+  return catalog === 'manual' ? 'Manual' : 'Pipeline';
 }
 
 const statusLabels: Record<MarkerStatus, string> = {

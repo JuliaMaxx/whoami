@@ -6,6 +6,7 @@ rsID catalog and the search index from the approved entries.
 
 import json
 import logging
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import get_args
@@ -29,6 +30,7 @@ from backend.models.api import (
 )
 from backend.models.common import EvidenceLevel, TraitCategory
 from backend.models.trait import Marker, TraitEntry, evidence_note, is_approved
+from backend.models.trait import Section as EntrySection
 
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG_ROOT = ROOT / "data" / "catalog"
@@ -79,8 +81,8 @@ def load_catalogs(root: Path = CATALOG_ROOT) -> dict[CatalogName, Catalog]:
 # --- projections ---------------------------------------------------------------
 
 
-def _sections(sections: list[object]) -> list[Section]:
-    return [Section(title=item.title, body=item.body) for item in sections]  # type: ignore[attr-defined]
+def _sections(sections: Sequence[EntrySection]) -> list[Section]:
+    return [Section(title=item.title, body=item.body) for item in sections]
 
 
 def _meanings(marker: Marker) -> list[GenotypeMeaning]:
@@ -102,11 +104,13 @@ def _marker(entry: TraitEntry, marker: Marker) -> TraitMarker:
 
 
 def search_terms(entry: TraitEntry) -> list[str]:
-    """Extra words the catalog page filter can match: markers, genes, outcomes."""
+    """Extra words the catalog page filter can match: id, keywords, markers, genes.
+
+    Outcome labels ("Likely") are deliberately absent; they would match every
+    decision-table trait."""
     terms = [entry.id, *entry.keywords]
     for marker in entry.markers:
         terms.extend([marker.rsid, marker.gene])
-    terms.extend(outcome.label for outcome in entry.interpretation.outcomes.values())
     return list(dict.fromkeys(term for term in terms if term))
 
 
@@ -195,7 +199,6 @@ def _link(entry: TraitEntry, marker: Marker) -> RsidTraitLink:
         trait_name=entry.name,
         category=entry.category,
         description=marker.summary,
-        effect="; ".join(f"{m.genotype}: {m.effect}" for m in marker.genotype_meanings),
         role="primary" if marker is entry.primary_marker else "context",
         evidence_level=entry.evidence_level,
         genotype_meanings=_meanings(marker),
@@ -332,6 +335,8 @@ def search(
     limit: int = 8,
 ) -> SearchResponse:
     results: list[SearchResult] = []
+    if not query.strip():
+        return SearchResponse(query=query, results=results)
     for entry in catalog.traits.values():
         if category and entry.category != category:
             continue

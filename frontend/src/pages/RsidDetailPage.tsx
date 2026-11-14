@@ -177,14 +177,15 @@ function RsidDetailPage() {
                   value={formatRoleLabel(trait.role)}
                   tooltip="Primary markers decide the outcome; context markers are only reported as agreeing or disagreeing."
                 />
-                {trait.effect ? (
+                {trait.genotype_meanings.map((meaning) => (
                   <StatPill
-                    label="Effect"
-                    value={trait.effect}
+                    key={meaning.genotype}
+                    label={meaning.genotype}
+                    value={meaning.effect}
                     tone="accent"
-                    tooltip="Genotype directions recorded in the linked trait entry."
+                    tooltip={meaning.meaning}
                   />
-                ) : null}
+                ))}
               </div>
             </Link>
           ))}

@@ -1,4 +1,4 @@
-import type { components } from './generated-api';
+import type { components, operations } from './generated-api';
 
 // Aliases over the generated contract. Field names follow the original pages
 // where the meaning survived; replaced numbers became an evidence note, a
@@ -8,7 +8,12 @@ export type TraitCategory =
 export type EvidenceLevel =
   components['schemas']['TraitCatalogSummary']['evidence_level'];
 export type OutcomeTone = components['schemas']['OutcomeContent']['tone'];
-export type CatalogName = 'manual' | 'pipeline';
+// Every route takes the same ?catalog= query parameter.
+export type CatalogName = NonNullable<
+  NonNullable<
+    operations['read_traits_traits__get']['parameters']['query']
+  >['catalog']
+>;
 export type TraitSource = components['schemas']['TraitSource'];
 export type Section = components['schemas']['Section'];
 export type GenotypeMeaning = components['schemas']['GenotypeMeaning'];

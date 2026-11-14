@@ -12,7 +12,10 @@ router = APIRouter(prefix="/analyze", tags=["analyze"])
 @router.post(
     "/",
     response_model=list[TraitAnalysisSummary],
-    responses={415: {"model": UploadError, "description": "Unsupported DNA upload"}},
+    responses={
+        413: {"model": UploadError, "description": "Upload too large"},
+        415: {"model": UploadError, "description": "Unsupported DNA upload"},
+    },
 )
 async def analyze_dna(
     catalog: ActiveCatalog, upload: DnaUpload

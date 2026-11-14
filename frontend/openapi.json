@@ -53,6 +53,16 @@
               }
             }
           },
+          "413": {
+            "description": "Upload too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadError"
+                }
+              }
+            }
+          },
           "415": {
             "description": "Unsupported DNA upload",
             "content": {
@@ -232,6 +242,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TraitAnalysisDetail"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Upload too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadError"
                 }
               }
             }
@@ -901,10 +921,6 @@
             "type": "string",
             "title": "Description"
           },
-          "effect": {
-            "type": "string",
-            "title": "Effect"
-          },
           "role": {
             "type": "string",
             "enum": [
@@ -937,7 +953,6 @@
           "trait_name",
           "category",
           "description",
-          "effect",
           "role",
           "evidence_level",
           "genotype_meanings"

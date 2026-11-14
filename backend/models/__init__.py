@@ -1,3 +1,9 @@
+"""Shared parser models and the legacy catalog models.
+
+The public API models live in ``backend.models.api`` and the trait entry schema in
+``backend.models.trait``; the legacy response models are only reachable through
+``backend.models.legacy_api`` until the old engine is deleted."""
+
 from .analysis import (
     ContributionDirection,
     EvaluatedRule,
@@ -16,20 +22,6 @@ from .catalog import (
     TraitSource,
 )
 from .common import AnalysisOutcome, EvidenceLevel, SearchResultKind, TraitCategory
-from .legacy_api import (
-    RsidCatalogItem,
-    RsidDetail,
-    RsidTraitLink,
-    SearchResponse,
-    SearchResult,
-    TraitAnalysisDetail,
-    TraitAnalysisMetrics,
-    TraitAnalysisSummary,
-    TraitCatalogDetail,
-    TraitCatalogSummary,
-    TraitRuleAnalysis,
-    TraitRuleStatus,
-)
 
 __all__ = [
     "AnalysisOutcome",
@@ -40,25 +32,13 @@ __all__ = [
     "EvidenceLevel",
     "GenotypeInterpretation",
     "ParseResult",
-    "RsidCatalogItem",
-    "RsidDetail",
-    "RsidTraitLink",
-    "SearchResponse",
-    "SearchResult",
     "SearchResultKind",
-    "TraitAnalysisDetail",
-    "TraitAnalysisMetrics",
-    "TraitAnalysisSummary",
     "TraitCatalog",
-    "TraitCatalogDetail",
-    "TraitCatalogSummary",
     "TraitCategory",
     "TraitDefinition",
     "TraitEvaluation",
     "TraitResultContent",
     "TraitResultByOutcome",
-    "TraitRuleAnalysis",
-    "TraitRuleStatus",
     "TraitSource",
     "Variant",
 ]

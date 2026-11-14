@@ -259,8 +259,6 @@ export interface components {
             category: "nutrition" | "appearance" | "health" | "behavior";
             /** Description */
             description: string;
-            /** Effect */
-            effect: string;
             /**
              * Role
              * @enum {string}
@@ -550,6 +548,15 @@ export interface operations {
                     "application/json": components["schemas"]["TraitAnalysisSummary"][];
                 };
             };
+            /** @description Upload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadError"];
+                };
+            };
             /** @description Unsupported DNA upload */
             415: {
                 headers: {
@@ -658,6 +665,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TraitAnalysisDetail"];
+                };
+            };
+            /** @description Upload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadError"];
                 };
             };
             /** @description Unsupported DNA upload */

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, UploadFile
 
 from backend.models.api import (
     TraitAnalysisDetail,
@@ -9,7 +9,7 @@ from backend.models.api import (
 from backend.services.catalog import trait_detail, trait_summary
 from backend.services.evaluator import evaluate
 
-from .common import ActiveCatalog, DnaUpload
+from .common import ActiveCatalog, read_dna_upload
 
 router = APIRouter(prefix="/traits", tags=["traits"])
 
@@ -30,14 +30,19 @@ async def read_trait(trait_id: str, catalog: ActiveCatalog) -> TraitCatalogDetai
 @router.post(
     "/{trait_id}/evaluate",
     response_model=TraitAnalysisDetail,
-    responses={415: {"model": UploadError, "description": "Unsupported DNA upload"}},
+    responses={
+        413: {"model": UploadError, "description": "Upload too large"},
+        415: {"model": UploadError, "description": "Unsupported DNA upload"},
+    },
 )
 async def evaluate_trait(
-    trait_id: str, catalog: ActiveCatalog, upload: DnaUpload
+    trait_id: str, catalog: ActiveCatalog, file: UploadFile
 ) -> TraitAnalysisDetail:
     entry = catalog.traits.get(trait_id)
     if entry is None:
         raise HTTPException(status_code=404, detail="Trait not found")
+    # The trait is checked first so an unknown id never costs a file parse.
+    upload = await read_dna_upload(file)
     return TraitAnalysisDetail(
         trait=trait_detail(entry), analysis=evaluate(entry, upload)
     )

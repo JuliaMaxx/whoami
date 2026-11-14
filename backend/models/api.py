@@ -173,7 +173,6 @@ class RsidTraitLink(ApiModel):
     trait_name: str
     category: TraitCategory
     description: str
-    effect: str
     role: MarkerRole
     evidence_level: EvidenceLevel
     genotype_meanings: list[GenotypeMeaning]

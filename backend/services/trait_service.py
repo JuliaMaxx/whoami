@@ -1,4 +1,5 @@
-from backend.models import TraitAnalysisDetail, TraitAnalysisSummary, Variant
+from backend.models import Variant
+from backend.models.legacy_api import TraitAnalysisDetail, TraitAnalysisSummary
 from backend.services.trait_curation import (
     build_trait_result,
     evaluate_trait,

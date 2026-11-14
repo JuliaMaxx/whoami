@@ -9,8 +9,11 @@ import {
 import Button from '../components/Button';
 import useTraitCatalog from '../hooks/useTraitCatalog';
 import FilterPanel from '../components/FilterPanel';
+import { useAnalysisSession } from '../context/useAnalysisSession';
+import { formatCatalogLabel } from '../utils/formatLabels';
 
 function TraitCatalogPage() {
+  const { catalog } = useAnalysisSession();
   const { traits, errorMessage, isLoading, retry } = useTraitCatalog();
   const [filters, setFilters] = useState<TraitCatalogFilters>({
     query: '',
@@ -123,7 +126,12 @@ function TraitCatalogPage() {
         ]}
       />
 
-      {visibleTraits.length === 0 ? (
+      {traits.length === 0 ? (
+        <div className="ui-empty-state" role="status" aria-live="polite">
+          The {formatCatalogLabel(catalog)} catalog has no approved traits yet.
+          Use the catalog switch in the header to view the other catalog.
+        </div>
+      ) : visibleTraits.length === 0 ? (
         <div className="ui-empty-state" role="status" aria-live="polite">
           No catalog traits match the current search and filters.
         </div>

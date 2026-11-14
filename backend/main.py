@@ -1,3 +1,4 @@
+import logging
 import os
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -9,6 +10,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.routes import router
 from backend.services.catalog import CATALOG_ROOT, load_catalogs
 
+# Uvicorn configures only its own loggers; this makes the catalog summary and the
+# loader's "skipped" warnings visible on the console.
+logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(message)s")
+logger = logging.getLogger(__name__)
+
 
 def catalog_root() -> Path:
     """Tests and local experiments can point the app at another catalog folder."""
@@ -19,7 +25,15 @@ def catalog_root() -> Path:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[dict[str, object], None]:
     # Both catalogs are read once; every request picks one with ?catalog=.
-    yield {"catalogs": load_catalogs(catalog_root())}
+    catalogs = load_catalogs(catalog_root())
+    for catalog in catalogs.values():
+        logger.info(
+            "%s catalog: %d approved traits, %d files skipped",
+            catalog.name,
+            len(catalog.traits),
+            len(catalog.skipped),
+        )
+    yield {"catalogs": catalogs}
 
 
 app = FastAPI(title="Genomic Trait Visualizer", lifespan=lifespan)

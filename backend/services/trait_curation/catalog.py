@@ -12,6 +12,15 @@ from backend.models import (
     EvaluatedRule,
     EvidenceLevel,
     GenotypeInterpretation,
+    TraitCatalog,
+    TraitDefinition,
+    TraitEvaluation,
+    TraitResultContent,
+    TraitSource,
+    Variant,
+)
+from backend.models.common import TraitCategory
+from backend.models.legacy_api import (
     RsidCatalogItem,
     RsidDetail,
     RsidTraitLink,
@@ -20,18 +29,11 @@ from backend.models import (
     TraitAnalysisDetail,
     TraitAnalysisMetrics,
     TraitAnalysisSummary,
-    TraitCatalog,
     TraitCatalogDetail,
     TraitCatalogSummary,
-    TraitDefinition,
-    TraitEvaluation,
-    TraitResultContent,
     TraitRuleAnalysis,
     TraitRuleStatus,
-    TraitSource,
-    Variant,
 )
-from backend.models.common import TraitCategory
 
 CATALOG_PATH = Path(__file__).resolve().parents[3] / "data" / "traits.json"
 

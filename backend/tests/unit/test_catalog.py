@@ -89,7 +89,8 @@ def test_projections_follow_the_original_page_contract() -> None:
     entry = catalog.traits["alcohol_flush"]
     summary = trait_summary(entry)
     assert summary.strategy == "decision_table" and summary.marker_count == 1
-    assert {"rs671", "ALDH2", "Likely", "Less likely"} <= set(summary.search_terms)
+    assert {"rs671", "ALDH2"} <= set(summary.search_terms)
+    assert not {"Likely", "Less likely", "Unavailable"} & set(summary.search_terms)
     detail = trait_detail(entry)
     assert [marker.rsid for marker in detail.markers] == ["rs671"]
     assert detail.markers[0].role == "primary"

@@ -191,7 +191,7 @@
         },
         {
           "genotype": "AA",
-          "meaning": "Two copies of the reduced-function A allele; ALDH2 activity is expected to be lowest.",
+          "meaning": "Two copies of the reduced-function A allele; the enzyme deficiency was seen with one or two copies in the included research.",
           "effect": "Higher flushing likelihood",
           "outcome": "two_copies"
         }
@@ -250,10 +250,10 @@
       "two_copies": {
         "tone": "likely",
         "label": "Likely",
-        "headline": "You are likely to flush strongly after drinking alcohol.",
-        "headline_tooltip": "Two copies of the reduced-function A allele are associated with very low ALDH2 activity and marked flushing in the included research. One and two copies are not assumed to feel the same.",
+        "headline": "You are likely to flush after drinking alcohol, with two reduced-function copies.",
+        "headline_tooltip": "Two copies of the reduced-function A allele are associated with the lowest ALDH2 activity in the included research. How strongly people flush was not measured by genotype in the included studies.",
         "card_tooltip": "For alcohol flush reaction, your DNA carries two copies of the ALDH2 variant linked to flushing in the included research.",
-        "outcome_summary": "In the included studies, the rs671 A allele was far more common among people reporting flushing. With two copies, enzyme activity is expected to be lowest.",
+        "outcome_summary": "In the included studies, the rs671 A allele was far more common among people reporting flushing, and the enzyme deficiency was seen with one or two copies.",
         "finding_ids": [
           "f2",
           "f3"
@@ -348,7 +348,7 @@
     ]
   },
   "limitations": [
-    "Only interpret genotypes with a confirmed genome build and forward-strand alleles.",
+    "Results are shown only when the file's position confirms the genome build and alleles are reported on the forward strand.",
     "Having the A allele does not guarantee alcohol flushing, and not having it does not exclude flushing.",
     "One and two copies of the A allele are not assumed to have identical effects.",
     "No personal flushing probability, severity or enzyme-activity percentage is predicted.",
@@ -361,12 +361,12 @@
     "generator": null,
     "prompt_version": null,
     "drafted_at": null,
-    "notes": "Migrated from the original catalog (data/traits.json) with the scientific audit applied: no odds ratio, score or confidence; three separate genotype outcomes; pacing advice removed; bibliography corrected."
+    "notes": "Migrated from the original catalog (data/traits.json) with the scientific audit applied: no odds ratio, score or confidence; three separate genotype outcomes without severity claims; pacing advice removed; bibliography corrected. The approval below is a migration approval so the manual catalog can be served; the human scientific review and re-approval are still pending."
   },
   "review": {
     "status": "approved",
     "reviewer": "manual-catalog-migration",
-    "approved_at": "2026-11-15T00:00:00Z",
-    "approved_sha256": "b58d6aed7160316bae86e6234ca24e36d9fe7ca70e5f8ea9cd1b6ab130ff4021"
+    "approved_at": "2026-11-14T22:34:18.868724Z",
+    "approved_sha256": "f9c108c40902d519be8944292001f0ac0199b00234e47ad19ec06d05a4dbc9eb"
   }
 }

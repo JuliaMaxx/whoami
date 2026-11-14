@@ -7,7 +7,7 @@ import {
   hasObservedMarker,
   type AnalysisFilters,
 } from '../utils/searchFilters';
-import { formatMarkersFound } from '../utils/formatLabels';
+import { formatCatalogLabel, formatMarkersFound } from '../utils/formatLabels';
 
 import StatPill from '../components/StatPill';
 import TraitCard from '../components/TraitCard';
@@ -16,7 +16,7 @@ import LinkButton from '../components/LinkButton';
 import FilterPanel from '../components/FilterPanel';
 
 function AnalysisPage() {
-  const { selectedFile } = useAnalysisSession();
+  const { selectedFile, catalog } = useAnalysisSession();
   const { traits, errorMessage, isLoading, retry } =
     useTraitOverview(selectedFile);
 
@@ -96,6 +96,21 @@ function AnalysisPage() {
       <div className="ui-panel-error flex justify-between items-center">
         <p>{errorMessage}</p>
         <Button onClick={() => void retry()}>Retry</Button>
+      </div>
+    );
+  }
+
+  if (traits.length === 0) {
+    return (
+      <div>
+        <div className="ui-empty-state flex justify-between items-center flex-wrap gap-sm">
+          The {formatCatalogLabel(catalog)} catalog has no approved traits yet,
+          so nothing could be checked. Use the catalog switch in the header to
+          view the other catalog.
+          <LinkButton to="/" variant="secondary">
+            Back to upload
+          </LinkButton>
+        </div>
       </div>
     );
   }

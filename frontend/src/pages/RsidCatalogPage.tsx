@@ -118,7 +118,7 @@ function RsidCatalogPage() {
                     label="Evidence"
                     value={formatEvidenceLabel(rsid.evidence_level)}
                     tone="accent"
-                    tooltip="Strongest evidence level among current rules using this rsID."
+                    tooltip="Strongest evidence level among the catalog traits that use this rsID."
                   />
                 ) : null}
                 <StatPill

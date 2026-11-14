@@ -43,9 +43,7 @@ def parse_23andme(lines: list[str]) -> ParseResult:
             continue
 
         if len(parts) < 3:
-            msg = f"Line {line_number}: invalid format"
-            logger.warning(msg)
-            errors.append(msg)
+            errors.append(f"Line {line_number}: invalid format")
             continue
 
         rsid, chrom, pos = parts[0], parts[1], parts[2]
@@ -54,23 +52,17 @@ def parse_23andme(lines: list[str]) -> ParseResult:
         chrom = normalize_chromosome(chrom)
 
         if chrom not in VALID_CHROMOSOMES:
-            msg = f"Line {line_number}: invalid chromosome"
-            logger.warning(msg)
-            errors.append(msg)
+            errors.append(f"Line {line_number}: invalid chromosome")
             continue
 
         try:
             position = parse_position(pos)
         except ValueError:
-            msg = f"Line {line_number}: invalid position"
-            logger.warning(msg)
-            errors.append(msg)
+            errors.append(f"Line {line_number}: invalid position")
             continue
 
         if not is_standard_rsid(rsid):
-            msg = f"Line {line_number}: invalid rsid"
-            logger.warning(msg)
-            errors.append(msg)
+            errors.append(f"Line {line_number}: invalid rsid")
 
         genotype = normalize_genotype(genotype=parts[3]) if len(parts) > 3 else None
         # Keep the complete TSV field even when tolerant splitting loses characters.
@@ -81,9 +73,7 @@ def parse_23andme(lines: list[str]) -> ParseResult:
             else parts[3] if len(parts) > 3 else None
         )
         if genotype is None:
-            msg = f"Line {line_number}: invalid genotype"
-            logger.warning(msg)
-            errors.append(msg)
+            errors.append(f"Line {line_number}: invalid genotype")
 
         variants.append(
             Variant(
@@ -95,4 +85,7 @@ def parse_23andme(lines: list[str]) -> ParseResult:
             )
         )
 
+    if errors:
+        # One summary line; a real file has thousands of no-call rows.
+        logger.warning("23andMe parse: %d lines flagged (%s)", len(errors), errors[0])
     return ParseResult(variants=variants, errors=errors)

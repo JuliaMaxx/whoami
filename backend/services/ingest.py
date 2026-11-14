@@ -8,6 +8,7 @@ file's position with the marker's placements instead of trusting the header.
 import re
 from collections import Counter
 from dataclasses import dataclass, field
+from typing import Literal
 
 from backend.models.api import MarkerStatus
 from backend.models.trait import GenomeBuild, Marker, normalize_genotype
@@ -16,7 +17,11 @@ from backend.services.parsers import parse_23andme
 from backend.services.parsers.common import split_line
 
 AUTOSOMES = {str(number) for number in range(1, 23)}
-Orientation = str  # "forward", "reverse" or "unknown"
+Orientation = Literal["forward", "reverse", "unknown"]
+MAX_DIAGNOSTICS = 20
+# Parser messages about the call text itself are not reported: the raw call is
+# kept and classified per marker (no_call, partial, unsupported) when it matters.
+STRUCTURAL_PROBLEMS = ("invalid format", "invalid chromosome", "invalid position")
 
 
 @dataclass(frozen=True)
@@ -69,10 +74,9 @@ def read_upload(lines: list[str]) -> Upload:
             "Unsupported DNA format; this version reads identified 23andMe files."
         )
     diagnostics: list[str] = []
-    builds = {
-        value.rstrip(".")
-        for value in re.findall(r"\b(?:build\s*|grch)([^\s(),]+)", header)
-    }
+    # Only "build 37" / "GRCh37" style mentions count; the real 23andMe preamble
+    # also says "reference human assembly builds:", which must not be read as one.
+    builds = set(re.findall(r"\b(?:build|grch)\s*(\d+)", header))
     declared = _header_value(builds, "genome build", diagnostics)
     genome_build: GenomeBuild | None = None
     if declared in {"37", "38"}:
@@ -92,7 +96,11 @@ def read_upload(lines: list[str]) -> Upload:
     orientations = {
         {"plus": "forward", "minus": "reverse"}.get(value, value) for value in strands
     }
-    orientation = _header_value(orientations, "strand", diagnostics)
+    declared_strand = _header_value(orientations, "strand", diagnostics)
+    known: dict[str, Orientation] = {"forward": "forward", "reverse": "reverse"}
+    orientation: Orientation | None = None
+    if declared_strand is not None:
+        orientation = known.get(declared_strand, "unknown")
 
     parser_lines = list(lines)
     source_counts: Counter[str] = Counter()
@@ -117,7 +125,13 @@ def read_upload(lines: list[str]) -> Upload:
         elif parts:
             source_counts[parts[0].lower()] += 1
     parsed = parse_23andme(parser_lines)
-    diagnostics.extend(parsed.errors)
+    diagnostics.extend(
+        error for error in parsed.errors if error.endswith(STRUCTURAL_PROBLEMS)
+    )
+    if len(diagnostics) > MAX_DIAGNOSTICS:
+        hidden = len(diagnostics) - MAX_DIAGNOSTICS
+        diagnostics = diagnostics[:MAX_DIAGNOSTICS]
+        diagnostics.append(f"... and {hidden} more lines with problems.")
     parsed_counts = Counter(variant.rsid.lower() for variant in parsed.variants)
     # A malformed duplicate must not disappear and leave a clean call usable.
     invalid.update(
@@ -145,9 +159,8 @@ def read_upload(lines: list[str]) -> Upload:
 
 def call_status(genotype: str | None) -> MarkerStatus:
     """Classify one raw call; only a clean two-letter SNV call is usable."""
-    if genotype in (None, "", "--"):
+    if not genotype or set(genotype) <= {"-"}:
         return "no_call"
-    assert genotype is not None
     if re.fullmatch(r"[ACGT?\-]+", genotype) and any(c in genotype for c in "?-"):
         return "partial"
     if not re.fullmatch(r"[ACGTID]+", genotype):
