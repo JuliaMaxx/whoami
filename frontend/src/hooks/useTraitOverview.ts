@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAnalysisSession } from '../context/useAnalysisSession';
 import { analyzeDnaFile } from '../services/traitApi';
 import type { TraitAnalysisSummary } from '../types/api';
 
 function useTraitOverview(file: File | null) {
+  const { catalog } = useAnalysisSession();
   const [traits, setTraits] = useState<TraitAnalysisSummary[]>([]);
   const [errorMessage, setErrorMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -27,7 +29,7 @@ function useTraitOverview(file: File | null) {
     setErrorMessage('');
 
     try {
-      const data = await analyzeDnaFile(file, controller.signal);
+      const data = await analyzeDnaFile(file, catalog, controller.signal);
 
       if (!controller.signal.aborted) {
         setTraits(data);
@@ -36,7 +38,11 @@ function useTraitOverview(file: File | null) {
       if (!controller.signal.aborted) {
         console.error('Failed to analyze DNA file:', error);
         setTraits([]);
-        setErrorMessage('Unable to analyze your DNA file. Please try again.');
+        setErrorMessage(
+          error instanceof Error && error.message
+            ? `Unable to analyze your DNA file. ${error.message}`
+            : 'Unable to analyze your DNA file. Please try again.',
+        );
       }
     } finally {
       if (!controller.signal.aborted) {
@@ -44,7 +50,7 @@ function useTraitOverview(file: File | null) {
         controllerRef.current = null;
       }
     }
-  }, [file]);
+  }, [file, catalog]);
 
   useEffect(() => {
     void loadTraits();

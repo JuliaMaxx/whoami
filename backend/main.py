@@ -1,17 +1,25 @@
+import os
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.routes import router
-from backend.services.active_traits import load_active_traits
+from backend.services.catalog import CATALOG_ROOT, load_catalogs
+
+
+def catalog_root() -> Path:
+    """Tests and local experiments can point the app at another catalog folder."""
+    override = os.environ.get("WHOAMI_CATALOG_ROOT")
+    return Path(override).resolve() if override else CATALOG_ROOT
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[dict[str, object], None]:
-    # Request state receives this verified snapshot for the whole app lifetime.
-    yield {"active_traits": load_active_traits()}
+    # Both catalogs are read once; every request picks one with ?catalog=.
+    yield {"catalogs": load_catalogs(catalog_root())}
 
 
 app = FastAPI(title="Genomic Trait Visualizer", lifespan=lifespan)

@@ -4,8 +4,10 @@ import { useAnalysisSession } from '../context/useAnalysisSession';
 import useTraitOverview from '../hooks/useTraitOverview';
 import {
   filterAnalysisTraits,
+  hasObservedMarker,
   type AnalysisFilters,
 } from '../utils/searchFilters';
+import { formatMarkersFound } from '../utils/formatLabels';
 
 import StatPill from '../components/StatPill';
 import TraitCard from '../components/TraitCard';
@@ -21,7 +23,7 @@ function AnalysisPage() {
   const [filters, setFilters] = useState<AnalysisFilters>({
     query: '',
     likelihood: 'all',
-    confidence: 'all',
+    evidence: 'all',
     category: 'all',
   });
 
@@ -30,17 +32,17 @@ function AnalysisPage() {
   }
 
   const likelihoods = [
-    { value: 'all', label: 'All likelihoods' },
+    { value: 'all', label: 'All results' },
     { value: 'likely', label: 'Likely' },
-    { value: 'unlikely', label: 'Unlikely' },
-    { value: 'inconclusive', label: 'Inconclusive' },
+    { value: 'less_likely', label: 'Less likely' },
+    { value: 'uncertain', label: 'Uncertain' },
   ];
 
-  const confidenceLevels = [
-    { value: 'all', label: 'All confidence' },
-    { value: 'high', label: 'High' },
-    { value: 'medium', label: 'Medium' },
-    { value: 'low', label: 'Low' },
+  const evidenceLevels = [
+    { value: 'all', label: 'All evidence' },
+    { value: 'strong', label: 'Strong' },
+    { value: 'moderate', label: 'Moderate' },
+    { value: 'limited', label: 'Limited' },
   ];
 
   const categories = [
@@ -51,39 +53,32 @@ function AnalysisPage() {
     { value: 'behavior', label: 'Behavior' },
   ];
 
-  const traitsWithObservedRsids = traits.filter(
-    (trait) => trait.rule_statuses.some((rule) => rule.status !== 'missing'),
-  );
+  const shownTraits = traits.filter(hasObservedMarker);
   const visibleTraits = filterAnalysisTraits(traits, filters);
-  const matchedTraitCount = traitsWithObservedRsids.filter(
-    (trait) => trait.rule_statuses.some((rule) => rule.status === 'matched'),
+  const traitsWithResult = shownTraits.filter(
+    (trait) =>
+      trait.outcome !== 'unavailable' && trait.outcome !== 'educational',
   ).length;
-  const deterministicCount = traitsWithObservedRsids.filter(
-    (trait) => trait.result === 'likely' || trait.result === 'unlikely',
-  ).length;
-  const averageCoverage =
-    traitsWithObservedRsids.length > 0
-      ? Math.round(
-          (traitsWithObservedRsids.reduce(
-            (sum, trait) => sum + trait.coverage,
-            0,
-          ) /
-            traitsWithObservedRsids.length) *
-            100,
-        )
-      : 0;
+  const markersFound = shownTraits.reduce(
+    (sum, trait) => sum + trait.markers_found,
+    0,
+  );
+  const markersTotal = shownTraits.reduce(
+    (sum, trait) => sum + trait.markers_total,
+    0,
+  );
 
   const hasActiveFilters =
     filters.query !== '' ||
     filters.likelihood !== 'all' ||
-    filters.confidence !== 'all' ||
+    filters.evidence !== 'all' ||
     filters.category !== 'all';
 
   function resetFilters() {
     setFilters({
       query: '',
       likelihood: 'all',
-      confidence: 'all',
+      evidence: 'all',
       category: 'all',
     });
   }
@@ -105,7 +100,7 @@ function AnalysisPage() {
     );
   }
 
-  if (traitsWithObservedRsids.length === 0) {
+  if (shownTraits.length === 0) {
     return (
       <div>
         <div className="ui-empty-state flex justify-between items-center flex-wrap gap-sm">
@@ -126,13 +121,14 @@ function AnalysisPage() {
           <h1 className="ui-detail-title mb-lg">Trait analysis results.</h1>
           <p className="ui-detail-lede">
             Here are shown all the traits that could be checked using your
-            uploaded DNA file.Each card below gives a quick read on one trait.
-            Open any trait to see which rsIDs were found, which genotypes
-            matched the rule set, and how the final interpretation was produced.
+            uploaded DNA file. Each card below gives a quick read on one trait.
+            Open any trait to see which rsIDs were found, which genotype was
+            read, and how the reviewed decision table produced the outcome.
           </p>
           <p className="ui-detail-note">
-            Educational, not medical advice. SNP effects are probabilistic and
-            research can vary by study or population.
+            Educational, not medical advice. Every result is an association
+            reported in the included research, not a certainty, and research can
+            vary by study or population.
           </p>
         </div>
         <div className="ui-panel-subtle p-xl">
@@ -148,24 +144,19 @@ function AnalysisPage() {
           <div className="ui-pill-collection">
             <StatPill
               label="Shown traits"
-              value={String(traitsWithObservedRsids.length)}
+              value={String(shownTraits.length)}
               tooltip="Only traits with at least one rsID found in your uploaded file are shown here."
             />
             <StatPill
-              label="Traits with matches"
-              value={String(matchedTraitCount)}
+              label="Traits with a result"
+              value={String(traitsWithResult)}
               tone="accent"
-              tooltip="These are traits where at least one of your observed genotypes matched a curated rule used by the model."
+              tooltip="Traits whose primary marker had a usable call, so a reviewed outcome could be shown."
             />
             <StatPill
-              label="Deterministic results"
-              value={String(deterministicCount)}
-              tooltip="Deterministic means the result leaned clearly one way or the other: either 'likely' or 'unlikely'. Inconclusive traits are not counted here."
-            />
-            <StatPill
-              label="Average coverage"
-              value={`${averageCoverage}%`}
-              tooltip="Coverage tells you how much of each trait's rsID rule set could actually be checked using your uploaded DNA file."
+              label="Markers found"
+              value={formatMarkersFound(markersFound, markersTotal)}
+              tooltip="How many of the shown traits' markers had a usable call in your uploaded DNA file."
             />
           </div>
         </div>
@@ -185,8 +176,8 @@ function AnalysisPage() {
         filters={[
           {
             id: 'likelihood',
-            label: 'Likelihood',
-            ariaLabel: 'Likelihood filter',
+            label: 'Result',
+            ariaLabel: 'Result filter',
             value: filters.likelihood,
             onChange: (likelihood) => {
               if (likelihoods.map((l) => l.value).includes(likelihood)) {
@@ -199,19 +190,19 @@ function AnalysisPage() {
             options: likelihoods,
           },
           {
-            id: 'confidence',
-            label: 'Confidence',
-            ariaLabel: 'Confidence filter',
-            value: filters.confidence,
-            onChange: (confidence) => {
-              if (confidenceLevels.map((c) => c.value).includes(confidence)) {
+            id: 'evidence',
+            label: 'Evidence',
+            ariaLabel: 'Evidence filter',
+            value: filters.evidence,
+            onChange: (evidence) => {
+              if (evidenceLevels.map((e) => e.value).includes(evidence)) {
                 setFilters((current) => ({
                   ...current,
-                  confidence: confidence as typeof filters.confidence,
+                  evidence: evidence as typeof filters.evidence,
                 }));
               }
             },
-            options: confidenceLevels,
+            options: evidenceLevels,
           },
           {
             id: 'category',

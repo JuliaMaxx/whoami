@@ -5,8 +5,11 @@ import LinkButton from '../components/LinkButton';
 import StatPill from '../components/StatPill';
 import TraitDetailRsidCard from '../components/TraitDetailRsidCard';
 import { useAnalysisSession } from '../context/useAnalysisSession';
-import { formatConfidence } from '../utils/formatConfidence';
-import { formatPercent } from '../utils/formatPercent';
+import {
+  formatEvidenceLabel,
+  formatMarkersFound,
+  formatStatusLabel,
+} from '../utils/formatLabels';
 import DisclosurePanel from '../components/DisclosurePanel';
 import Button from '../components/Button';
 import SourceLink from '../components/SourceLink';
@@ -63,13 +66,7 @@ function TraitAnalysisPage() {
 
   const trait = traitDetail.trait;
   const analysis = traitDetail.analysis;
-  const observedCount = analysis.rules.filter(
-    (rule) => rule.status !== 'missing',
-  ).length;
-  const matchedCount = analysis.rules.filter(
-    (rule) => rule.status === 'matched',
-  ).length;
-  const scoreLabel = analysis.score === null ? 'Unavailable' : analysis.score.toFixed(2);
+  const primary = analysis.markers.find((marker) => marker.role === 'primary');
 
   return (
     <div className="ui-page-stack">
@@ -94,47 +91,47 @@ function TraitAnalysisPage() {
         <div className="flex justify-start items-center gap-md">
           <p className="ui-eyebrow">{trait.category}</p>
           <ResultToneBadge
-            result={analysis.result}
+            tone={analysis.tone}
+            label={analysis.result_content.label}
             tooltip={analysis.result_content.card_tooltip}
           />
         </div>
         <div className="ui-detail-hero-layout">
           <div>
-            <h1 className="ui-detail-title">{analysis.result_content.headline}</h1>
+            <h1 className="ui-detail-title">
+              {analysis.result_content.headline}
+            </h1>
             <p className="ui-detail-lede-lg">
               {analysis.result_content.outcome_summary}
             </p>
             <p className="ui-detail-note">
+              {analysis.result_content.headline_tooltip}
+            </p>
+            <p className="ui-detail-note">
               This view is based only on markers found in your uploaded file. It
-              is educational, not medical advice.
+              is an association from the included research, not a certainty, and
+              it is educational, not medical advice.
             </p>
           </div>
           <div className="ui-pill-collection">
             <StatPill
-              label="Confidence"
-              value={formatConfidence(analysis.confidence)}
+              label="Evidence"
+              value={formatEvidenceLabel(trait.evidence_level)}
               tone="accent"
-              tooltip="Confidence combines data completeness and evidence strength. It is not certainty."
+              tooltip={analysis.evidence_note}
             />
             <StatPill
-              label="Coverage"
-              value={formatPercent(analysis.coverage)}
-              tooltip="Coverage tells you what share of this trait's rsIDs were available in your file."
+              label="Markers found"
+              value={formatMarkersFound(
+                analysis.markers_found,
+                analysis.markers_total,
+              )}
+              tooltip="How many of this trait's markers had a usable call in your file."
             />
             <StatPill
-              label="Score"
-              value={scoreLabel}
-              tooltip="Combined direction of matched genotype rules."
-            />
-            <StatPill
-              label="Observed rsIDs"
-              value={String(observedCount)}
-              tooltip="Trait model rsIDs present in your uploaded file."
-            />
-            <StatPill
-              label="Matched rules"
-              value={String(matchedCount)}
-              tooltip="Observed rsIDs where your genotype matched a curated interpretation."
+              label="Outcome"
+              value={analysis.result_content.label}
+              tooltip="The reviewed outcome selected by the primary marker's genotype, or 'Unavailable' when it could not be read."
             />
           </div>
         </div>
@@ -159,49 +156,63 @@ function TraitAnalysisPage() {
         eyebrow="your marker trace"
         title="How your file was read"
       >
+        <p className="ui-paragraph-faint">
+          Read as {analysis.upload.provider}, {analysis.upload.rows_read} rows.
+          Alleles are assumed to be reported on the forward strand.
+        </p>
+        {analysis.upload.diagnostics.length > 0 ? (
+          <ul className="mt-2xs grid gap-4xs">
+            {analysis.upload.diagnostics.slice(0, 5).map((note) => (
+              <li key={note} className="ui-item-body-faint">
+                {note}
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <div className="ui-section-content-stack">
-          {analysis.rules.map((ruleAnalysis) => {
-            const rule = trait.rules.find(
-              (candidate) => candidate.rsid === ruleAnalysis.rsid,
+          {analysis.markers.map((markerAnalysis) => {
+            const marker = trait.markers.find(
+              (candidate) => candidate.rsid === markerAnalysis.rsid,
             );
-            return rule ? (
+            return marker ? (
               <TraitDetailRsidCard
-                key={ruleAnalysis.rsid}
-                analysis={ruleAnalysis}
-                rule={rule}
+                key={markerAnalysis.rsid}
+                analysis={markerAnalysis}
+                marker={marker}
               />
             ) : null;
           })}
         </div>
       </DisclosurePanel>
 
-      <DisclosurePanel
-        eyebrow="calculation details"
-        title="How the result formed"
-      >
+      <DisclosurePanel eyebrow="decision details" title="How the result formed">
         <div className="flex-wrap items-center gap-sm hidden md:flex">
           <div className="ui-flow-step">
-            <p className="ui-item-title">Observed markers</p>
+            <p className="ui-item-title">Primary marker</p>
             <p className="ui-item-body-brand">
-              {observedCount} out of {analysis.rules.length}
+              {primary ? primary.rsid : 'None'}
             </p>
           </div>
           <span className="ui-flow-arrow">-&gt;</span>
           <div className="ui-flow-step">
-            <p className="ui-item-title">Weighted score</p>
-            <p className="ui-item-body-brand">{scoreLabel}</p>
+            <p className="ui-item-title">Genotype</p>
+            <p className="ui-item-body-brand">
+              {primary
+                ? (primary.genotype ?? formatStatusLabel(primary.status))
+                : 'Not interpreted'}
+            </p>
           </div>
           <span className="ui-flow-arrow">-&gt;</span>
           <div className="ui-flow-step">
-            <p className="ui-item-title">Confidence</p>
+            <p className="ui-item-title">Outcome</p>
             <p className="ui-item-body-brand">
-              {formatConfidence(analysis.confidence)}
+              {analysis.result_content.label}
             </p>
           </div>
         </div>
 
         <div className="ui-section-content-grid">
-          {analysis.calculation_explanation.map((entry) => (
+          {analysis.result_explanation.map((entry) => (
             <div key={entry.title} className="ui-panel-subtle">
               <p className="ui-item-title">{entry.title}</p>
               <p className="ui-item-body">{entry.body}</p>

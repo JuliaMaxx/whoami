@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAnalysisSession } from '../context/useAnalysisSession';
 import { fetchTraitCatalog } from '../services/traitApi';
 import type { TraitCatalogSummary } from '../types/api';
 
 function useTraitCatalog() {
+  const { catalog } = useAnalysisSession();
   const [traits, setTraits] = useState<TraitCatalogSummary[]>([]);
   const [errorMessage, setErrorMessage] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -19,7 +21,7 @@ function useTraitCatalog() {
     setErrorMessage('');
 
     try {
-      const data = await fetchTraitCatalog(controller.signal);
+      const data = await fetchTraitCatalog(catalog, controller.signal);
 
       if (!controller.signal.aborted) {
         setTraits(data);
@@ -34,7 +36,7 @@ function useTraitCatalog() {
         setIsLoading(false);
       }
     }
-  }, []);
+  }, [catalog]);
 
   useEffect(() => {
     void loadCatalog();

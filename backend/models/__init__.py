@@ -5,7 +5,18 @@ from .analysis import (
     TraitEvaluation,
     Variant,
 )
-from .api import (
+from .catalog import (
+    ContentSection,
+    CuratedTraitRule,
+    GenotypeInterpretation,
+    TraitCatalog,
+    TraitDefinition,
+    TraitResultByOutcome,
+    TraitResultContent,
+    TraitSource,
+)
+from .common import AnalysisOutcome, EvidenceLevel, SearchResultKind, TraitCategory
+from .legacy_api import (
     RsidCatalogItem,
     RsidDetail,
     RsidTraitLink,
@@ -19,17 +30,6 @@ from .api import (
     TraitRuleAnalysis,
     TraitRuleStatus,
 )
-from .catalog import (
-    ContentSection,
-    CuratedTraitRule,
-    GenotypeInterpretation,
-    TraitCatalog,
-    TraitDefinition,
-    TraitResultByOutcome,
-    TraitResultContent,
-    TraitSource,
-)
-from .common import AnalysisOutcome, EvidenceLevel, SearchResultKind, TraitCategory
 
 __all__ = [
     "AnalysisOutcome",

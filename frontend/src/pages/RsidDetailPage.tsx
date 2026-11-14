@@ -2,20 +2,10 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 
 import Button from '../components/Button';
 import StatPill from '../components/StatPill';
-import { formatEvidenceLabel } from '../utils/formatLabels';
+import { formatEvidenceLabel, formatRoleLabel } from '../utils/formatLabels';
 import DisclosurePanel from '../components/DisclosurePanel';
 import SourceLink from '../components/SourceLink';
 import useRsidDetail from '../hooks/useRsidDetail';
-
-function scoreTone(score: number) {
-  if (score > 0) {
-    return 'ui-badge-success';
-  }
-  if (score < 0) {
-    return 'ui-badge-danger';
-  }
-  return 'ui-badge-warning';
-}
 
 function RsidDetailPage() {
   const { rsid = '' } = useParams();
@@ -72,8 +62,9 @@ function RsidDetailPage() {
             <h1 className="ui-detail-title">{detail.rsid}</h1>
             <p className="ui-detail-lede">{detail.technical_summary}</p>
             <p className="ui-detail-note">
-              Educational marker entry. Not medical advice; SNP effects are
-              probabilistic and research can disagree.
+              Educational marker entry. Not medical advice; every genotype
+              meaning is an association reported in the included research, not a
+              certainty.
             </p>
           </div>
           <div className="ui-pill-collection">
@@ -86,12 +77,12 @@ function RsidDetailPage() {
             <StatPill
               label="Linked traits"
               value={String(detail.traits.length)}
-              tooltip="Number of trait models that reference this rsID."
+              tooltip="Number of trait entries that reference this rsID."
             />
             <StatPill
               label="Genotypes"
               value={String(detail.genotype_meanings.length)}
-              tooltip="Count of curated genotype interpretations for this rsID."
+              tooltip="Count of reviewed genotype meanings for this rsID across the linked traits."
             />
             <StatPill
               label="Sources"
@@ -104,23 +95,23 @@ function RsidDetailPage() {
 
       <section className="mt-lg ui-panel">
         <p className="ui-eyebrow">technical data</p>
-        <h2 className="ui-section-title">Rule data in the current catalog</h2>
+        <h2 className="ui-section-title">
+          Genotype meanings in the current catalog
+        </h2>
         <div className="ui-section-content-grid">
           {detail.genotype_meanings.map((meaning) => (
             <div
-              key={`${meaning.genotype.join('-')}-${meaning.score}`}
+              key={`${meaning.genotype}-${meaning.meaning}`}
               className="ui-panel"
             >
               <div className="flex flex-wrap items-start justify-between gap-sm">
                 <div>
                   <p className="ui-eyebrow">genotype</p>
                   <p className="ui-paragraph-strong mt-2xs">
-                    {meaning.genotype.join(' / ')}
+                    {meaning.genotype}
                   </p>
                 </div>
-                <span className={`ui-result-badge ${scoreTone(meaning.score)}`}>
-                  {meaning.score.toFixed(2)}
-                </span>
+                <span className="ui-pill">{meaning.effect}</span>
               </div>
               <p className="mt-2xs ui-paragraph-muted">{meaning.meaning}</p>
             </div>
@@ -140,7 +131,7 @@ function RsidDetailPage() {
           </div>
           <div className="ui-section-content-grid">
             <div className="ui-panel-subtle">
-              <p className="ui-item-title">Rule description</p>
+              <p className="ui-item-title">Marker description</p>
               <p className="ui-item-body">{detail.description}</p>
             </div>
             {detail.story_sections.slice(0, 1).map((section) => (
@@ -175,20 +166,23 @@ function RsidDetailPage() {
               <h3 className="ui-card-link-heading">{trait.trait_name}</h3>
               <p className="ui-item-body">{trait.description}</p>
               <div className="ui-pill-collection">
-                {trait.evidence_level ? (
-                  <StatPill
-                    label="Evidence"
-                    value={formatEvidenceLabel(trait.evidence_level)}
-                    tooltip="Evidence level for this marker inside the linked trait model."
-                    tone="accent"
-                  />
-                ) : null}
+                <StatPill
+                  label="Evidence"
+                  value={formatEvidenceLabel(trait.evidence_level)}
+                  tooltip="Evidence level of the linked trait entry."
+                  tone="accent"
+                />
+                <StatPill
+                  label="Role"
+                  value={formatRoleLabel(trait.role)}
+                  tooltip="Primary markers decide the outcome; context markers are only reported as agreeing or disagreeing."
+                />
                 {trait.effect ? (
                   <StatPill
                     label="Effect"
                     value={trait.effect}
                     tone="accent"
-                    tooltip="Effect direction recorded in the curated rule set."
+                    tooltip="Genotype directions recorded in the linked trait entry."
                   />
                 ) : null}
               </div>

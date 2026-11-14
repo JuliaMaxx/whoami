@@ -1,18 +1,16 @@
 import type {
   EvidenceLevel,
+  OutcomeTone,
   RsidCatalogItem,
-  TraitCategory,
   TraitAnalysisSummary,
   TraitCatalogSummary,
-  TraitResultLabel,
+  TraitCategory,
 } from '../types/api';
-
-export type ConfidenceBand = 'high' | 'medium' | 'low';
 
 export type AnalysisFilters = {
   query: string;
-  likelihood: TraitResultLabel | 'all';
-  confidence: ConfidenceBand | 'all';
+  likelihood: OutcomeTone | 'all';
+  evidence: EvidenceLevel | 'all';
   category: TraitCategory | 'all';
 };
 
@@ -41,16 +39,8 @@ function matchesQuery(query: string, values: (string | null | undefined)[]) {
   return tokens.every((token) => haystack.includes(token));
 }
 
-export function getConfidenceBand(confidence: number): ConfidenceBand {
-  if (confidence >= 0.75) {
-    return 'high';
-  }
-
-  if (confidence >= 0.4) {
-    return 'medium';
-  }
-
-  return 'low';
+export function hasObservedMarker(trait: TraitAnalysisSummary) {
+  return trait.marker_statuses.some((marker) => marker.status !== 'missing');
 }
 
 export function filterAnalysisTraits(
@@ -58,11 +48,11 @@ export function filterAnalysisTraits(
   filters: AnalysisFilters,
 ) {
   return traits.filter((trait) => {
-    if (!trait.rule_statuses.some((rule) => rule.status !== 'missing')) {
+    if (!hasObservedMarker(trait)) {
       return false;
     }
 
-    if (filters.likelihood !== 'all' && trait.result !== filters.likelihood) {
+    if (filters.likelihood !== 'all' && trait.tone !== filters.likelihood) {
       return false;
     }
 
@@ -71,8 +61,8 @@ export function filterAnalysisTraits(
     }
 
     if (
-      filters.confidence !== 'all' &&
-      getConfidenceBand(trait.confidence) !== filters.confidence
+      filters.evidence !== 'all' &&
+      trait.evidence_level !== filters.evidence
     ) {
       return false;
     }
@@ -82,8 +72,9 @@ export function filterAnalysisTraits(
       trait.name,
       trait.category,
       trait.description,
-      trait.result,
-      ...trait.rule_statuses.map((rule) => rule.rsid),
+      trait.outcome_label,
+      trait.tone,
+      ...trait.marker_statuses.map((marker) => marker.rsid),
     ]);
   });
 }

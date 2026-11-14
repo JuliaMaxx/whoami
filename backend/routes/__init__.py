@@ -1,9 +1,9 @@
 from fastapi import APIRouter
 
-from .analyze_dna import router as analyze_router
+from .analyze import router as analyze_router
+from .rsids import router as rsid_router
 from .search import router as search_router
 from .traits import router as traits_router
-from .traits import rsid_router
 
 router = APIRouter()
 router.include_router(analyze_router)

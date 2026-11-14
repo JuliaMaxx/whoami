@@ -3,7 +3,10 @@ repos:
     rev: v4.6.0
     hooks:
       - id: trailing-whitespace
+        exclude: ^(curation/examples|data/releases)/
       - id: end-of-file-fixer
+        # Saved API responses are hash-verified byte for byte; never rewrite them.
+        exclude: ^(curation/examples|data/releases)/
       - id: check-yaml
 
   - repo: https://github.com/psf/black

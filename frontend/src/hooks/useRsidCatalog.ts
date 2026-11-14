@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAnalysisSession } from '../context/useAnalysisSession';
 import { fetchRsidCatalog } from '../services/traitApi';
 import type { RsidCatalogItem } from '../types/api';
 
 function useRsidCatalog() {
+  const { catalog } = useAnalysisSession();
   const [rsids, setRsids] = useState<RsidCatalogItem[]>([]);
   const [errorMessage, setErrorMessage] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -19,7 +21,7 @@ function useRsidCatalog() {
     setErrorMessage('');
 
     try {
-      const data = await fetchRsidCatalog(controller.signal);
+      const data = await fetchRsidCatalog(catalog, controller.signal);
 
       if (!controller.signal.aborted) {
         setRsids(data);
@@ -34,7 +36,7 @@ function useRsidCatalog() {
         setIsLoading(false);
       }
     }
-  }, []);
+  }, [catalog]);
 
   useEffect(() => {
     void loadCatalog();

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAnalysisSession } from '../context/useAnalysisSession';
 import { evaluateTrait } from '../services/traitApi';
 import type { TraitAnalysisDetail } from '../types/api';
 
@@ -6,8 +7,10 @@ function useTraitDetailAnalysis(
   file: File | null,
   traitId: string | undefined,
 ) {
-  const [traitDetail, setTraitDetail] =
-    useState<TraitAnalysisDetail | null>(null);
+  const { catalog } = useAnalysisSession();
+  const [traitDetail, setTraitDetail] = useState<TraitAnalysisDetail | null>(
+    null,
+  );
   const [errorMessage, setErrorMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
@@ -31,7 +34,12 @@ function useTraitDetailAnalysis(
     setErrorMessage('');
 
     try {
-      const data = await evaluateTrait(traitId, file, controller.signal);
+      const data = await evaluateTrait(
+        traitId,
+        file,
+        catalog,
+        controller.signal,
+      );
 
       if (!controller.signal.aborted) {
         setTraitDetail(data);
@@ -51,7 +59,7 @@ function useTraitDetailAnalysis(
         controllerRef.current = null;
       }
     }
-  }, [file, traitId]);
+  }, [file, traitId, catalog]);
 
   useEffect(() => {
     void loadDetail();

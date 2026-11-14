@@ -12,15 +12,31 @@
         ],
         "summary": "Analyze Dna",
         "operationId": "analyze_dna_analyze__post",
+        "parameters": [
+          {
+            "name": "catalog",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "manual",
+                "pipeline"
+              ],
+              "type": "string",
+              "default": "pipeline",
+              "title": "Catalog"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/Body_analyze_dna_analyze__post"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -28,10 +44,10 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/TraitAnalysisSummary"
                   },
-                  "type": "array",
                   "title": "Response Analyze Dna Analyze  Post"
                 }
               }
@@ -67,17 +83,43 @@
         ],
         "summary": "Read Traits",
         "operationId": "read_traits_traits__get",
+        "parameters": [
+          {
+            "name": "catalog",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "manual",
+                "pipeline"
+              ],
+              "type": "string",
+              "default": "pipeline",
+              "title": "Catalog"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/TraitCatalogSummary"
                   },
-                  "type": "array",
                   "title": "Response Read Traits Traits  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -100,6 +142,20 @@
             "schema": {
               "type": "string",
               "title": "Trait Id"
+            }
+          },
+          {
+            "name": "catalog",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "manual",
+                "pipeline"
+              ],
+              "type": "string",
+              "default": "pipeline",
+              "title": "Catalog"
             }
           }
         ],
@@ -142,6 +198,20 @@
             "schema": {
               "type": "string",
               "title": "Trait Id"
+            }
+          },
+          {
+            "name": "catalog",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "manual",
+                "pipeline"
+              ],
+              "type": "string",
+              "default": "pipeline",
+              "title": "Catalog"
             }
           }
         ],
@@ -195,19 +265,44 @@
           "rsids"
         ],
         "summary": "Read Rsids",
-        "description": "Marker browsing is withheld until it can present published content.",
         "operationId": "read_rsids_rsids__get",
+        "parameters": [
+          {
+            "name": "catalog",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "manual",
+                "pipeline"
+              ],
+              "type": "string",
+              "default": "pipeline",
+              "title": "Catalog"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/RsidCatalogItem"
                   },
-                  "type": "array",
                   "title": "Response Read Rsids Rsids  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -230,6 +325,20 @@
             "schema": {
               "type": "string",
               "title": "Rsid"
+            }
+          },
+          {
+            "name": "catalog",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "manual",
+                "pipeline"
+              ],
+              "type": "string",
+              "default": "pipeline",
+              "title": "Catalog"
             }
           }
         ],
@@ -263,7 +372,6 @@
           "search"
         ],
         "summary": "Search",
-        "description": "Search is withheld until it can present the reviewed catalog correctly.",
         "operationId": "search_search__get",
         "parameters": [
           {
@@ -331,6 +439,20 @@
               "default": 8,
               "title": "Limit"
             }
+          },
+          {
+            "name": "catalog",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "manual",
+                "pipeline"
+              ],
+              "type": "string",
+              "default": "pipeline",
+              "title": "Catalog"
+            }
           }
         ],
         "responses": {
@@ -360,82 +482,6 @@
   },
   "components": {
     "schemas": {
-      "AlleleCountInterpretation": {
-        "properties": {
-          "strategy": {
-            "type": "string",
-            "const": "allele_count",
-            "title": "Strategy"
-          },
-          "claim_ids": {
-            "items": {
-              "type": "string",
-              "minLength": 1
-            },
-            "type": "array",
-            "minItems": 1,
-            "title": "Claim Ids"
-          },
-          "requirements": {
-            "$ref": "#/components/schemas/VariantRequirements"
-          },
-          "counted_allele": {
-            "type": "string",
-            "enum": [
-              "A",
-              "C",
-              "G",
-              "T"
-            ],
-            "title": "Counted Allele"
-          },
-          "rules": {
-            "items": {
-              "$ref": "#/components/schemas/AlleleCountRule"
-            },
-            "type": "array",
-            "minItems": 1,
-            "title": "Rules"
-          },
-          "unavailable_policy": {
-            "type": "string",
-            "const": "withhold",
-            "title": "Unavailable Policy"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "strategy",
-          "claim_ids",
-          "requirements",
-          "counted_allele",
-          "rules",
-          "unavailable_policy"
-        ],
-        "title": "AlleleCountInterpretation"
-      },
-      "AlleleCountRule": {
-        "properties": {
-          "genotype": {
-            "type": "string",
-            "title": "Genotype"
-          },
-          "copies": {
-            "type": "integer",
-            "maximum": 2.0,
-            "minimum": 0.0,
-            "title": "Copies"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "genotype",
-          "copies"
-        ],
-        "title": "AlleleCountRule"
-      },
       "Body_analyze_dna_analyze__post": {
         "properties": {
           "file": {
@@ -464,374 +510,19 @@
         ],
         "title": "Body_evaluate_trait_traits__trait_id__evaluate_post"
       },
-      "ClaimType": {
-        "type": "string",
-        "enum": [
-          "trait_association",
-          "variant_effect",
-          "gene_function",
-          "biological_mechanism",
-          "population_limitation",
-          "study_limitation",
-          "other"
-        ],
-        "title": "ClaimType"
-      },
-      "ContentSection": {
-        "properties": {
-          "title": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Title"
-          },
-          "body": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Body"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "title",
-          "body"
-        ],
-        "title": "ContentSection"
-      },
-      "EducationalInterpretation": {
-        "properties": {
-          "strategy": {
-            "type": "string",
-            "const": "educational",
-            "title": "Strategy"
-          },
-          "claim_ids": {
-            "items": {
-              "type": "string",
-              "minLength": 1
-            },
-            "type": "array",
-            "minItems": 1,
-            "title": "Claim Ids"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "strategy",
-          "claim_ids"
-        ],
-        "title": "EducationalInterpretation"
-      },
-      "EvidenceLocation": {
-        "properties": {
-          "locator": {
-            "anyOf": [
-              {
-                "type": "string",
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Locator"
-          },
-          "section": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 200,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Section"
-          },
-          "page": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 50,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Page"
-          },
-          "paragraph": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 1.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Paragraph"
-          },
-          "table": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 50,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Table"
-          },
-          "figure": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 50,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Figure"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "EvidenceLocation"
-      },
-      "EvidenceSource": {
-        "properties": {
-          "source_id": {
-            "type": "string",
-            "maxLength": 128,
-            "minLength": 1,
-            "title": "Source Id"
-          },
-          "source_type": {
-            "$ref": "#/components/schemas/SourceType"
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "url": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 2048
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Url"
-          },
-          "title": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 500
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Title"
-          },
-          "doi": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 128
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Doi"
-          },
-          "pmid": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 32
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Pmid"
-          },
-          "pmcid": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 32
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Pmcid"
-          },
-          "publication_year": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 2200.0,
-                "minimum": 1500.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Publication Year"
-          },
-          "retrieved_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Retrieved At"
-          },
-          "source_version": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 128
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Version"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "source_id",
-          "source_type",
-          "name"
-        ],
-        "title": "EvidenceSource"
-      },
-      "ExplanationText": {
-        "properties": {
-          "content_id": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Content Id"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "description",
-              "simple_summary",
-              "technical_summary",
-              "mental_model",
-              "model_limit_summary",
-              "practical_takeaway",
-              "simple_explanation",
-              "technical_explanation",
-              "research_spotlight",
-              "calculation_notes",
-              "card_tooltip",
-              "headline",
-              "headline_tooltip",
-              "outcome_summary"
-            ],
-            "title": "Kind"
-          },
-          "title": {
-            "anyOf": [
-              {
-                "type": "string",
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Title"
-          },
-          "body": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Body"
-          },
-          "claim_ids": {
-            "items": {
-              "type": "string",
-              "minLength": 1
-            },
-            "type": "array",
-            "minItems": 1,
-            "title": "Claim Ids"
-          },
-          "result_key": {
-            "anyOf": [
-              {
-                "type": "string",
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Result Key"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "content_id",
-          "kind",
-          "body",
-          "claim_ids"
-        ],
-        "title": "ExplanationText",
-        "description": "Shared explanation value fields, without authoring or review metadata."
-      },
-      "GenotypeInterpretation": {
+      "GenotypeMeaning": {
         "properties": {
           "genotype": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "minItems": 1,
+            "type": "string",
             "title": "Genotype"
           },
           "meaning": {
             "type": "string",
-            "minLength": 1,
             "title": "Meaning"
           },
           "effect": {
             "type": "string",
-            "minLength": 1,
             "title": "Effect"
-          },
-          "score": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": -1.0,
-            "title": "Score"
           }
         },
         "additionalProperties": false,
@@ -839,10 +530,9 @@
         "required": [
           "genotype",
           "meaning",
-          "effect",
-          "score"
+          "effect"
         ],
-        "title": "GenotypeInterpretation"
+        "title": "GenotypeMeaning"
       },
       "HTTPValidationError": {
         "properties": {
@@ -857,156 +547,192 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
-      "PublishedClaim": {
+      "MarkerAnalysis": {
         "properties": {
-          "claim_id": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Claim Id"
-          },
-          "claim_type": {
-            "$ref": "#/components/schemas/ClaimType"
-          },
-          "statement": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Statement"
-          },
-          "evidence_ids": {
-            "items": {
-              "type": "string",
-              "minLength": 1
-            },
-            "type": "array",
-            "minItems": 1,
-            "title": "Evidence Ids"
-          },
-          "scope": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Scope"
-          },
-          "limitations": {
-            "items": {
-              "type": "string",
-              "minLength": 1
-            },
-            "type": "array",
-            "minItems": 1,
-            "title": "Limitations"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "claim_id",
-          "claim_type",
-          "statement",
-          "evidence_ids",
-          "scope",
-          "limitations"
-        ],
-        "title": "PublishedClaim"
-      },
-      "PublishedEvidence": {
-        "properties": {
-          "evidence_id": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Evidence Id"
-          },
-          "claim_type": {
-            "$ref": "#/components/schemas/ClaimType"
-          },
-          "statement": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Statement"
-          },
-          "source_ids": {
-            "items": {
-              "type": "string",
-              "minLength": 1
-            },
-            "type": "array",
-            "maxItems": 1,
-            "minItems": 1,
-            "title": "Source Ids"
-          },
-          "source_location": {
-            "$ref": "#/components/schemas/EvidenceLocation"
-          },
           "rsid": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^rs\\d+$"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "Rsid"
           },
           "gene": {
-            "anyOf": [
-              {
-                "type": "string",
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "Gene"
           },
-          "phenotype": {
-            "anyOf": [
-              {
-                "type": "string",
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
+          "role": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "context"
             ],
-            "title": "Phenotype"
+            "title": "Role"
           },
-          "effect_allele": {
-            "anyOf": [
-              {
-                "type": "string",
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
+          "status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "missing",
+              "no_call",
+              "partial",
+              "conflicting",
+              "unsupported",
+              "build_mismatch"
             ],
-            "title": "Effect Allele"
+            "title": "Status"
           },
-          "effect_direction": {
+          "status_explanation": {
+            "type": "string",
+            "title": "Status Explanation"
+          },
+          "genotype": {
             "anyOf": [
               {
-                "type": "string",
-                "minLength": 1
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Effect Direction"
+            "title": "Genotype"
+          },
+          "genome_build": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "GRCh37",
+                  "GRCh38"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Genome Build"
+          },
+          "meaning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meaning"
+          },
+          "effect": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effect"
+          },
+          "agreement": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "agrees",
+                  "disagrees"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agreement"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "evidence_id",
-          "claim_type",
-          "statement",
-          "source_ids",
-          "source_location"
+          "rsid",
+          "gene",
+          "role",
+          "status",
+          "status_explanation",
+          "genotype",
+          "genome_build",
+          "meaning",
+          "effect",
+          "agreement"
         ],
-        "title": "PublishedEvidence"
+        "title": "MarkerAnalysis"
+      },
+      "MarkerStatusItem": {
+        "properties": {
+          "rsid": {
+            "type": "string",
+            "title": "Rsid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "missing",
+              "no_call",
+              "partial",
+              "conflicting",
+              "unsupported",
+              "build_mismatch"
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rsid",
+          "status"
+        ],
+        "title": "MarkerStatusItem"
+      },
+      "OutcomeContent": {
+        "properties": {
+          "tone": {
+            "type": "string",
+            "enum": [
+              "likely",
+              "less_likely",
+              "uncertain"
+            ],
+            "title": "Tone"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "headline_tooltip": {
+            "type": "string",
+            "title": "Headline Tooltip"
+          },
+          "card_tooltip": {
+            "type": "string",
+            "title": "Card Tooltip"
+          },
+          "outcome_summary": {
+            "type": "string",
+            "title": "Outcome Summary"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tone",
+          "label",
+          "headline",
+          "headline_tooltip",
+          "card_tooltip",
+          "outcome_summary"
+        ],
+        "title": "OutcomeContent"
       },
       "RsidCatalogItem": {
         "properties": {
@@ -1031,7 +757,7 @@
           },
           "trait_count": {
             "type": "integer",
-            "minimum": 0.0,
+            "minimum": 1.0,
             "title": "Trait Count"
           },
           "evidence_level": {
@@ -1093,7 +819,7 @@
           },
           "genotype_meanings": {
             "items": {
-              "$ref": "#/components/schemas/GenotypeInterpretation"
+              "$ref": "#/components/schemas/GenotypeMeaning"
             },
             "type": "array",
             "title": "Genotype Meanings"
@@ -1114,14 +840,14 @@
           },
           "story_sections": {
             "items": {
-              "$ref": "#/components/schemas/ContentSection"
+              "$ref": "#/components/schemas/Section"
             },
             "type": "array",
             "title": "Story Sections"
           },
           "interpretation_notes": {
             "items": {
-              "$ref": "#/components/schemas/ContentSection"
+              "$ref": "#/components/schemas/Section"
             },
             "type": "array",
             "title": "Interpretation Notes"
@@ -1179,6 +905,14 @@
             "type": "string",
             "title": "Effect"
           },
+          "role": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "context"
+            ],
+            "title": "Role"
+          },
           "evidence_level": {
             "type": "string",
             "enum": [
@@ -1188,12 +922,12 @@
             ],
             "title": "Evidence Level"
           },
-          "source_refs": {
+          "genotype_meanings": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/GenotypeMeaning"
             },
             "type": "array",
-            "title": "Source Refs"
+            "title": "Genotype Meanings"
           }
         },
         "additionalProperties": false,
@@ -1204,8 +938,9 @@
           "category",
           "description",
           "effect",
+          "role",
           "evidence_level",
-          "source_refs"
+          "genotype_meanings"
         ],
         "title": "RsidTraitLink"
       },
@@ -1269,16 +1004,24 @@
         ],
         "title": "SearchResult"
       },
-      "SourceType": {
-        "type": "string",
-        "enum": [
-          "scientific_publication",
-          "variant_database",
-          "association_database",
-          "review_article",
-          "other"
+      "Section": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "body"
         ],
-        "title": "SourceType"
+        "title": "Section"
       },
       "TraitAnalysisDetail": {
         "properties": {
@@ -1299,190 +1042,84 @@
       },
       "TraitAnalysisMetrics": {
         "properties": {
-          "status": {
+          "outcome": {
+            "type": "string",
+            "title": "Outcome"
+          },
+          "tone": {
             "type": "string",
             "enum": [
-              "evaluated",
-              "unavailable",
-              "educational"
+              "likely",
+              "less_likely",
+              "uncertain"
             ],
-            "title": "Status"
+            "title": "Tone"
           },
-          "copies": {
+          "result_content": {
+            "$ref": "#/components/schemas/OutcomeContent"
+          },
+          "unavailable_reason": {
             "anyOf": [
               {
-                "type": "integer",
-                "maximum": 2.0,
-                "minimum": 0.0
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Copies"
+            "title": "Unavailable Reason"
           },
-          "reason": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "missing_genotype",
-                  "invalid_genotype",
-                  "unsupported_allele",
-                  "missing_representation",
-                  "unsupported_build",
-                  "unsupported_orientation",
-                  "incompatible_representation"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason"
-          },
-          "explanations": {
+          "markers": {
             "items": {
-              "$ref": "#/components/schemas/ExplanationText"
+              "$ref": "#/components/schemas/MarkerAnalysis"
             },
             "type": "array",
-            "title": "Explanations"
+            "minItems": 1,
+            "title": "Markers"
           },
-          "observation_status": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "usable",
-                  "absent",
-                  "no_call",
-                  "partial",
-                  "invalid",
-                  "conflicting",
-                  "unresolved",
-                  "incompatible",
-                  "unsupported"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Observation Status"
+          "markers_found": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Markers Found"
           },
-          "observation_diagnostics": {
+          "markers_total": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Markers Total"
+          },
+          "evidence_note": {
+            "type": "string",
+            "title": "Evidence Note"
+          },
+          "result_explanation": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/Section"
             },
             "type": "array",
-            "title": "Observation Diagnostics"
+            "title": "Result Explanation"
+          },
+          "upload": {
+            "$ref": "#/components/schemas/UploadSummary"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "status",
-          "explanations",
-          "observation_status",
-          "observation_diagnostics"
+          "outcome",
+          "tone",
+          "result_content",
+          "unavailable_reason",
+          "markers",
+          "markers_found",
+          "markers_total",
+          "evidence_note",
+          "result_explanation",
+          "upload"
         ],
         "title": "TraitAnalysisMetrics"
       },
       "TraitAnalysisSummary": {
         "properties": {
-          "release_id": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$",
-            "title": "Release Id"
-          },
-          "manifest_sha256": {
-            "type": "string",
-            "pattern": "^[a-f0-9]{64}$",
-            "title": "Manifest Sha256"
-          },
-          "release_set_id": {
-            "type": "string",
-            "pattern": "^[a-f0-9]{64}$",
-            "title": "Release Set Id"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "evaluated",
-              "unavailable",
-              "educational"
-            ],
-            "title": "Status"
-          },
-          "copies": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 2.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Copies"
-          },
-          "reason": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "missing_genotype",
-                  "invalid_genotype",
-                  "unsupported_allele",
-                  "missing_representation",
-                  "unsupported_build",
-                  "unsupported_orientation",
-                  "incompatible_representation"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason"
-          },
-          "explanations": {
-            "items": {
-              "$ref": "#/components/schemas/ExplanationText"
-            },
-            "type": "array",
-            "title": "Explanations"
-          },
-          "observation_status": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "usable",
-                  "absent",
-                  "no_call",
-                  "partial",
-                  "invalid",
-                  "conflicting",
-                  "unresolved",
-                  "incompatible",
-                  "unsupported"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Observation Status"
-          },
-          "observation_diagnostics": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Observation Diagnostics"
-          },
           "trait_id": {
             "type": "string",
             "title": "Trait Id"
@@ -1491,72 +1128,100 @@
             "type": "string",
             "title": "Name"
           },
-          "strategy": {
+          "category": {
             "type": "string",
             "enum": [
-              "allele_count",
-              "educational"
+              "nutrition",
+              "appearance",
+              "health",
+              "behavior"
             ],
-            "title": "Strategy"
+            "title": "Category"
           },
-          "sources": {
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "evidence_level": {
+            "type": "string",
+            "enum": [
+              "strong",
+              "moderate",
+              "limited"
+            ],
+            "title": "Evidence Level"
+          },
+          "evidence_note": {
+            "type": "string",
+            "title": "Evidence Note"
+          },
+          "outcome": {
+            "type": "string",
+            "title": "Outcome"
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "likely",
+              "less_likely",
+              "uncertain"
+            ],
+            "title": "Tone"
+          },
+          "outcome_label": {
+            "type": "string",
+            "title": "Outcome Label"
+          },
+          "result_badge_tooltip": {
+            "type": "string",
+            "title": "Result Badge Tooltip"
+          },
+          "marker_statuses": {
             "items": {
-              "$ref": "#/components/schemas/EvidenceSource"
+              "$ref": "#/components/schemas/MarkerStatusItem"
             },
             "type": "array",
-            "title": "Sources"
+            "minItems": 1,
+            "title": "Marker Statuses"
           },
-          "claims": {
-            "items": {
-              "$ref": "#/components/schemas/PublishedClaim"
-            },
-            "type": "array",
-            "title": "Claims"
+          "markers_found": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Markers Found"
+          },
+          "markers_total": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Markers Total"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "release_id",
-          "manifest_sha256",
-          "release_set_id",
-          "status",
-          "explanations",
-          "observation_status",
-          "observation_diagnostics",
           "trait_id",
           "name",
-          "strategy",
-          "sources",
-          "claims"
+          "category",
+          "description",
+          "evidence_level",
+          "evidence_note",
+          "outcome",
+          "tone",
+          "outcome_label",
+          "result_badge_tooltip",
+          "marker_statuses",
+          "markers_found",
+          "markers_total"
         ],
         "title": "TraitAnalysisSummary"
       },
       "TraitCatalogDetail": {
         "properties": {
-          "release_id": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$",
-            "title": "Release Id"
-          },
-          "manifest_sha256": {
-            "type": "string",
-            "pattern": "^[a-f0-9]{64}$",
-            "title": "Manifest Sha256"
-          },
-          "release_set_id": {
-            "type": "string",
-            "pattern": "^[a-f0-9]{64}$",
-            "title": "Release Set Id"
-          },
           "id": {
             "type": "string",
-            "pattern": "^[a-z0-9_]+$",
             "title": "Id"
           },
           "name": {
             "type": "string",
-            "minLength": 1,
             "title": "Name"
           },
           "category": {
@@ -1571,95 +1236,141 @@
           },
           "description": {
             "type": "string",
-            "minLength": 1,
             "title": "Description"
+          },
+          "simple_summary": {
+            "type": "string",
+            "title": "Simple Summary"
+          },
+          "technical_summary": {
+            "type": "string",
+            "title": "Technical Summary"
+          },
+          "model_limit_summary": {
+            "type": "string",
+            "title": "Model Limit Summary"
+          },
+          "evidence_level": {
+            "type": "string",
+            "enum": [
+              "strong",
+              "moderate",
+              "limited"
+            ],
+            "title": "Evidence Level"
+          },
+          "evidence_note": {
+            "type": "string",
+            "title": "Evidence Note"
+          },
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keywords"
           },
           "sources": {
             "items": {
-              "$ref": "#/components/schemas/EvidenceSource"
+              "$ref": "#/components/schemas/TraitSource"
             },
             "type": "array",
-            "minItems": 1,
             "title": "Sources"
           },
-          "evidence": {
+          "simple_explanation": {
             "items": {
-              "$ref": "#/components/schemas/PublishedEvidence"
+              "$ref": "#/components/schemas/Section"
             },
             "type": "array",
-            "minItems": 1,
-            "title": "Evidence"
+            "title": "Simple Explanation"
           },
-          "claims": {
+          "genetic_explanation": {
             "items": {
-              "$ref": "#/components/schemas/PublishedClaim"
+              "$ref": "#/components/schemas/Section"
             },
             "type": "array",
-            "minItems": 1,
-            "title": "Claims"
+            "title": "Genetic Explanation"
           },
-          "interpretation": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/AlleleCountInterpretation"
-              },
-              {
-                "$ref": "#/components/schemas/EducationalInterpretation"
-              }
+          "technical_explanation": {
+            "items": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "type": "array",
+            "title": "Technical Explanation"
+          },
+          "practical_takeaway": {
+            "items": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "type": "array",
+            "title": "Practical Takeaway"
+          },
+          "research_spotlight": {
+            "items": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "type": "array",
+            "title": "Research Spotlight"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "decision_table",
+              "educational"
             ],
-            "title": "Interpretation",
-            "discriminator": {
-              "propertyName": "strategy",
-              "mapping": {
-                "allele_count": "#/components/schemas/AlleleCountInterpretation",
-                "educational": "#/components/schemas/EducationalInterpretation"
-              }
-            }
+            "title": "Strategy"
           },
-          "explanations": {
+          "markers": {
             "items": {
-              "$ref": "#/components/schemas/ExplanationText"
+              "$ref": "#/components/schemas/TraitMarker"
             },
             "type": "array",
             "minItems": 1,
-            "title": "Explanations"
+            "title": "Markers"
+          },
+          "outcomes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/OutcomeContent"
+            },
+            "type": "object",
+            "title": "Outcomes"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "release_id",
-          "manifest_sha256",
-          "release_set_id",
           "id",
           "name",
           "category",
           "description",
+          "simple_summary",
+          "technical_summary",
+          "model_limit_summary",
+          "evidence_level",
+          "evidence_note",
+          "keywords",
           "sources",
-          "evidence",
-          "claims",
-          "interpretation",
-          "explanations"
+          "simple_explanation",
+          "genetic_explanation",
+          "technical_explanation",
+          "practical_takeaway",
+          "research_spotlight",
+          "limitations",
+          "strategy",
+          "markers",
+          "outcomes"
         ],
         "title": "TraitCatalogDetail"
       },
       "TraitCatalogSummary": {
         "properties": {
-          "release_id": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$",
-            "title": "Release Id"
-          },
-          "manifest_sha256": {
-            "type": "string",
-            "pattern": "^[a-f0-9]{64}$",
-            "title": "Manifest Sha256"
-          },
-          "release_set_id": {
-            "type": "string",
-            "pattern": "^[a-f0-9]{64}$",
-            "title": "Release Set Id"
-          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -1682,51 +1393,139 @@
             "type": "string",
             "title": "Description"
           },
+          "simple_summary": {
+            "type": "string",
+            "title": "Simple Summary"
+          },
+          "technical_summary": {
+            "type": "string",
+            "title": "Technical Summary"
+          },
+          "evidence_level": {
+            "type": "string",
+            "enum": [
+              "strong",
+              "moderate",
+              "limited"
+            ],
+            "title": "Evidence Level"
+          },
+          "evidence_note": {
+            "type": "string",
+            "title": "Evidence Note"
+          },
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keywords"
+          },
+          "search_terms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Search Terms"
+          },
           "strategy": {
             "type": "string",
             "enum": [
-              "allele_count",
+              "decision_table",
               "educational"
             ],
             "title": "Strategy"
+          },
+          "marker_count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Marker Count"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "release_id",
-          "manifest_sha256",
-          "release_set_id",
           "id",
           "name",
           "category",
           "description",
-          "strategy"
+          "simple_summary",
+          "technical_summary",
+          "evidence_level",
+          "evidence_note",
+          "keywords",
+          "search_terms",
+          "strategy",
+          "marker_count"
         ],
         "title": "TraitCatalogSummary"
+      },
+      "TraitMarker": {
+        "properties": {
+          "rsid": {
+            "type": "string",
+            "title": "Rsid"
+          },
+          "gene": {
+            "type": "string",
+            "title": "Gene"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "context"
+            ],
+            "title": "Role"
+          },
+          "alleles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Alleles"
+          },
+          "genotype_meanings": {
+            "items": {
+              "$ref": "#/components/schemas/GenotypeMeaning"
+            },
+            "type": "array",
+            "title": "Genotype Meanings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rsid",
+          "gene",
+          "description",
+          "role",
+          "alleles",
+          "genotype_meanings"
+        ],
+        "title": "TraitMarker"
       },
       "TraitSource": {
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 1,
             "title": "Name"
           },
           "url": {
             "type": "string",
-            "maxLength": 2083,
-            "minLength": 1,
-            "format": "uri",
             "title": "Url"
           },
           "reference": {
             "type": "string",
-            "minLength": 1,
             "title": "Reference"
           },
           "notes": {
             "type": "string",
-            "minLength": 1,
             "title": "Notes"
           }
         },
@@ -1753,6 +1552,34 @@
           "detail"
         ],
         "title": "UploadError"
+      },
+      "UploadSummary": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "rows_read": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Rows Read"
+          },
+          "diagnostics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Diagnostics"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "provider",
+          "rows_read",
+          "diagnostics"
+        ],
+        "title": "UploadSummary"
       },
       "ValidationError": {
         "properties": {
@@ -1793,100 +1620,6 @@
           "type"
         ],
         "title": "ValidationError"
-      },
-      "VariantPlacement": {
-        "properties": {
-          "genome_build": {
-            "type": "string",
-            "enum": [
-              "GRCh37",
-              "GRCh38"
-            ],
-            "title": "Genome Build"
-          },
-          "chromosome": {
-            "type": "string",
-            "pattern": "^(?:[1-9]|1[0-9]|2[0-2])$",
-            "title": "Chromosome"
-          },
-          "position": {
-            "type": "integer",
-            "exclusiveMinimum": 0.0,
-            "title": "Position"
-          },
-          "sequence_accession": {
-            "type": "string",
-            "pattern": "^NC_\\d+\\.\\d+$",
-            "title": "Sequence Accession"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "genome_build",
-          "chromosome",
-          "position",
-          "sequence_accession"
-        ],
-        "title": "VariantPlacement"
-      },
-      "VariantRequirements": {
-        "properties": {
-          "rsid": {
-            "type": "string",
-            "pattern": "^rs\\d+$",
-            "title": "Rsid"
-          },
-          "placements": {
-            "items": {
-              "$ref": "#/components/schemas/VariantPlacement"
-            },
-            "type": "array",
-            "minItems": 1,
-            "title": "Placements"
-          },
-          "orientation": {
-            "type": "string",
-            "const": "forward_genomic",
-            "title": "Orientation"
-          },
-          "coordinate_system": {
-            "type": "string",
-            "const": "1-based",
-            "title": "Coordinate System"
-          },
-          "ploidy": {
-            "type": "integer",
-            "const": 2,
-            "title": "Ploidy"
-          },
-          "alleles": {
-            "items": {
-              "type": "string",
-              "enum": [
-                "A",
-                "C",
-                "G",
-                "T"
-              ]
-            },
-            "type": "array",
-            "maxItems": 2,
-            "minItems": 2,
-            "title": "Alleles"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "rsid",
-          "placements",
-          "orientation",
-          "coordinate_system",
-          "ploidy",
-          "alleles"
-        ],
-        "title": "VariantRequirements"
       }
     }
   }

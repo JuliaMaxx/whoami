@@ -30,8 +30,8 @@ function LandingPage() {
               research-grade interface.
             </h1>
             <p className="ui-detail-lede">
-              Your file will be processed locally and will not be uploaded to
-              any server.
+              Your file is sent to the analysis server running on this machine,
+              read once, and never stored.
             </p>
           </div>
 

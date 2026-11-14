@@ -1,19 +1,67 @@
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+"""Public response shapes. Field names follow the original React pages where the
+meaning survived; replaced numbers (confidence, score, weight, odds ratio) became an
+evidence note, a markers-found count and an outcome tone."""
 
-from .analysis import AnalysisStatus, ContributionDirection
-from .catalog import (
-    ContentSection,
-    CuratedTraitRule,
-    GenotypeInterpretation,
-    TraitResultByOutcome,
-    TraitResultContent,
-    TraitSource,
-)
-from .common import AnalysisOutcome, EvidenceLevel, SearchResultKind, TraitCategory
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from .common import EvidenceLevel, SearchResultKind, TraitCategory
+from .trait import GenomeBuild, Tone
+
+Strategy = Literal["decision_table", "educational"]
+MarkerRole = Literal["primary", "context"]
+MarkerStatus = Literal[
+    "found",
+    "missing",
+    "no_call",
+    "partial",
+    "conflicting",
+    "unsupported",
+    "build_mismatch",
+]
+Agreement = Literal["agrees", "disagrees"]
+CatalogName = Literal["manual", "pipeline"]
 
 
 class ApiModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+
+class Section(ApiModel):
+    title: str
+    body: str
+
+
+class TraitSource(ApiModel):
+    name: str
+    url: str
+    reference: str
+    notes: str
+
+
+class GenotypeMeaning(ApiModel):
+    genotype: str
+    meaning: str
+    effect: str
+
+
+class OutcomeContent(ApiModel):
+    tone: Tone
+    label: str
+    headline: str
+    headline_tooltip: str
+    card_tooltip: str
+    outcome_summary: str
+
+
+class TraitMarker(ApiModel):
+    rsid: str
+    gene: str
+    description: str
+    role: MarkerRole
+    alleles: list[str]
+    genotype_meanings: list[GenotypeMeaning]
 
 
 class TraitCatalogSummary(ApiModel):
@@ -24,13 +72,11 @@ class TraitCatalogSummary(ApiModel):
     simple_summary: str
     technical_summary: str
     evidence_level: EvidenceLevel
+    evidence_note: str
     keywords: list[str]
     search_terms: list[str] = Field(min_length=1)
-
-
-class TraitRuleStatus(ApiModel):
-    rsid: str
-    status: AnalysisStatus
+    strategy: Strategy
+    marker_count: int = Field(ge=1)
 
 
 class TraitCatalogDetail(ApiModel):
@@ -40,18 +86,57 @@ class TraitCatalogDetail(ApiModel):
     description: str
     simple_summary: str
     technical_summary: str
-    mental_model: list[ContentSection]
     model_limit_summary: str
     evidence_level: EvidenceLevel
+    evidence_note: str
     keywords: list[str]
     sources: list[TraitSource]
-    result_content: TraitResultByOutcome
-    practical_takeaway: list[ContentSection]
-    simple_explanation: list[ContentSection]
-    technical_explanation: list[ContentSection]
-    research_spotlight: list[ContentSection]
-    calculation_notes: list[ContentSection]
-    rules: list[CuratedTraitRule] = Field(min_length=1)
+    simple_explanation: list[Section]
+    genetic_explanation: list[Section]
+    technical_explanation: list[Section]
+    practical_takeaway: list[Section]
+    research_spotlight: list[Section]
+    limitations: list[str]
+    strategy: Strategy
+    markers: list[TraitMarker] = Field(min_length=1)
+    outcomes: dict[str, OutcomeContent]
+
+
+class MarkerStatusItem(ApiModel):
+    rsid: str
+    status: MarkerStatus
+
+
+class MarkerAnalysis(ApiModel):
+    rsid: str
+    gene: str
+    role: MarkerRole
+    status: MarkerStatus
+    status_explanation: str
+    genotype: str | None
+    genome_build: GenomeBuild | None
+    meaning: str | None
+    effect: str | None
+    agreement: Agreement | None
+
+
+class UploadSummary(ApiModel):
+    provider: str
+    rows_read: int = Field(ge=0)
+    diagnostics: list[str]
+
+
+class TraitAnalysisMetrics(ApiModel):
+    outcome: str
+    tone: Tone
+    result_content: OutcomeContent
+    unavailable_reason: str | None
+    markers: list[MarkerAnalysis] = Field(min_length=1)
+    markers_found: int = Field(ge=0)
+    markers_total: int = Field(ge=1)
+    evidence_note: str
+    result_explanation: list[Section]
+    upload: UploadSummary
 
 
 class TraitAnalysisSummary(ApiModel):
@@ -59,55 +144,15 @@ class TraitAnalysisSummary(ApiModel):
     name: str
     category: TraitCategory
     description: str
-    rule_statuses: list[TraitRuleStatus] = Field(min_length=1)
-    confidence: float = Field(ge=0, le=1, allow_inf_nan=False)
-    coverage: float = Field(ge=0, le=1, allow_inf_nan=False)
-    result: AnalysisOutcome
+    evidence_level: EvidenceLevel
+    evidence_note: str
+    outcome: str
+    tone: Tone
+    outcome_label: str
     result_badge_tooltip: str
-
-
-class TraitRuleAnalysis(ApiModel):
-    rsid: str
-    user_genotype: list[str] | None
-    interpretation: GenotypeInterpretation | None
-    status: AnalysisStatus
-    status_explanation: str
-    contribution: ContributionDirection
-    contribution_label: str
-    contribution_explanation: str
-
-    @model_validator(mode="after")
-    def status_matches_observation(self) -> "TraitRuleAnalysis":
-        if self.status == "missing":
-            if self.user_genotype is not None or self.interpretation is not None:
-                raise ValueError("missing rules cannot contain observed data")
-        elif self.status == "unmatched":
-            if self.user_genotype is None or self.interpretation is not None:
-                raise ValueError(
-                    "unmatched rules require a genotype without an interpretation"
-                )
-        elif self.user_genotype is None or self.interpretation is None:
-            raise ValueError("matched rules require a genotype and interpretation")
-        return self
-
-
-class TraitAnalysisMetrics(ApiModel):
-    result: AnalysisOutcome
-    confidence: float = Field(ge=0, le=1, allow_inf_nan=False)
-    coverage: float = Field(ge=0, le=1, allow_inf_nan=False)
-    score: float | None
-    result_content: TraitResultContent
-    rules: list[TraitRuleAnalysis] = Field(min_length=1)
-    calculation_explanation: list[ContentSection]
-
-    @model_validator(mode="after")
-    def score_requires_a_match(self) -> "TraitAnalysisMetrics":
-        has_match = any(rule.status == "matched" for rule in self.rules)
-        if has_match != (self.score is not None):
-            raise ValueError(
-                "a directional score is available only when a rule matched"
-            )
-        return self
+    marker_statuses: list[MarkerStatusItem] = Field(min_length=1)
+    markers_found: int = Field(ge=0)
+    markers_total: int = Field(ge=1)
 
 
 class TraitAnalysisDetail(ApiModel):
@@ -119,7 +164,7 @@ class RsidCatalogItem(ApiModel):
     rsid: str
     gene: str | None
     plain_english_summary: str
-    trait_count: int = Field(ge=0)
+    trait_count: int = Field(ge=1)
     evidence_level: EvidenceLevel | None
 
 
@@ -129,8 +174,9 @@ class RsidTraitLink(ApiModel):
     category: TraitCategory
     description: str
     effect: str
+    role: MarkerRole
     evidence_level: EvidenceLevel
-    source_refs: list[str]
+    genotype_meanings: list[GenotypeMeaning]
 
 
 class RsidDetail(ApiModel):
@@ -139,11 +185,11 @@ class RsidDetail(ApiModel):
     plain_english_summary: str
     technical_summary: str
     description: str
-    genotype_meanings: list[GenotypeInterpretation]
+    genotype_meanings: list[GenotypeMeaning]
     effect_directions: list[str]
     traits: list[RsidTraitLink]
-    story_sections: list[ContentSection]
-    interpretation_notes: list[ContentSection]
+    story_sections: list[Section]
+    interpretation_notes: list[Section]
     sources: list[TraitSource]
 
 
@@ -158,3 +204,7 @@ class SearchResult(ApiModel):
 class SearchResponse(ApiModel):
     query: str
     results: list[SearchResult]
+
+
+class UploadError(ApiModel):
+    detail: str

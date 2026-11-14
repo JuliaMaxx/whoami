@@ -1,22 +1,22 @@
-import type { TraitResultLabel } from '../types/api';
-import { formatResultLabel } from '../utils/formatLabels';
+import type { OutcomeTone } from '../types/api';
 import InfoTooltip from './InfoTooltip';
 
 type Props = {
-  result: TraitResultLabel;
+  tone: OutcomeTone;
+  label: string;
   tooltip?: string;
 };
 
-const toneClasses: Record<TraitResultLabel, string> = {
+const toneClasses: Record<OutcomeTone, string> = {
   likely: 'ui-badge-success',
-  unlikely: 'ui-badge-danger',
-  inconclusive: 'ui-badge-warning',
+  less_likely: 'ui-badge-danger',
+  uncertain: 'ui-badge-warning',
 };
 
-function ResultToneBadge({ result, tooltip }: Props) {
+function ResultToneBadge({ tone, label, tooltip }: Props) {
   return (
-    <span className={`ui-result-badge ${toneClasses[result]}`}>
-      {formatResultLabel(result)}
+    <span className={`ui-result-badge ${toneClasses[tone]}`}>
+      {label}
       {tooltip ? <InfoTooltip content={tooltip} /> : null}
     </span>
   );

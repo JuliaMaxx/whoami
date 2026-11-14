@@ -5,10 +5,12 @@ import closeAccentIcon from '../assets/icons/close-accent.svg';
 import { useEffect, useCallback, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
+import { useAnalysisSession } from '../context/useAnalysisSession';
 import { searchCatalog } from '../services/traitApi';
 import type { SearchResult } from '../types/api';
 
 function GlobalSearch() {
+  const { catalog } = useAnalysisSession();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -60,7 +62,11 @@ function GlobalSearch() {
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
-        const data = await searchCatalog(trimmedQuery, controller.signal);
+        const data = await searchCatalog(
+          trimmedQuery,
+          catalog,
+          controller.signal,
+        );
         if (!controller.signal.aborted) {
           setResults(data.results);
         }
@@ -82,7 +88,7 @@ function GlobalSearch() {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [trimmedQuery]);
+  }, [trimmedQuery, catalog]);
 
   const statusCopy = (() => {
     if (trimmedQuery.length < 2) {

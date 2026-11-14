@@ -1,24 +1,15 @@
 import { Link } from 'react-router-dom';
-import type {
-  CuratedTraitRule,
-  TraitRuleAnalysis,
-} from '../types/api';
-import { formatEvidenceLabel } from '../utils/formatLabels';
+import type { MarkerAnalysis, TraitMarker } from '../types/api';
+import { formatRoleLabel, formatStatusLabel } from '../utils/formatLabels';
 import StatPill from './StatPill';
 
 type Props = {
-  analysis: TraitRuleAnalysis;
-  rule: CuratedTraitRule;
+  analysis: MarkerAnalysis;
+  marker: TraitMarker;
 };
 
-const statusLabels: Record<TraitRuleAnalysis['status'], string> = {
-  matched: 'Matched rule',
-  unmatched: 'Observed only',
-  missing: 'Missing',
-};
-
-function matchTone(status: string) {
-  if (status === 'matched') {
+function matchTone(status: MarkerAnalysis['status']) {
+  if (status === 'found') {
     return 'ui-badge-success';
   }
   if (status === 'missing') {
@@ -27,33 +18,15 @@ function matchTone(status: string) {
   return 'ui-badge-danger';
 }
 
-const contributionTone: Record<
-  TraitRuleAnalysis['contribution'],
-  'default' | 'accent'
-> = {
-  raises: 'accent',
-  lowers: 'default',
-  neutral: 'default',
-  unknown: 'default',
-};
-
-function formatGenotype(genotype: string[] | null) {
-  if (!genotype || genotype.length === 0) {
-    return 'Not available';
-  }
-
-  return genotype.join('');
-}
-
-function TraitDetailRsidCard({ analysis, rule }: Props) {
-  const knownGenotypes = rule.genotype_meanings.flatMap(
+function TraitDetailRsidCard({ analysis, marker }: Props) {
+  const knownGenotypes = marker.genotype_meanings.map(
     (meaning) => meaning.genotype,
   );
   const meaning =
-    analysis.interpretation?.meaning ??
+    analysis.meaning ??
     (analysis.status === 'missing'
       ? 'No genotype was available to interpret.'
-      : 'The observed genotype has no matching catalog interpretation.');
+      : 'The call could not be interpreted, so no meaning is shown.');
 
   return (
     <Link to={`/rsids/${analysis.rsid}`}>
@@ -63,24 +36,22 @@ function TraitDetailRsidCard({ analysis, rule }: Props) {
             <div className="flex items-center gap-sm">
               <div className="ui-paragraph-subtle">{analysis.rsid}</div>
               <span className={`ui-result-badge ${matchTone(analysis.status)}`}>
-                {statusLabels[analysis.status]}
+                {formatStatusLabel(analysis.status)}
               </span>
             </div>
-            <h3 className="ui-paragraph-strong mt-2xs">
-              {rule.gene}
-            </h3>
+            <h3 className="ui-paragraph-strong mt-2xs">{marker.gene}</h3>
           </div>
           <div className="flex flex-wrap gap-sm">
             <StatPill
               label="Your genotype"
-              value={formatGenotype(analysis.user_genotype)}
-              tooltip="This is the genotype found in your uploaded DNA file for this rsID."
+              value={analysis.genotype ?? 'Not available'}
+              tooltip="This is the genotype found in your uploaded DNA file for this rsID, written with its two forward-strand alleles in a fixed order."
             />
             {knownGenotypes.length > 0 ? (
               <StatPill
                 label="Known genotypes"
                 value={knownGenotypes.join(', ')}
-                tooltip="These are the genotype patterns that the current educational rule set knows how to interpret for this rsID."
+                tooltip="These are the genotypes this trait entry has reviewed wording for."
               />
             ) : null}
           </div>
@@ -89,7 +60,7 @@ function TraitDetailRsidCard({ analysis, rule }: Props) {
         <div className="mt-md grid gap-md lg:grid-cols-2">
           <div className="ui-panel-subtle">
             <p className="ui-eyebrow">what this marker is</p>
-            <p className="ui-item-title-subtle">{rule.description}</p>
+            <p className="ui-item-title-subtle">{marker.description}</p>
             <p className="ui-item-body-faint">{analysis.status_explanation}</p>
           </div>
 
@@ -97,54 +68,42 @@ function TraitDetailRsidCard({ analysis, rule }: Props) {
             <p className="ui-eyebrow-accent">what your genotype means</p>
             <p className="ui-item-title-subtle">{meaning}</p>
             <p className="ui-item-body-faint">
-              {analysis.contribution_explanation}
+              {analysis.role === 'primary'
+                ? 'This marker decides the outcome through the reviewed decision table.'
+                : 'This marker is reported as context only and never changes the outcome.'}
             </p>
           </div>
         </div>
 
         <div className="ui-pill-collection">
-          {analysis.interpretation?.effect ? (
+          {analysis.effect ? (
             <StatPill
               label="Effect"
-              value={analysis.interpretation.effect}
+              value={analysis.effect}
               tone="accent"
-              tooltip="This is the direction this rsID is associated with in the curated rule set."
+              tooltip="The direction this genotype is associated with in the included research."
             />
           ) : null}
           <StatPill
-            label="Contribution"
-            value={analysis.contribution_label}
-            tone={contributionTone[analysis.contribution]}
-            tooltip="Contribution explains how this rsID pushed the overall trait result, if it could be interpreted."
+            label="Role"
+            value={formatRoleLabel(analysis.role)}
+            tone={analysis.role === 'primary' ? 'accent' : 'default'}
+            tooltip="Primary markers decide the outcome; context markers are only reported as agreeing or disagreeing."
           />
-          <StatPill
-            label="Odds ratio"
-            value={
-              rule.odds_ratio === null
-                ? rule.odds_ratio_status === 'not_applicable'
-                  ? 'Not applicable'
-                  : 'Not reported'
-                : rule.odds_ratio.toFixed(2)
-            }
-            tooltip="Odds ratios are research association statistics, not direct probabilities for you personally. The catalog distinguishes unreported values from values that do not apply."
-          />
-          {analysis.interpretation ? (
+          {analysis.agreement ? (
             <StatPill
-              label="Genotype score"
-              value={analysis.interpretation.score.toFixed(2)}
-              tooltip="This is the directional score assigned to your genotype for this rsID before the model combines it with other rsIDs."
+              label="Agreement"
+              value={analysis.agreement === 'agrees' ? 'Agrees' : 'Disagrees'}
+              tooltip="Whether this context marker's genotype points to the same outcome as the primary marker."
             />
           ) : null}
-          <StatPill
-            label="Weight"
-            value={rule.weight.toFixed(2)}
-            tooltip="Weight tells you how much influence this rsID has inside the current simplified trait model."
-          />
-          <StatPill
-            label="Evidence"
-            value={formatEvidenceLabel(rule.evidence_level)}
-            tooltip="Evidence level describes how strong the supporting curated research is for this rsID rule."
-          />
+          {analysis.genome_build ? (
+            <StatPill
+              label="Build"
+              value={analysis.genome_build}
+              tooltip="The genome build confirmed by the marker's position in your file, not by the file header."
+            />
+          ) : null}
         </div>
       </article>
     </Link>

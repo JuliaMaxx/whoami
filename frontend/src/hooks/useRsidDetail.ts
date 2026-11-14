@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAnalysisSession } from '../context/useAnalysisSession';
 import { fetchRsidDetail } from '../services/traitApi';
 import type { RsidDetail } from '../types/api';
 
 function useRsidDetail(rsid: string | undefined) {
+  const { catalog } = useAnalysisSession();
   const [detail, setDetail] = useState<RsidDetail | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -27,7 +29,7 @@ function useRsidDetail(rsid: string | undefined) {
     setErrorMessage('');
 
     try {
-      const data = await fetchRsidDetail(rsid, controller.signal);
+      const data = await fetchRsidDetail(rsid, catalog, controller.signal);
 
       if (!controller.signal.aborted) {
         setDetail(data);
@@ -47,7 +49,7 @@ function useRsidDetail(rsid: string | undefined) {
         controllerRef.current = null;
       }
     }
-  }, [rsid]);
+  }, [rsid, catalog]);
 
   useEffect(() => {
     void loadDetail();

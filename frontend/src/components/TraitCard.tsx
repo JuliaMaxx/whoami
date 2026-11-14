@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { TraitAnalysisSummary } from '../types/api';
-import { formatConfidence } from '../utils/formatConfidence';
+import { formatEvidenceLabel, formatMarkersFound } from '../utils/formatLabels';
 import ResultToneBadge from './ResultToneBadge';
 import StatPill from './StatPill';
 
@@ -9,11 +9,8 @@ type Props = {
 };
 
 function TraitCard({ trait }: Props) {
-  const matchedCount = trait.rule_statuses.filter(
-    (rule) => rule.status === 'matched',
-  ).length;
-  const missingCount = trait.rule_statuses.filter(
-    (rule) => rule.status === 'missing',
+  const missingCount = trait.marker_statuses.filter(
+    (marker) => marker.status === 'missing',
   ).length;
 
   return (
@@ -30,7 +27,8 @@ function TraitCard({ trait }: Props) {
           </p>
         </div>
         <ResultToneBadge
-          result={trait.result}
+          tone={trait.tone}
+          label={trait.outcome_label}
           tooltip={trait.result_badge_tooltip}
         />
       </div>
@@ -38,20 +36,20 @@ function TraitCard({ trait }: Props) {
       <div>
         <div className="ui-pill-collection">
           <StatPill
-            label="Confidence"
-            value={formatConfidence(trait.confidence)}
-            tooltip="Confidence tells you how dependable this educational result is. It is influenced by data completeness and evidence strength, not certainty."
+            label="Evidence"
+            value={formatEvidenceLabel(trait.evidence_level)}
+            tooltip={trait.evidence_note}
           />
           <StatPill
-            label="Matched rules"
-            value={String(matchedCount)}
+            label="Markers found"
+            value={formatMarkersFound(trait.markers_found, trait.markers_total)}
             tone="accent"
-            tooltip="Matched rules means how many curated genotype rules for this trait were matched by your uploaded DNA data."
+            tooltip="How many of this trait's markers had a usable call in your uploaded DNA file."
           />
           <StatPill
-            label="Missing rules"
+            label="Missing markers"
             value={String(missingCount)}
-            tooltip="Missing rules means rsIDs used by this trait model that were not available in your uploaded DNA file."
+            tooltip="Markers used by this trait that were not present in your uploaded DNA file."
           />
         </div>
       </div>

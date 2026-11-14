@@ -5,16 +5,27 @@ import Button from '../components/Button';
 import StatPill from '../components/StatPill';
 import TeaserCard from '../components/TeaserCard';
 import useTraitDetail from '../hooks/useTraitDetail';
-import { formatEvidenceLabel } from '../utils/formatLabels';
+import { formatEvidenceLabel, formatRoleLabel } from '../utils/formatLabels';
 import DisclosurePanel from '../components/DisclosurePanel';
 import SourceLink from '../components/SourceLink';
+
+type ExplanationMode = 'simple' | 'genetic' | 'technical';
+
+const explanationModes: {
+  value: ExplanationMode;
+  label: string;
+  view: string;
+}[] = [
+  { value: 'simple', label: 'Simple', view: 'friendly view' },
+  { value: 'genetic', label: 'Genetic', view: 'genetic view' },
+  { value: 'technical', label: 'Technical', view: 'technical view' },
+];
 
 function TraitDetailPage() {
   const { traitId = '' } = useParams();
   const navigate = useNavigate();
-  const [explanationMode, setExplanationMode] = useState<
-    'simple' | 'technical'
-  >('simple');
+  const [explanationMode, setExplanationMode] =
+    useState<ExplanationMode>('simple');
   const { traitDetail, errorMessage, isLoading } = useTraitDetail(traitId);
   const handleBack = () => {
     if (window.history.length > 1) {
@@ -51,6 +62,15 @@ function TraitDetailPage() {
     );
   }
 
+  const explanations = {
+    simple: traitDetail.simple_explanation,
+    genetic: traitDetail.genetic_explanation,
+    technical: traitDetail.technical_explanation,
+  };
+  const activeMode = explanationModes.find(
+    (mode) => mode.value === explanationMode,
+  );
+
   return (
     <div className="ui-page-stack">
       <div className="ui-page-toolbar">
@@ -66,8 +86,8 @@ function TraitDetailPage() {
             <h1 className="ui-detail-title">{traitDetail.name}</h1>
             <p className="ui-detail-lede-lg">{traitDetail.description}</p>
             <p className="ui-detail-note">
-              Educational catalog entry. Not medical advice; effects are
-              probabilistic and may vary across studies or populations.
+              Educational catalog entry. Not medical advice; every outcome is an
+              association reported in the included research, not a certainty.
             </p>
           </div>
           <div>
@@ -89,13 +109,13 @@ function TraitDetailPage() {
           <StatPill
             label="Evidence"
             value={formatEvidenceLabel(traitDetail.evidence_level)}
-            tooltip="Evidence describes the overall support behind this simplified model."
+            tooltip={traitDetail.evidence_note}
             tone="accent"
           />
           <StatPill
-            label="rsIDs"
-            value={String(traitDetail.rules.length)}
-            tooltip="Number of curated marker rules used by this trait."
+            label="Markers"
+            value={String(traitDetail.markers.length)}
+            tooltip="Number of reviewed markers used by this trait."
           />
           <StatPill
             label="Sources"
@@ -113,42 +133,27 @@ function TraitDetailPage() {
               <h2 className="ui-section-title">Different perspectives</h2>
             </div>
             <div className="ui-segmented-control">
-              <button
-                type="button"
-                onClick={() => setExplanationMode('simple')}
-                className={`ui-segmented-control-option ${
-                  explanationMode === 'simple'
-                    ? 'ui-segmented-control-option-active'
-                    : 'ui-segmented-control-option-inactive'
-                }`}
-              >
-                Simple
-              </button>
-              <button
-                type="button"
-                onClick={() => setExplanationMode('technical')}
-                className={`ui-segmented-control-option ${
-                  explanationMode === 'technical'
-                    ? 'ui-segmented-control-option-active'
-                    : 'ui-segmented-control-option-inactive'
-                }`}
-              >
-                Technical
-              </button>
+              {explanationModes.map((mode) => (
+                <button
+                  key={mode.value}
+                  type="button"
+                  onClick={() => setExplanationMode(mode.value)}
+                  className={`ui-segmented-control-option ${
+                    explanationMode === mode.value
+                      ? 'ui-segmented-control-option-active'
+                      : 'ui-segmented-control-option-inactive'
+                  }`}
+                >
+                  {mode.label}
+                </button>
+              ))}
             </div>
           </div>
 
           <div className="mt-lg ui-panel-accent">
-            <p className="ui-eyebrow-accent">
-              {explanationMode === 'simple'
-                ? 'friendly view'
-                : 'technical view'}
-            </p>
+            <p className="ui-eyebrow-accent">{activeMode?.view}</p>
             <div className="mt-lg grid gap-md">
-              {(explanationMode === 'simple'
-                ? traitDetail.simple_explanation
-                : traitDetail.technical_explanation
-              ).map((entry) => (
+              {explanations[explanationMode].map((entry) => (
                 <div key={entry.title} className="ui-panel-subtle">
                   <p className="ui-item-title">{entry.title}</p>
                   <p className="ui-item-body">{entry.body}</p>
@@ -192,35 +197,49 @@ function TraitDetailPage() {
 
       <DisclosurePanel eyebrow="model ingredients" title="Genetic contributors">
         <div className="ui-section-content-grid">
-          {traitDetail.rules.map((rule) => (
+          {traitDetail.markers.map((marker) => (
             <TeaserCard
-              key={rule.rsid}
-              to={`/rsids/${rule.rsid}`}
-              eyebrow={rule.rsid}
-              title={rule.gene}
-              description={rule.description}
+              key={marker.rsid}
+              to={`/rsids/${marker.rsid}`}
+              eyebrow={marker.rsid}
+              title={marker.gene}
+              description={marker.description}
               footer={
                 <>
-                  {rule.genotype_meanings.length > 0 ? (
+                  {marker.genotype_meanings.length > 0 ? (
                     <StatPill
                       label="Known genotypes"
-                      value={rule.genotype_meanings
-                        .flatMap((meaning) => meaning.genotype)
+                      value={marker.genotype_meanings
+                        .map((meaning) => meaning.genotype)
                         .join(', ')}
-                      tooltip="Genotype patterns the current educational rule set knows how to interpret."
+                      tooltip="Genotypes this trait entry has reviewed wording for."
                       tone="accent"
                     />
                   ) : null}
                   <StatPill
-                    label="Evidence"
-                    value={formatEvidenceLabel(rule.evidence_level)}
-                    tooltip="Evidence level for this marker rule."
+                    label="Role"
+                    value={formatRoleLabel(marker.role)}
+                    tooltip="Primary markers decide the outcome; context markers are only reported as agreeing or disagreeing."
                   />
                 </>
               }
             />
           ))}
         </div>
+      </DisclosurePanel>
+
+      <DisclosurePanel
+        eyebrow="what it leaves out"
+        title="Limits of this trait"
+      >
+        <p className="ui-item-body">{traitDetail.model_limit_summary}</p>
+        <ul className="mt-md grid gap-2xs">
+          {traitDetail.limitations.map((limitation) => (
+            <li key={limitation} className="ui-panel-subtle ui-item-body-faint">
+              {limitation}
+            </li>
+          ))}
+        </ul>
       </DisclosurePanel>
 
       {traitDetail.sources.length > 0 ? (

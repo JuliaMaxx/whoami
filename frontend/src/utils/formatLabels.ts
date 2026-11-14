@@ -1,9 +1,27 @@
-import type { EvidenceLevel, TraitResultLabel } from '../types/api';
-
-export function formatResultLabel(result: TraitResultLabel) {
-  return result.charAt(0).toUpperCase() + result.slice(1);
-}
+import type { EvidenceLevel, MarkerRole, MarkerStatus } from '../types/api';
 
 export function formatEvidenceLabel(level: EvidenceLevel) {
   return level.charAt(0).toUpperCase() + level.slice(1);
+}
+
+const statusLabels: Record<MarkerStatus, string> = {
+  found: 'Found',
+  missing: 'Missing',
+  no_call: 'No call',
+  partial: 'Partial call',
+  conflicting: 'Conflicting',
+  unsupported: 'Unsupported',
+  build_mismatch: 'Build mismatch',
+};
+
+export function formatStatusLabel(status: MarkerStatus) {
+  return statusLabels[status];
+}
+
+export function formatRoleLabel(role: MarkerRole) {
+  return role === 'primary' ? 'Primary' : 'Context';
+}
+
+export function formatMarkersFound(found: number, total: number) {
+  return `${found} of ${total}`;
 }

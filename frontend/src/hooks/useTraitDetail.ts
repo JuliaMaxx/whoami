@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAnalysisSession } from '../context/useAnalysisSession';
 import { fetchTraitDetail } from '../services/traitApi';
 import type { TraitCatalogDetail } from '../types/api';
 
 function useTraitDetail(traitId: string | undefined) {
-  const [traitDetail, setTraitDetail] =
-    useState<TraitCatalogDetail | null>(null);
+  const { catalog } = useAnalysisSession();
+  const [traitDetail, setTraitDetail] = useState<TraitCatalogDetail | null>(
+    null,
+  );
   const [errorMessage, setErrorMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
@@ -28,7 +31,7 @@ function useTraitDetail(traitId: string | undefined) {
     setErrorMessage('');
 
     try {
-      const data = await fetchTraitDetail(traitId, controller.signal);
+      const data = await fetchTraitDetail(traitId, catalog, controller.signal);
 
       if (!controller.signal.aborted) {
         setTraitDetail(data);
@@ -48,7 +51,7 @@ function useTraitDetail(traitId: string | undefined) {
         controllerRef.current = null;
       }
     }
-  }, [traitId]);
+  }, [traitId, catalog]);
 
   useEffect(() => {
     void loadDetail();

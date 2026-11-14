@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useAnalysisSession } from '../context/useAnalysisSession';
 import { WithChildren } from '../types/react';
+import CatalogSwitch from './CatalogSwitch';
 import GlobalSearch from './GlobalSearch';
 import NavButton from './NavButton';
 
@@ -33,6 +34,7 @@ function AppShell({ children }: WithChildren) {
             <NavButton to="/rsids" variant="secondary">
               rsID catalog
             </NavButton>
+            <CatalogSwitch />
             <span className="ui-badge hidden sm:inline-flex">
               free and open-source
             </span>

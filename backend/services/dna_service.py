@@ -1,5 +1,4 @@
 import io
-import os
 import re
 from collections import Counter
 from dataclasses import dataclass, field
@@ -23,9 +22,6 @@ from backend.services.parsers.common import split_line
 from backend.services.trait_curation.offline import Observation
 
 from .dna_format_detector import detect_format
-
-UPLOAD_FOLDER = "uploads"
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 
 # ------------------------
