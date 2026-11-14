@@ -225,6 +225,9 @@ class Finding(TraitModel):
     allele: Allele | None = None
     phenotype: Text | None = None
     population: Text | None = None
+    # A verbatim passage from the source; pipeline findings read from a paper
+    # must carry one, so a curator can check the statement against the text.
+    quote: Text | None = None
 
     @field_validator("rsid")
     @classmethod
@@ -359,8 +362,11 @@ class TraitEntry(TraitModel):
 
 
 def canonical_content(entry: TraitEntry) -> bytes:
-    """Everything except the review block, serialized the same way every time."""
-    content = entry.model_dump(mode="json", exclude={"review"})
+    """Everything except the review block, serialized the same way every time.
+
+    Fields left at their default are omitted, so adding an optional field to
+    the schema does not turn every approved entry into a draft."""
+    content = entry.model_dump(mode="json", exclude={"review"}, exclude_defaults=True)
     return json.dumps(
         content, sort_keys=True, ensure_ascii=False, separators=(",", ":")
     ).encode("utf-8")

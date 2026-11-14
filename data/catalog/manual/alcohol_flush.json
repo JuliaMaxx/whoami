@@ -310,7 +310,8 @@
         "rsid": "rs671",
         "allele": "A",
         "phenotype": null,
-        "population": null
+        "population": null,
+        "quote": null
       },
       {
         "id": "f2",
@@ -321,7 +322,8 @@
         "rsid": "rs671",
         "allele": "A",
         "phenotype": "ALDH2 enzyme deficiency",
-        "population": "24 liver samples from Japanese individuals"
+        "population": "24 liver samples from Japanese individuals",
+        "quote": null
       },
       {
         "id": "f3",
@@ -332,7 +334,8 @@
         "rsid": "rs671",
         "allele": "A",
         "phenotype": "self-reported alcohol flushing",
-        "population": "Chinese (CKB) and Korean (KoGES) male drinkers"
+        "population": "Chinese (CKB) and Korean (KoGES) male drinkers",
+        "quote": null
       },
       {
         "id": "f4",
@@ -343,7 +346,8 @@
         "rsid": "rs671",
         "allele": "A",
         "phenotype": "self-reported alcohol flushing",
-        "population": "13,456 Chinese male current drinkers (CKB)"
+        "population": "13,456 Chinese male current drinkers (CKB)",
+        "quote": null
       }
     ]
   },
@@ -366,7 +370,7 @@
   "review": {
     "status": "approved",
     "reviewer": "manual-catalog-migration",
-    "approved_at": "2026-11-14T22:34:18.868724Z",
-    "approved_sha256": "f9c108c40902d519be8944292001f0ac0199b00234e47ad19ec06d05a4dbc9eb"
+    "approved_at": "2026-11-14T22:55:13.840721Z",
+    "approved_sha256": "1de145e082165f8cb61e62179a5546fc4924ff9c73ed21bdfec3a2120b52dc4b"
   }
 }

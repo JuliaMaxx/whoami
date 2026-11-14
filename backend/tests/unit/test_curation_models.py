@@ -6,11 +6,11 @@ from pydantic import BaseModel, ValidationError
 
 from backend.main import app
 from backend.models.api import (
+    AnalysisResponse,
     RsidCatalogItem,
     RsidDetail,
     SearchResponse,
     TraitAnalysisDetail,
-    TraitAnalysisSummary,
     TraitCatalogDetail,
     TraitCatalogSummary,
 )
@@ -158,7 +158,7 @@ def test_existing_api_route_paths_and_response_models_remain_declared() -> None:
         "/rsids/": ("GET", list[RsidCatalogItem]),
         "/rsids/{rsid}": ("GET", RsidDetail),
         "/search/": ("GET", SearchResponse),
-        "/analyze/": ("POST", list[TraitAnalysisSummary]),
+        "/analyze/": ("POST", AnalysisResponse),
     }
     for path, (method, response_model) in expected.items():
         assert routes[path].methods == {method}

@@ -157,8 +157,8 @@ function TraitAnalysisPage() {
         title="How your file was read"
       >
         <p className="ui-paragraph-faint">
-          Read as {analysis.upload.provider}, {analysis.upload.rows_read} rows.
-          Alleles are assumed to be reported on the forward strand.
+          Read as {analysis.upload.provider_label}, {analysis.upload.rows_read}{' '}
+          rows. Alleles are assumed to be reported on the forward strand.
         </p>
         {analysis.upload.diagnostics.length > 0 ? (
           <ul className="mt-2xs grid gap-4xs">

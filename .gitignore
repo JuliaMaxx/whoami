@@ -10,3 +10,6 @@ docs/
 # Local research and review outputs
 /curation/runs/
 /curation/reviews/
+
+# Research pipeline: cached RefSNP responses are re-fetchable
+/curation/cache/

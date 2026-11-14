@@ -60,11 +60,17 @@ def evaluate(entry: TraitEntry, upload: Upload) -> TraitAnalysisMetrics:
         markers_total=len(markers),
         evidence_note=evidence_note(entry),
         result_explanation=_explanation(entry, markers, outcome_key),
-        upload=UploadSummary(
-            provider=upload.provider,
-            rows_read=upload.rows_read,
-            diagnostics=upload.diagnostics,
-        ),
+        upload=upload_summary(upload),
+    )
+
+
+def upload_summary(upload: Upload) -> UploadSummary:
+    """How the file was read: format, rows, and the lines that were not."""
+    return UploadSummary(
+        provider=upload.provider,
+        provider_label=upload.provider_label,
+        rows_read=upload.rows_read,
+        diagnostics=upload.diagnostics,
     )
 
 

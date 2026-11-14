@@ -99,7 +99,7 @@ def test_build_is_confirmed_by_position_not_header(entry: TraitEntry) -> None:
         ([ROW37.format(genotype="AG"), ROW37.format(genotype="--")], "conflicting"),
         (["rs671\t12\t112241767\tAG"], "build_mismatch"),
         (["rs671\t11\t112241766\tAG"], "build_mismatch"),
-        (["rs671\t12\t112241766\tAG\textra"], "unsupported"),
+        (["rs671\t12", ROW37.format(genotype="AG")], "unsupported"),
     ],
     ids=[
         "missing",
@@ -222,20 +222,25 @@ def test_educational_entries_never_interpret_a_genotype(entry: TraitEntry) -> No
     )
 
 
-def test_upload_rejects_other_providers_and_keeps_diagnostics() -> None:
+def test_upload_reads_every_provider_and_keeps_diagnostics() -> None:
+    labelled = read_upload(
+        [
+            "# MyHeritage DNA raw data.",
+            '"RSID","CHROMOSOME","POSITION","RESULT"',
+            '"rs671","12","112241766","AG"',
+        ]
+    )
+    assert labelled.provider == "myheritage" and labelled.rows_read == 1
+    as_vcf = read_upload(
+        [
+            "##fileformat=VCFv4.2",
+            "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS",
+            "12\t112241766\trs671\tG\tA\t.\tPASS\t.\tGT\t0/1",
+        ]
+    )
+    assert as_vcf.provider == "vcf" and "rs671" in as_vcf.rows
     with pytest.raises(ValueError, match="(?i)unsupported"):
-        read_upload(
-            [line.replace("23andMe", "MyHeritage") for line in HEADER]
-            + [ROW37.format(genotype="AG")]
-        )
-    with pytest.raises(ValueError, match="(?i)unsupported"):
-        read_upload(
-            [
-                "##fileformat=VCFv4.2",
-                "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS",
-                "12\t112241766\trs671\tG\tA\t.\tPASS\t.\tGT\t0/1",
-            ]
-        )
+        read_upload(["nothing here", "at all"])
     seen = read_upload(
         upload([ROW37.format(genotype="AG"), "rs5\t1\tnot-a-position\tAA"])
     )

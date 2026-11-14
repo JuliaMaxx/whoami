@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAnalysisSession } from '../context/useAnalysisSession';
 import { analyzeDnaFile } from '../services/traitApi';
-import type { TraitAnalysisSummary } from '../types/api';
+import type { TraitAnalysisSummary, UploadSummary } from '../types/api';
 
 function useTraitOverview(file: File | null) {
   const { catalog } = useAnalysisSession();
   const [traits, setTraits] = useState<TraitAnalysisSummary[]>([]);
+  const [upload, setUpload] = useState<UploadSummary | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
@@ -17,6 +18,7 @@ function useTraitOverview(file: File | null) {
     if (!file) {
       controllerRef.current = null;
       setTraits([]);
+      setUpload(null);
       setErrorMessage('');
       setIsLoading(false);
       return;
@@ -32,12 +34,14 @@ function useTraitOverview(file: File | null) {
       const data = await analyzeDnaFile(file, catalog, controller.signal);
 
       if (!controller.signal.aborted) {
-        setTraits(data);
+        setTraits(data.traits);
+        setUpload(data.upload);
       }
     } catch (error) {
       if (!controller.signal.aborted) {
         console.error('Failed to analyze DNA file:', error);
         setTraits([]);
+        setUpload(null);
         setErrorMessage(
           error instanceof Error && error.message
             ? `Unable to analyze your DNA file. ${error.message}`
@@ -62,6 +66,7 @@ function useTraitOverview(file: File | null) {
 
   return {
     traits,
+    upload,
     errorMessage,
     isLoading,
     retry: loadTraits,

@@ -1,27 +1,126 @@
-"""Read an upload once, then observe one marker at a time without guessing.
+"""Read an upload once through the parser registry, then observe one marker at a
+time without guessing.
 
-Stage 1 accepts identified 23andMe files; Stage 4 routes every format through the
-parser registry. ``observe`` already confirms the genome build by comparing the
-file's position with the marker's placements instead of trusting the header.
+Every provider has a profile that documents its build and strand assumptions.
+Neither is trusted: ``observe`` confirms the genome build by comparing the file's
+position with the marker's placements, and a declared build that disagrees with
+the position withholds the call.
 """
 
 import re
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Literal
 
+from backend.models import ParseResult
 from backend.models.api import MarkerStatus
 from backend.models.trait import GenomeBuild, Marker, normalize_genotype
 from backend.services.dna_format_detector import detect_format
-from backend.services.parsers import parse_23andme
-from backend.services.parsers.common import split_line
+from backend.services.parsers import (
+    parse_23andme,
+    parse_ancestry,
+    parse_ftdna,
+    parse_gedmatch,
+    parse_livingdna,
+    parse_myheritage,
+    parse_vcf,
+)
 
 AUTOSOMES = {str(number) for number in range(1, 23)}
 Orientation = Literal["forward", "reverse", "unknown"]
 MAX_DIAGNOSTICS = 20
+NO_CALL_CHARS = set("-0.?")
 # Parser messages about the call text itself are not reported: the raw call is
 # kept and classified per marker (no_call, partial, unsupported) when it matters.
 STRUCTURAL_PROBLEMS = ("invalid format", "invalid chromosome", "invalid position")
+UNSUPPORTED_FORMAT = (
+    "Unsupported DNA format; expected a 23andMe, AncestryDNA, MyHeritage, "
+    "FamilyTreeDNA, Living DNA or GEDmatch export, or a single-sample VCF file."
+)
+
+
+@dataclass(frozen=True)
+class ProviderProfile:
+    """What a provider documents about its files. Confirmed per marker, not trusted."""
+
+    key: str
+    label: str
+    parser: Callable[[list[str]], ParseResult]
+    default_build: GenomeBuild | None  # the documented reference assembly
+    orientation: Orientation  # the documented strand of the reported alleles
+    notes: str
+
+
+PROFILES: dict[str, ProviderProfile] = {
+    profile.key: profile
+    for profile in (
+        ProviderProfile(
+            "23andme",
+            "23andMe",
+            parse_23andme,
+            "GRCh37",
+            "forward",
+            "The header states the build ('build 37') and the strand ('plus "
+            "strand'); '--' is a no-call; D/I mark indels.",
+        ),
+        ProviderProfile(
+            "ancestry",
+            "AncestryDNA",
+            parse_ancestry,
+            "GRCh37",
+            "forward",
+            "The header states 'build 37'; alleles come in two columns and '0' "
+            "marks a missing allele.",
+        ),
+        ProviderProfile(
+            "myheritage",
+            "MyHeritage",
+            parse_myheritage,
+            "GRCh37",
+            "forward",
+            "Quoted CSV; MyHeritage documents build 37 and forward-strand "
+            "calls; '--' is a no-call.",
+        ),
+        ProviderProfile(
+            "ftdna",
+            "FamilyTreeDNA",
+            parse_ftdna,
+            "GRCh37",
+            "forward",
+            "CSV with RSID, Chromosome, Position, Result; build 37 for current "
+            "exports; '--' is a no-call.",
+        ),
+        ProviderProfile(
+            "livingdna",
+            "Living DNA",
+            parse_livingdna,
+            "GRCh37",
+            "forward",
+            "The header states 'build 37'; '--' is a no-call.",
+        ),
+        ProviderProfile(
+            "gedmatch",
+            "GEDmatch",
+            parse_gedmatch,
+            "GRCh37",
+            "forward",
+            "Converted from a vendor export; build 37 is assumed and confirmed "
+            "by position; an empty genotype field is a no-call.",
+        ),
+        ProviderProfile(
+            "vcf",
+            "VCF",
+            parse_vcf,
+            None,
+            "forward",
+            "Build from the ##reference header when present, otherwise by "
+            "position only; REF and ALT are forward-strand by definition; one "
+            "sample; SNVs only; './.' is an explicit no-call and a site absent "
+            "from the file is missing, not reference.",
+        ),
+    )
+}
 
 
 @dataclass(frozen=True)
@@ -35,6 +134,7 @@ class Row:
 @dataclass(frozen=True)
 class Upload:
     provider: str
+    provider_label: str
     genome_build: GenomeBuild | None  # declared by the file, confirmed per marker
     orientation: Orientation | None
     rows: dict[str, list[Row]] = field(default_factory=dict)
@@ -64,90 +164,127 @@ def _header_value(values: set[str], name: str, diagnostics: list[str]) -> str | 
     return next(iter(values))
 
 
-def read_upload(lines: list[str]) -> Upload:
-    """Identified 23andMe only; raw calls are kept for strict matching."""
-    lines = [line.lstrip("﻿") for line in lines]
-    comments = [line.strip() for line in lines if line.strip().startswith("#")]
-    header = "\n".join(comments).lower()
-    if not re.search(r"\b23andme\b", header) or detect_format(lines) != "23andme":
-        raise ValueError(
-            "Unsupported DNA format; this version reads identified 23andMe files."
+def declared_build(header: str, diagnostics: list[str]) -> GenomeBuild | None:
+    """'build 37', 'GRCh38', 'hg19', 'b37', 'hs37d5', 'human_g1k_v37'.
+
+    The real 23andMe preamble also says "reference human assembly builds:",
+    which must not be read as a build."""
+    found = set(
+        re.findall(
+            r"(?:\bbuild\s*|\bgrch|\bhg|\bhs|\bb|_v)(19|18|36|37|38)(?!\d)",
+            header.lower(),
         )
-    diagnostics: list[str] = []
-    # Only "build 37" / "GRCh37" style mentions count; the real 23andMe preamble
-    # also says "reference human assembly builds:", which must not be read as one.
-    builds = set(re.findall(r"\b(?:build|grch)\s*(\d+)", header))
-    declared = _header_value(builds, "genome build", diagnostics)
-    genome_build: GenomeBuild | None = None
-    if declared in {"37", "38"}:
-        genome_build = "GRCh37" if declared == "37" else "GRCh38"
-    elif declared is not None:
+    )
+    declared = _header_value(
+        {{"19": "37", "18": "36"}.get(value, value) for value in found},
+        "genome build",
+        diagnostics,
+    )
+    if declared == "37":
+        return "GRCh37"
+    if declared == "38":
+        return "GRCh38"
+    if declared is not None:
         diagnostics.append(f"Unrecognized genome build header: {declared}.")
+    return None
+
+
+def declared_strand(header: str, diagnostics: list[str]) -> Orientation | None:
     strands: set[str] = set()
-    for line in comments:
-        if "strand" in line.lower():
+    for line in header.split("\n"):
+        if "strand" in line:
             strands.update(
                 re.findall(
                     r"\b(plus|minus|forward|reverse|unknown)(?:\s+\([+-]\))?\s+strand\b",
-                    line.lower(),
+                    line,
                 )
                 or ["unknown"]
             )
     orientations = {
         {"plus": "forward", "minus": "reverse"}.get(value, value) for value in strands
     }
-    declared_strand = _header_value(orientations, "strand", diagnostics)
+    declared = _header_value(orientations, "strand", diagnostics)
     known: dict[str, Orientation] = {"forward": "forward", "reverse": "reverse"}
-    orientation: Orientation | None = None
-    if declared_strand is not None:
-        orientation = known.get(declared_strand, "unknown")
+    if declared is None:
+        return None
+    return known.get(declared, "unknown")
 
-    parser_lines = list(lines)
-    source_counts: Counter[str] = Counter()
+
+def _vcf_samples(lines: list[str]) -> int:
+    for line in lines:
+        if line.startswith("#CHROM"):
+            return max(len(line.rstrip("\r\n").split("\t")) - 9, 0)
+    return 1
+
+
+def read_upload(lines: list[str]) -> Upload:
+    """Detect the provider, parse through its profile, keep raw calls per rsID."""
+    lines = [line.lstrip("﻿") for line in lines]
+    try:
+        key = detect_format(lines)
+    except ValueError as error:
+        raise ValueError(UNSUPPORTED_FORMAT) from error
+    profile = PROFILES.get(key)
+    if profile is None:
+        raise ValueError(UNSUPPORTED_FORMAT)
+    if key == "vcf" and _vcf_samples(lines) > 1:
+        raise ValueError(
+            "Unsupported VCF layout; multi-sample files are not read. Export the "
+            "one sample you want to analyze."
+        )
+    diagnostics: list[str] = []
+    comments = [line.strip() for line in lines if line.strip().startswith("#")]
+    header = "\n".join(comments).lower()
+    genome_build = declared_build(header, diagnostics)
+    orientation = declared_strand(header, diagnostics) or profile.orientation
+
+    parsed = profile.parser(lines)
+    structural = [
+        problem for problem in parsed.errors if problem.endswith(STRUCTURAL_PROBLEMS)
+    ]
     invalid: set[str] = set()
-    for index, line in enumerate(lines):
-        if not line.strip() or line.strip().startswith("#"):
+    for problem in structural:
+        number = re.match(r"Line (\d+):", problem)
+        if number is None:
             continue
-        parts = split_line(line)
-        if parts and parts[0].lower() == "rsid":
-            continue
-        columns = line.rstrip("\r\n").split("\t")
-        if len(columns) != 4 or any(
-            len(split_line(value)) != 1 for value in columns[:3]
-        ):
-            diagnostics.append(
-                f"Line {index + 1}: unsupported layout; "
-                "expected four tab-separated columns"
-            )
-            if parts:
-                invalid.add(parts[0].lower())
-            parser_lines[index] = ""
-        elif parts:
-            source_counts[parts[0].lower()] += 1
-    parsed = parse_23andme(parser_lines)
-    diagnostics.extend(
-        error for error in parsed.errors if error.endswith(STRUCTURAL_PROBLEMS)
-    )
+        line = (
+            lines[int(number.group(1)) - 1]
+            if int(number.group(1)) <= len(lines)
+            else ""
+        )
+        token = re.split(r"[,\t\s]+", line.strip().strip('"'))[0].strip('"').lower()
+        if token:
+            invalid.add(token)
+    diagnostics.extend(structural)
     if len(diagnostics) > MAX_DIAGNOSTICS:
         hidden = len(diagnostics) - MAX_DIAGNOSTICS
         diagnostics = diagnostics[:MAX_DIAGNOSTICS]
         diagnostics.append(f"... and {hidden} more lines with problems.")
-    parsed_counts = Counter(variant.rsid.lower() for variant in parsed.variants)
     # A malformed duplicate must not disappear and leave a clean call usable.
+    parsed_counts = Counter(variant.rsid.lower() for variant in parsed.variants)
+    source_counts: Counter[str] = Counter()
+    for line in lines:
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        token = re.split(r"[,\t\s]+", stripped.strip('"'))[0].strip('"').lower()
+        if token.startswith("rs"):
+            source_counts[token] += 1
     invalid.update(
-        rsid for rsid, count in source_counts.items() if parsed_counts[rsid] != count
+        rsid
+        for rsid, count in source_counts.items()
+        if key != "vcf" and parsed_counts[rsid] != count
     )
     rows: dict[str, list[Row]] = {}
     for variant in parsed.variants:
-        row = Row(
-            variant.rsid.lower(),
-            variant.chromosome,
-            variant.position,
-            variant.raw_genotype,
-        )
+        raw = variant.raw_genotype
+        if raw is None and variant.genotype is not None:
+            raw = "".join(variant.genotype)  # parser without raw calls yet
+        row = Row(variant.rsid.lower(), variant.chromosome, variant.position, raw)
         rows.setdefault(row.rsid, []).append(row)
     return Upload(
-        provider="23andme",
+        provider=profile.key,
+        provider_label=profile.label,
         genome_build=genome_build,
         orientation=orientation,
         rows=rows,
@@ -159,9 +296,9 @@ def read_upload(lines: list[str]) -> Upload:
 
 def call_status(genotype: str | None) -> MarkerStatus:
     """Classify one raw call; only a clean two-letter SNV call is usable."""
-    if not genotype or set(genotype) <= {"-"}:
+    if not genotype or set(genotype) <= NO_CALL_CHARS:
         return "no_call"
-    if re.fullmatch(r"[ACGT?\-]+", genotype) and any(c in genotype for c in "?-"):
+    if set(genotype) & NO_CALL_CHARS and re.fullmatch(r"[ACGT?\-0.]+", genotype):
         return "partial"
     if not re.fullmatch(r"[ACGTID]+", genotype):
         return "unsupported"

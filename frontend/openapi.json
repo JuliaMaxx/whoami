@@ -44,11 +44,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/TraitAnalysisSummary"
-                  },
-                  "title": "Response Analyze Dna Analyze  Post"
+                  "$ref": "#/components/schemas/AnalysisResponse"
                 }
               }
             }
@@ -502,6 +498,28 @@
   },
   "components": {
     "schemas": {
+      "AnalysisResponse": {
+        "properties": {
+          "upload": {
+            "$ref": "#/components/schemas/UploadSummary"
+          },
+          "traits": {
+            "items": {
+              "$ref": "#/components/schemas/TraitAnalysisSummary"
+            },
+            "type": "array",
+            "title": "Traits"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "upload",
+          "traits"
+        ],
+        "title": "AnalysisResponse",
+        "description": "Every catalog trait evaluated against one upload, plus how it was read."
+      },
       "Body_analyze_dna_analyze__post": {
         "properties": {
           "file": {
@@ -1574,6 +1592,10 @@
             "type": "string",
             "title": "Provider"
           },
+          "provider_label": {
+            "type": "string",
+            "title": "Provider Label"
+          },
           "rows_read": {
             "type": "integer",
             "minimum": 0.0,
@@ -1591,6 +1613,7 @@
         "type": "object",
         "required": [
           "provider",
+          "provider_label",
           "rows_read",
           "diagnostics"
         ],

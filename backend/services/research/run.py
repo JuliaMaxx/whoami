@@ -1,0 +1,339 @@
+"""The orchestrator: ``research("Lactose digestion ability")`` -> a draft entry.
+
+Every step is timed and recorded in ``curation/runs/<run_id>/run.json``;
+failures are recorded there, never hidden. The model drafter is used when an
+endpoint answers, otherwise the template drafter; the draft always validates."""
+
+import json
+import time
+from collections.abc import Callable
+from datetime import datetime, timezone
+from functools import partial
+from http.client import HTTPException
+from pathlib import Path
+from typing import TypeVar
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+from backend.models.trait import Allele, Finding, Provenance, Source, TraitEntry
+
+from . import acquire as acquire_module
+from . import draft as draft_module
+from . import findings as findings_module
+from . import refsnp as refsnp_module
+from . import templates as templates_module
+from .assemble import studied_alleles
+from .checks import check_entry
+from .llm import LLMClient, LLMConfig
+from .seeds import SEEDS_PATH, load_seeds, seed_for
+from .types import (
+    Acquisition,
+    Fetch,
+    LLMRecord,
+    ResolvedMarker,
+    RunRecord,
+    Seed,
+    StepRecord,
+)
+
+ROOT = Path(__file__).resolve().parents[3]
+RUNS_DIR = ROOT / "curation" / "runs"
+DRAFTS_DIR = ROOT / "curation" / "drafts"
+CACHE_DIR = ROOT / "curation" / "cache" / "refsnp"
+PROMPTS_DIR = ROOT / "curation" / "prompts"
+GENERATOR = "whoami-research/2"
+MAX_MARKERS = 4
+USER_AGENT = "whoami-research/2 (educational trait catalog)"
+
+T = TypeVar("T")
+
+
+def default_fetch(url: str) -> tuple[int, bytes]:
+    """Plain GET, at most ten requests a second, error bodies kept."""
+    time.sleep(0.1)
+    request = Request(
+        url, headers={"Accept": "application/json", "User-Agent": USER_AGENT}
+    )
+    try:
+        response = urlopen(request, timeout=60)
+    except HTTPError as error:
+        response = error
+    except (URLError, OSError, HTTPException) as error:
+        raise OSError(f"{url}: {error}") from error
+    with response:
+        return response.status, response.read()
+
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Run:
+    """One pipeline run; ``record`` is what ends up in ``run.json``."""
+
+    def __init__(
+        self,
+        seed: Seed,
+        run_dir: Path,
+        record: RunRecord,
+        now: Callable[[], datetime],
+    ) -> None:
+        self.seed = seed
+        self.run_dir = run_dir
+        self.record = record
+        self.now = now
+        self.clock = time.perf_counter()
+
+    def step(self, name: str, work: Callable[[], T], *, fatal: bool = True) -> T | None:
+        tick = time.perf_counter()
+        try:
+            value = work()
+        except Exception as error:  # noqa: BLE001 - every failure is recorded
+            detail = f"{type(error).__name__}: {error}"
+            self.record.steps.append(
+                StepRecord(
+                    name=name,
+                    status="failed",
+                    seconds=round(time.perf_counter() - tick, 3),
+                    detail=detail[:2000],
+                )
+            )
+            if fatal:
+                raise
+            self.record.warnings.append(f"{name} failed: {detail[:500]}")
+            return None
+        self.record.steps.append(
+            StepRecord(
+                name=name, status="ok", seconds=round(time.perf_counter() - tick, 3)
+            )
+        )
+        return value
+
+    def save(self) -> None:
+        self.record.seconds = round(time.perf_counter() - self.clock, 3)
+        (self.run_dir / "run.json").write_text(
+            json.dumps(
+                self.record.model_dump(mode="json"), indent=2, ensure_ascii=False
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+
+def literature_allele(rsid: str, findings: list[Finding]) -> str | None:
+    """The allele the supporting literature names for a marker, if any."""
+    for support in ("supports", "contradicts", "context"):
+        for finding in findings:
+            if finding.rsid == rsid and finding.allele and finding.support == support:
+                return finding.allele
+    return None
+
+
+def candidate_rsids(seed: Seed, acquisition: Acquisition) -> list[str]:
+    """Seed markers first, then GWAS lead markers, at most ``MAX_MARKERS``."""
+    rsids = list(seed.rsids)
+    for association in acquisition.associations:
+        if association.rsid and association.rsid.lower().startswith("rs"):
+            rsids.append(association.rsid.lower())
+    return list(dict.fromkeys(rsids))[:MAX_MARKERS]
+
+
+def research(
+    trait_name: str,
+    *,
+    seeds_path: Path = SEEDS_PATH,
+    runs_dir: Path = RUNS_DIR,
+    drafts_dir: Path = DRAFTS_DIR,
+    cache_dir: Path = CACHE_DIR,
+    prompts_dir: Path = PROMPTS_DIR,
+    fetch: Fetch | None = None,
+    llm: LLMClient | None = None,
+    use_llm: bool = True,
+    limit: int = 10,
+    overwrite: bool = False,
+    now: Callable[[], datetime] = utc_now,
+) -> RunRecord:
+    started = now()
+    seed, warnings = seed_for(trait_name, load_seeds(seeds_path))
+    run_id = f"{seed.trait_id}-{started:%Y%m%dT%H%M%SZ}"
+    run_dir = runs_dir / run_id
+    run_dir.mkdir(parents=True, exist_ok=False)
+    record = RunRecord(
+        run_id=run_id,
+        trait_id=seed.trait_id,
+        trait_name=seed.name,
+        started_at=started,
+        warnings=warnings,
+    )
+    run = Run(seed, run_dir, record, now)
+    get = fetch or default_fetch
+    try:
+        client = _client(llm, use_llm, run)
+        acquisition = run.step(
+            "acquire",
+            lambda: acquire_module.acquire(
+                seed, destination=run_dir, fetch=get, limit=limit
+            ),
+            fatal=False,
+        ) or Acquisition(warnings=["acquisition produced nothing"])
+        record.warnings.extend(acquisition.warnings)
+
+        resolved: dict[str, ResolvedMarker] = {}
+        for rsid in candidate_rsids(seed, acquisition):
+            marker = run.step(
+                f"resolve {rsid}",
+                partial(refsnp_module.resolve, rsid, cache_dir=cache_dir, fetch=get),
+                fatal=False,
+            )
+            if marker is not None:
+                resolved[marker.rsid] = marker
+                record.warnings.extend(marker.warnings)
+        if not resolved:
+            raise RuntimeError("no marker could be resolved; nothing to draft")
+
+        structured = run.step(
+            "findings",
+            lambda: findings_module.structured_findings(seed, acquisition, resolved),
+        )
+        assert structured is not None
+        sources, findings = structured
+        if client is not None:
+            extra = run.step(
+                "llm_findings",
+                lambda: findings_module.llm_findings(
+                    seed,
+                    acquisition,
+                    resolved,
+                    sources,
+                    findings,
+                    llm=client,
+                    prompts_dir=prompts_dir,
+                ),
+                fatal=False,
+            )
+            findings = [*findings, *(extra or [])]
+
+        alleles: dict[str, list[Allele]] = {}
+        for rsid, marker in resolved.items():
+            pair, warning = studied_alleles(marker, literature_allele(rsid, findings))
+            alleles[rsid] = pair
+            if warning:
+                record.warnings.append(warning)
+
+        provenance = Provenance(
+            method="pipeline",
+            run_id=run_id,
+            generator=GENERATOR,
+            prompt_version=draft_module.prompt_version(prompts_dir),
+            drafted_at=now(),
+        )
+        entry = _draft(
+            run,
+            client,
+            resolved,
+            alleles,
+            sources,
+            findings,
+            acquisition,
+            provenance,
+            prompts_dir,
+        )
+        checks = run.step(
+            "checks", lambda: check_entry(entry, resolved, acquisition.documents)
+        )
+        record.checks = checks or []
+        record.draft_path = _write_draft(run, entry, drafts_dir, overwrite)
+    except Exception as error:  # noqa: BLE001 - recorded in run.json, then re-raised
+        record.error = f"{type(error).__name__}: {error}"
+    finally:
+        record.completed_at = now()
+        run.save()
+    return record
+
+
+def _client(llm: LLMClient | None, use_llm: bool, run: Run) -> LLMClient | None:
+    if not use_llm:
+        return None
+    client = llm or LLMClient(LLMConfig.from_env())
+    if client.log_dir is None:
+        client.log_dir = run.run_dir / "llm"
+    run.record.llm = LLMRecord(
+        base_url=client.config.base_url, model=client.config.model
+    )
+    if not client.available():
+        run.record.warnings.append(
+            f"no model endpoint at {client.config.base_url}; the template drafter "
+            "is used (set WHOAMI_LLM_BASE_URL / WHOAMI_LLM_MODEL, or run Ollama)"
+        )
+        return None
+    return client
+
+
+def _draft(
+    run: Run,
+    client: LLMClient | None,
+    resolved: dict[str, ResolvedMarker],
+    alleles: dict[str, list[Allele]],
+    sources: list[Source],
+    findings: list[Finding],
+    acquisition: Acquisition,
+    provenance: Provenance,
+    prompts_dir: Path,
+) -> TraitEntry:
+    entry: TraitEntry | None = None
+    if client is not None:
+        entry = run.step(
+            "draft_llm",
+            lambda: draft_module.draft_entry(
+                run.seed,
+                resolved,
+                alleles,
+                sources,
+                findings,
+                acquisition.documents,
+                llm=client,
+                prompts_dir=prompts_dir,
+                provenance=provenance,
+            ),
+            fatal=False,
+        )
+        run.record.llm = LLMRecord(
+            base_url=client.config.base_url,
+            model=client.config.model,
+            prompt_version=provenance.prompt_version,
+            calls=client.calls,
+        )
+        if entry is not None:
+            run.record.drafter = "llm"
+            return entry
+    entry = run.step(
+        "draft_template",
+        lambda: templates_module.draft_entry(
+            run.seed,
+            resolved,
+            alleles,
+            sources,
+            findings,
+            provenance=provenance.model_copy(update={"prompt_version": None}),
+        ),
+    )
+    assert entry is not None
+    run.record.drafter = "template"
+    return entry
+
+
+def _write_draft(run: Run, entry: TraitEntry, drafts_dir: Path, overwrite: bool) -> str:
+    payload = (
+        json.dumps(entry.model_dump(mode="json"), indent=2, ensure_ascii=False) + "\n"
+    )
+    (run.run_dir / "draft.json").write_text(payload, encoding="utf-8")
+    drafts_dir.mkdir(parents=True, exist_ok=True)
+    target = drafts_dir / f"{entry.id}.json"
+    if target.exists() and not overwrite:
+        run.record.warnings.append(
+            f"{target.name} already exists and was kept; the new draft is "
+            f"{run.run_dir.name}/draft.json (pass --overwrite to replace it)"
+        )
+        return str(run.run_dir / "draft.json")
+    target.write_text(payload, encoding="utf-8")
+    return str(target)

@@ -101,7 +101,7 @@ def test_default_catalog_is_pipeline_and_the_switch_changes_every_route(
     assert client.get("/search/", params={"q": "flush"}).json()["results"] == []
     assert client.get("/traits/alcohol_flush").status_code == 404
     assert client.get("/rsids/rs671").status_code == 404
-    assert post(client, "/analyze/", dna(), catalog="pipeline").json() == []
+    assert post(client, "/analyze/", dna(), catalog="pipeline").json()["traits"] == []
     assert client.get("/traits/", params={"catalog": "manual"}).json()
     assert client.get("/traits/", params={"catalog": "nope"}).status_code == 422
 
@@ -116,7 +116,8 @@ def test_upload_shows_reviewed_outcome_wording_on_both_analysis_routes(
     expected = entry.interpretation.outcomes[outcome]
     bulk = post(client, "/analyze/", dna(genotype))
     assert bulk.status_code == 200, bulk.text
-    [card] = bulk.json()
+    [card] = bulk.json()["traits"]
+    assert bulk.json()["upload"]["provider_label"] == "23andMe"
     assert card["trait_id"] == "alcohol_flush" and card["outcome"] == outcome
     assert card["tone"] == expected.tone and card["outcome_label"] == expected.label
     assert card["result_badge_tooltip"] == expected.card_tooltip
@@ -136,6 +137,7 @@ def test_upload_shows_reviewed_outcome_wording_on_both_analysis_routes(
     )
     assert analysis["upload"] == {
         "provider": "23andme",
+        "provider_label": "23andMe",
         "rows_read": 2,
         "diagnostics": [],
     }
@@ -157,7 +159,7 @@ def test_unreadable_markers_show_the_unavailable_wording(
     client: TestClient, entry: TraitEntry, genotype: str | None, reason: str
 ) -> None:
     unavailable = entry.interpretation.outcomes["unavailable"]
-    [card] = post(client, "/analyze/", dna(genotype)).json()
+    [card] = post(client, "/analyze/", dna(genotype)).json()["traits"]
     assert card["outcome"] == "unavailable" and card["tone"] == "uncertain"
     assert card["marker_statuses"][0]["status"] == reason
     analysis = post(client, "/traits/alcohol_flush/evaluate", dna(genotype)).json()[
@@ -178,6 +180,7 @@ def test_real_23andme_preamble_uploads_without_diagnostics(
     assert analysis["outcome"] == "one_copy"
     assert analysis["upload"] == {
         "provider": "23andme",
+        "provider_label": "23andMe",
         "rows_read": 9,
         "diagnostics": [],
     }
@@ -214,11 +217,14 @@ def test_unsupported_uploads_get_415_on_both_routes(client: TestClient) -> None:
         "12\t112241766\trs671\tG\tA\t.\tPASS\t.\tGT\t0/1\n"
     ).encode()
     bad_bytes = dna().replace(b"AG\n", b"AG\xff\n", 1)
-    for data in (vcf, b"unsupported data\n", bad_bytes):
+    for data in (b"unsupported data\n", bad_bytes):
         for route in ("/analyze/", "/traits/alcohol_flush/evaluate"):
             response = post(client, route, data)
             assert response.status_code == 415, response.text
             assert "unsupported" in response.json()["detail"].lower()
+    read_as_vcf = post(client, "/analyze/", vcf)
+    assert read_as_vcf.status_code == 200, "VCF is one of the seven formats"
+    assert read_as_vcf.json()["upload"]["provider"] == "vcf"
 
 
 def test_rsid_routes_and_search(client: TestClient) -> None:

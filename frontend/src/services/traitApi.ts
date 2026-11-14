@@ -1,11 +1,11 @@
 import { API_BASE_URL } from '../config/env';
 import type {
+  AnalysisResponse,
   CatalogName,
   RsidCatalogItem,
   RsidDetail,
   SearchResponse,
   TraitAnalysisDetail,
-  TraitAnalysisSummary,
   TraitCatalogDetail,
   TraitCatalogSummary,
 } from '../types/api';
@@ -61,7 +61,7 @@ export function analyzeDnaFile(
   catalog: CatalogName,
   signal?: AbortSignal,
 ) {
-  return postFile<TraitAnalysisSummary[]>(
+  return postFile<AnalysisResponse>(
     withCatalog('/analyze/', catalog),
     file,
     signal,

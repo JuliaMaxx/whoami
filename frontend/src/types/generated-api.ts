@@ -127,6 +127,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AnalysisResponse
+         * @description Every catalog trait evaluated against one upload, plus how it was read.
+         */
+        AnalysisResponse: {
+            upload: components["schemas"]["UploadSummary"];
+            /** Traits */
+            traits: components["schemas"]["TraitAnalysisSummary"][];
+        };
         /** Body_analyze_dna_analyze__post */
         Body_analyze_dna_analyze__post: {
             /** File */
@@ -497,6 +506,8 @@ export interface components {
         UploadSummary: {
             /** Provider */
             provider: string;
+            /** Provider Label */
+            provider_label: string;
             /** Rows Read */
             rows_read: number;
             /** Diagnostics */
@@ -545,7 +556,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TraitAnalysisSummary"][];
+                    "application/json": components["schemas"]["AnalysisResponse"];
                 };
             };
             /** @description Upload too large */

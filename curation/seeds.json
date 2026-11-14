@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "notes": "Human starting points per trait: known markers, must-read papers and GWAS Catalog search terms. Trait ids match the manual catalog so the two drafts of one trait can be compared.",
+  "traits": [
+    {
+      "trait_id": "alcohol_flush",
+      "name": "Alcohol Flush Reaction",
+      "category": "health",
+      "synonyms": ["alcohol flushing", "alcohol flush", "Asian flush"],
+      "keywords": ["alcohol", "flushing", "ALDH2", "acetaldehyde"],
+      "rsids": ["rs671"],
+      "pmids": ["2562960", "37875790"],
+      "gwas_terms": ["alcohol flushing", "alcohol consumption"]
+    },
+    {
+      "trait_id": "lactose_intolerance",
+      "name": "Lactose Digestion Ability",
+      "category": "nutrition",
+      "synonyms": ["lactose intolerance", "lactase persistence", "lactose digestion", "adult-type hypolactasia"],
+      "keywords": ["lactose", "lactase", "dairy", "milk", "LCT", "MCM6"],
+      "rsids": ["rs4988235", "rs182549"],
+      "pmids": ["11788828", "17159977"],
+      "gwas_terms": ["lactose intolerance"]
+    },
+    {
+      "trait_id": "caffeine_metabolism",
+      "name": "Caffeine Processing Speed",
+      "category": "nutrition",
+      "synonyms": ["caffeine metabolism", "caffeine processing", "coffee metabolism"],
+      "keywords": ["caffeine", "coffee", "CYP1A2"],
+      "rsids": ["rs762551"],
+      "pmids": ["10233211", "16522833"],
+      "gwas_terms": ["caffeine consumption"]
+    },
+    {
+      "trait_id": "eye_color",
+      "name": "Eye Color",
+      "category": "appearance",
+      "synonyms": ["eye colour", "iris color", "iris pigmentation"],
+      "keywords": ["eye color", "iris", "HERC2", "OCA2", "blue eyes", "brown eyes"],
+      "rsids": ["rs12913832"],
+      "pmids": ["18252222", "18172690"],
+      "gwas_terms": ["eye color"]
+    },
+    {
+      "trait_id": "bitter_taste",
+      "name": "Bitter Taste Response",
+      "category": "nutrition",
+      "synonyms": ["bitter taste perception", "PTC tasting", "phenylthiocarbamide tasting", "bitter taste"],
+      "keywords": ["bitter", "taste", "TAS2R38", "PTC", "PROP"],
+      "rsids": ["rs713598"],
+      "pmids": ["12595690"],
+      "gwas_terms": ["bitter taste perception"]
+    }
+  ]
+}

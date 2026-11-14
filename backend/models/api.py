@@ -122,6 +122,7 @@ class MarkerAnalysis(ApiModel):
 
 class UploadSummary(ApiModel):
     provider: str
+    provider_label: str
     rows_read: int = Field(ge=0)
     diagnostics: list[str]
 
@@ -153,6 +154,13 @@ class TraitAnalysisSummary(ApiModel):
     marker_statuses: list[MarkerStatusItem] = Field(min_length=1)
     markers_found: int = Field(ge=0)
     markers_total: int = Field(ge=1)
+
+
+class AnalysisResponse(ApiModel):
+    """Every catalog trait evaluated against one upload, plus how it was read."""
+
+    upload: UploadSummary
+    traits: list[TraitAnalysisSummary]
 
 
 class TraitAnalysisDetail(ApiModel):

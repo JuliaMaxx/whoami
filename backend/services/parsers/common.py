@@ -1,8 +1,13 @@
+import csv
 import re
 
 VALID_CHROMOSOMES = {str(i) for i in range(1, 23)} | {"X", "Y", "MT", "M"}
 
 MISSING_ALLELE = {"", "--", "NA", "N", ".", "0"}
+
+# Column names that hold the call in one field, in order of preference.
+GENOTYPE_COLUMNS = ("genotype", "result", "call", "alleles")
+_ALLELE_FIELD = re.compile(r"^(?:[ACGTDI0.?-]|--)$", re.IGNORECASE)
 
 
 def normalize_chromosome(chrom: str) -> str:
@@ -32,15 +37,64 @@ def _is_missing_allele(allele: str) -> bool:
 
 
 def is_standard_rsid(rsid: str) -> bool:
-    r = rsid.strip().lstrip("\ufeff")
+    r = rsid.strip().lstrip("﻿")
     if r == ".":
         return True
     return bool(re.match(r"^(rs|i)\d+$", r, re.IGNORECASE))
 
 
 def split_line(line: str) -> list[str]:
-    # Split on ANY delimiter: tabs, commas, or whitespace
-    return [p for p in re.split(r"[,\t\s]+", line.strip().replace("\\t", "\t")) if p]
+    """Fields of one row: quoted CSV, plain CSV, tabs or whitespace.
+
+    MyHeritage quotes every field; a quoted field never splits on its own
+    commas. Empty fields are dropped so ``rs1,1,100,`` has three parts."""
+    text = line.strip().replace("\\t", "\t")
+    if "," in text or '"' in text:
+        try:
+            fields = next(csv.reader([text], skipinitialspace=True))
+        except (csv.Error, StopIteration):
+            fields = text.split(",")
+    else:
+        fields = [text]
+    parts: list[str] = []
+    for field in fields:
+        parts.extend(part for part in re.split(r"[\t\s]+", field.strip()) if part)
+    return parts
+
+
+def read_header(parts: list[str]) -> dict[str, int] | None:
+    """Column index by lowercase name when the row is a header, else ``None``."""
+    if not parts:
+        return None
+    names = [part.lstrip("﻿#").strip().lower() for part in parts]
+    if names[0] != "rsid":
+        return None
+    return {name: index for index, name in enumerate(names) if name}
+
+
+def raw_call(parts: list[str], header: dict[str, int] | None) -> str | None:
+    """The provider's literal call for a row, never cleaned.
+
+    With a header, the genotype column or the two allele columns (joined) are
+    used, so extra columns cannot be mistaken for alleles. Without one, two
+    single-character fields after the position are read as split alleles."""
+    if header:
+        if "allele1" in header and "allele2" in header:
+            first, second = header["allele1"], header["allele2"]
+            if first < len(parts) and second < len(parts):
+                return parts[first] + parts[second]
+            return parts[first] if first < len(parts) else None
+        for name in GENOTYPE_COLUMNS:
+            index = header.get(name)
+            if index is not None:
+                return parts[index] if index < len(parts) else None
+    if (
+        len(parts) >= 5
+        and _ALLELE_FIELD.fullmatch(parts[3])
+        and _ALLELE_FIELD.fullmatch(parts[4])
+    ):
+        return parts[3] + parts[4]
+    return parts[3] if len(parts) >= 4 else None
 
 
 _VALID_ALLELE_RE = re.compile(r"^[ACGTID]$")

@@ -26,6 +26,8 @@ export type TraitCatalogSummary = components['schemas']['TraitCatalogSummary'];
 export type TraitCatalogDetail = components['schemas']['TraitCatalogDetail'];
 export type TraitAnalysisSummary =
   components['schemas']['TraitAnalysisSummary'];
+export type UploadSummary = components['schemas']['UploadSummary'];
+export type AnalysisResponse = components['schemas']['AnalysisResponse'];
 export type TraitAnalysisMetrics =
   components['schemas']['TraitAnalysisMetrics'];
 export type TraitAnalysisDetail = components['schemas']['TraitAnalysisDetail'];

@@ -1,8 +1,13 @@
 from fastapi import APIRouter
 
-from backend.models.api import MarkerStatusItem, TraitAnalysisSummary, UploadError
+from backend.models.api import (
+    AnalysisResponse,
+    MarkerStatusItem,
+    TraitAnalysisSummary,
+    UploadError,
+)
 from backend.models.trait import evidence_note
-from backend.services.evaluator import evaluate
+from backend.services.evaluator import evaluate, upload_summary
 
 from .common import ActiveCatalog, DnaUpload
 
@@ -11,15 +16,13 @@ router = APIRouter(prefix="/analyze", tags=["analyze"])
 
 @router.post(
     "/",
-    response_model=list[TraitAnalysisSummary],
+    response_model=AnalysisResponse,
     responses={
         413: {"model": UploadError, "description": "Upload too large"},
         415: {"model": UploadError, "description": "Unsupported DNA upload"},
     },
 )
-async def analyze_dna(
-    catalog: ActiveCatalog, upload: DnaUpload
-) -> list[TraitAnalysisSummary]:
+async def analyze_dna(catalog: ActiveCatalog, upload: DnaUpload) -> AnalysisResponse:
     summaries = []
     for entry in catalog.traits.values():
         analysis = evaluate(entry, upload)
@@ -43,4 +46,4 @@ async def analyze_dna(
                 markers_total=analysis.markers_total,
             )
         )
-    return summaries
+    return AnalysisResponse(upload=upload_summary(upload), traits=summaries)

@@ -17,7 +17,7 @@ import FilterPanel from '../components/FilterPanel';
 
 function AnalysisPage() {
   const { selectedFile, catalog } = useAnalysisSession();
-  const { traits, errorMessage, isLoading, retry } =
+  const { traits, upload, errorMessage, isLoading, retry } =
     useTraitOverview(selectedFile);
 
   const [filters, setFilters] = useState<AnalysisFilters>({
@@ -115,15 +115,33 @@ function AnalysisPage() {
     );
   }
 
+  const uploadNote = upload ? (
+    <div className="ui-panel-subtle">
+      <p className="ui-paragraph-faint">
+        Read as {upload.provider_label}, {upload.rows_read} rows.
+      </p>
+      {upload.diagnostics.length > 0 ? (
+        <ul className="mt-2xs grid gap-4xs">
+          {upload.diagnostics.slice(0, 5).map((note) => (
+            <li key={note} className="ui-item-body-faint">
+              {note}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  ) : null;
+
   if (shownTraits.length === 0) {
     return (
-      <div>
+      <div className="ui-page-stack">
         <div className="ui-empty-state flex justify-between items-center flex-wrap gap-sm">
           No traits with usable rsIDs were found for this upload.
           <LinkButton to="/" variant="secondary">
             Try a different file
           </LinkButton>
         </div>
+        {uploadNote}
       </div>
     );
   }
@@ -155,6 +173,17 @@ function AnalysisPage() {
               </Link>
             </p>
           </div>
+
+          {upload ? (
+            <p className="ui-paragraph-faint">
+              Read as {upload.provider_label}, {upload.rows_read} rows.
+              {upload.diagnostics.length > 0
+                ? ` ${upload.diagnostics.length} line${
+                    upload.diagnostics.length === 1 ? '' : 's'
+                  } could not be read.`
+                : ''}
+            </p>
+          ) : null}
 
           <div className="ui-pill-collection">
             <StatPill
