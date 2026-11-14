@@ -31,7 +31,7 @@ SIGNATURES: dict[str, Signature] = {
         "min_columns": 4,
     },
     "livingdna": {
-        "comments": ["livingdna", "dna.living"],
+        "comments": ["livingdna", "living dna", "dna.living"],
         "headers": [{"rsid", "call"}, {"rsid", "genotype"}],
         "min_columns": 4,
     },
@@ -73,11 +73,15 @@ def detect_format(lines: Iterable[str]) -> str:
         ):
             return "vcf"
 
-    # 2. Check comments
-    for provider, sig in SIGNATURES.items():
-        for key in sig.get("comments", []):
-            if any(key.lower() in line for line in comments):
-                return provider
+    # 2. Check comments: vendor names first, generic phrases ("this file
+    # contains raw dna data") only when no vendor is named anywhere.
+    for names_only in (True, False):
+        for provider, sig in SIGNATURES.items():
+            for key in sig.get("comments", []):
+                if names_only and " " in key:
+                    continue
+                if any(key.lower() in line for line in comments):
+                    return provider
 
     # 3. Check headers
     for line in data_lines[:5]:
