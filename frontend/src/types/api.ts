@@ -15,8 +15,8 @@ export type CatalogName = NonNullable<
   >['catalog']
 >;
 export type TraitSource = components['schemas']['TraitSource'];
-export type Section = components['schemas']['Section'];
-export type GenotypeMeaning = components['schemas']['GenotypeMeaning'];
+export type Section = components['schemas']['SectionView'];
+export type GenotypeMeaning = components['schemas']['GenotypeMeaningView'];
 export type OutcomeContent = components['schemas']['OutcomeContent'];
 export type TraitMarker = components['schemas']['TraitMarker'];
 export type MarkerAnalysis = components['schemas']['MarkerAnalysis'];

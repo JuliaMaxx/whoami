@@ -1,3 +1,10 @@
+"""MyHeritage raw data: quoted CSV with RSID, CHROMOSOME, POSITION and RESULT.
+
+The "# MyHeritage DNA raw data." preamble states build 37 and the forward
+strand; every data field is quoted (``split_line`` strips the quotes) and "--"
+is a no-call.
+"""
+
 from fastapi.logger import logger
 
 from backend.models import ParseResult, Variant
@@ -7,28 +14,21 @@ from backend.services.parsers.common import (
     normalize_chromosome,
     normalize_genotype,
     parse_position,
+    raw_call,
+    read_header,
     split_line,
 )
 
 
-def _is_header_row(parts: list[str]) -> bool:
-    if not parts:
-        return False
-    return parts[0].lstrip("\ufeff").strip().lower() == "rsid"
-
-
 def parse_myheritage(lines: list[str]) -> ParseResult:
-    """
-    Parse a MyHeritage raw DNA export into the common Variant schema.
+    """Parse a MyHeritage raw DNA export into the common Variant schema.
 
-    Supports multiple common layouts:
-    - rsid,chromosome,position,genotype
-    - rsid,chromosome,position,allele1,allele2
-    - tab/CSV/whitespace-delimited variants
+    ``raw_genotype`` is the RESULT field as written, never cleaned; ``genotype``
+    is the normalized allele list kept for the legacy engine.
     """
     variants: list[Variant] = []
     errors: list[str] = []
-    header_skipped = False
+    header: dict[str, int] | None = None
 
     for line_number, raw_line in enumerate(lines, start=1):
         line = raw_line.strip()
@@ -36,54 +36,34 @@ def parse_myheritage(lines: list[str]) -> ParseResult:
             continue
 
         parts = split_line(line)
-
-        if not header_skipped and _is_header_row(parts):
-            header_skipped = True
+        columns = read_header(parts)
+        if columns is not None:
+            header = columns  # the call is found by name; extra columns are ignored
             continue
 
         if len(parts) < 3:
-            msg = f"Line {line_number}: invalid format"
-            logger.warning(msg)
-            errors.append(msg)
+            errors.append(f"Line {line_number}: invalid format")
             continue
 
-        rsid, chrom, pos = parts[0], parts[1], parts[2]
-        rsid = rsid.lstrip("\ufeff")
-
-        chrom = normalize_chromosome(chrom)
+        rsid = parts[0].lstrip("\ufeff")
+        chrom = normalize_chromosome(parts[1])
         if chrom not in VALID_CHROMOSOMES:
-            msg = f"Line {line_number}: invalid chromosome"
-            logger.warning(msg)
-            errors.append(msg)
+            errors.append(f"Line {line_number}: invalid chromosome")
             continue
 
         try:
-            position = parse_position(pos)
+            position = parse_position(parts[2])
         except ValueError:
-            msg = f"Line {line_number}: invalid position"
-            logger.warning(msg)
-            errors.append(msg)
+            errors.append(f"Line {line_number}: invalid position")
             continue
 
         if not is_standard_rsid(rsid):
-            msg = f"Line {line_number}: invalid rsid"
-            logger.warning(msg)
-            errors.append(msg)
+            errors.append(f"Line {line_number}: invalid rsid")
 
-        genotype: list[str] | None
-        # If the export has separate allele columns, combine them.
-        if len(parts) >= 5:
-            allele1, allele2 = parts[3], parts[4]
-            genotype = normalize_genotype(allele1=allele1, allele2=allele2)
-        elif len(parts) >= 4:
-            genotype = normalize_genotype(genotype=parts[3])
-        else:
-            genotype = None
-
+        raw = raw_call(parts, header)
+        genotype = normalize_genotype(genotype=raw)
         if genotype is None:
-            msg = f"Line {line_number}: invalid genotype"
-            logger.warning(msg)
-            errors.append(msg)
+            errors.append(f"Line {line_number}: invalid genotype")
 
         variants.append(
             Variant(
@@ -91,7 +71,13 @@ def parse_myheritage(lines: list[str]) -> ParseResult:
                 chromosome=chrom,
                 position=position,
                 genotype=genotype,
+                raw_genotype=raw,
             )
         )
 
+    if errors:
+        # One summary line; a real file has thousands of no-call rows.
+        logger.warning(
+            "MyHeritage parse: %d lines flagged (%s)", len(errors), errors[0]
+        )
     return ParseResult(variants=variants, errors=errors)

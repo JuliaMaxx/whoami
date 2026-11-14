@@ -4,10 +4,12 @@ evidence note, a markers-found count and an outcome tone."""
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+
+from backend.services.research.types import RunRecord
 
 from .common import EvidenceLevel, SearchResultKind, TraitCategory
-from .trait import GenomeBuild, Tone
+from .trait import GenomeBuild, Tone, TraitEntry
 
 Strategy = Literal["decision_table", "educational"]
 MarkerRole = Literal["primary", "context"]
@@ -28,7 +30,7 @@ class ApiModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class Section(ApiModel):
+class SectionView(ApiModel):
     title: str
     body: str
 
@@ -40,7 +42,7 @@ class TraitSource(ApiModel):
     notes: str
 
 
-class GenotypeMeaning(ApiModel):
+class GenotypeMeaningView(ApiModel):
     genotype: str
     meaning: str
     effect: str
@@ -61,7 +63,7 @@ class TraitMarker(ApiModel):
     description: str
     role: MarkerRole
     alleles: list[str]
-    genotype_meanings: list[GenotypeMeaning]
+    genotype_meanings: list[GenotypeMeaningView]
 
 
 class TraitCatalogSummary(ApiModel):
@@ -91,11 +93,11 @@ class TraitCatalogDetail(ApiModel):
     evidence_note: str
     keywords: list[str]
     sources: list[TraitSource]
-    simple_explanation: list[Section]
-    genetic_explanation: list[Section]
-    technical_explanation: list[Section]
-    practical_takeaway: list[Section]
-    research_spotlight: list[Section]
+    simple_explanation: list[SectionView]
+    genetic_explanation: list[SectionView]
+    technical_explanation: list[SectionView]
+    practical_takeaway: list[SectionView]
+    research_spotlight: list[SectionView]
     limitations: list[str]
     strategy: Strategy
     markers: list[TraitMarker] = Field(min_length=1)
@@ -136,7 +138,7 @@ class TraitAnalysisMetrics(ApiModel):
     markers_found: int = Field(ge=0)
     markers_total: int = Field(ge=1)
     evidence_note: str
-    result_explanation: list[Section]
+    result_explanation: list[SectionView]
     upload: UploadSummary
 
 
@@ -183,7 +185,7 @@ class RsidTraitLink(ApiModel):
     description: str
     role: MarkerRole
     evidence_level: EvidenceLevel
-    genotype_meanings: list[GenotypeMeaning]
+    genotype_meanings: list[GenotypeMeaningView]
 
 
 class RsidDetail(ApiModel):
@@ -192,11 +194,11 @@ class RsidDetail(ApiModel):
     plain_english_summary: str
     technical_summary: str
     description: str
-    genotype_meanings: list[GenotypeMeaning]
+    genotype_meanings: list[GenotypeMeaningView]
     effect_directions: list[str]
     traits: list[RsidTraitLink]
-    story_sections: list[Section]
-    interpretation_notes: list[Section]
+    story_sections: list[SectionView]
+    interpretation_notes: list[SectionView]
     sources: list[TraitSource]
 
 
@@ -215,3 +217,82 @@ class SearchResponse(ApiModel):
 
 class UploadError(ApiModel):
     detail: str
+
+
+# --- curator routes (mounted only with WHOAMI_CURATOR=1) ------------------------
+
+EntryLocation = Literal["drafts", "pipeline", "manual"]
+EntryState = Literal["draft", "approved", "edited"]
+
+
+class CheckItem(ApiModel):
+    name: str
+    level: Literal["error", "warning"]
+    message: str
+
+
+class CatalogStatus(ApiModel):
+    name: CatalogName
+    approved: int = Field(ge=0)
+    skipped: dict[str, str]
+
+
+class CuratorStatus(ApiModel):
+    catalogs: list[CatalogStatus]
+    drafts: int = Field(ge=0)
+    llm_base_url: str
+    llm_model: str
+
+
+class EntrySummary(ApiModel):
+    """One entry file as the curator sees it: where it is and whether it loads."""
+
+    trait_id: str
+    name: str
+    category: TraitCategory
+    location: EntryLocation
+    state: EntryState  # "edited": approved once, changed since, so it no longer loads
+    method: Literal["manual", "pipeline"]
+    run_id: str | None
+    drafted_at: AwareDatetime | None
+    reviewer: str | None
+    approved_at: AwareDatetime | None
+    errors: int = Field(ge=0)
+    warnings: int = Field(ge=0)
+    modified_at: AwareDatetime
+
+
+class EntryDetail(ApiModel):
+    summary: EntrySummary
+    entry: TraitEntry
+    preview: TraitCatalogDetail
+    checks: list[CheckItem]
+    content_sha256: str
+
+
+class SaveEntryRequest(ApiModel):
+    entry: TraitEntry
+
+
+class ApproveRequest(ApiModel):
+    reviewer: str = Field(min_length=1)
+    catalog: CatalogName = "pipeline"
+    force: bool = False  # approve although the automatic checks report errors
+
+
+class ApproveResponse(ApiModel):
+    summary: EntrySummary
+    path: str
+    approved_sha256: str
+
+
+class ResearchRequest(ApiModel):
+    trait: str = Field(min_length=1, max_length=200)
+    use_llm: bool = True
+    overwrite: bool = False
+    limit: int = Field(default=10, ge=1, le=20)
+
+
+class ResearchResponse(ApiModel):
+    run: RunRecord
+    draft: EntrySummary | None

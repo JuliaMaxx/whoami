@@ -15,14 +15,14 @@ from pydantic import ValidationError
 
 from backend.models.api import (
     CatalogName,
-    GenotypeMeaning,
+    GenotypeMeaningView,
     OutcomeContent,
     RsidCatalogItem,
     RsidDetail,
     RsidTraitLink,
     SearchResponse,
     SearchResult,
-    Section,
+    SectionView,
     TraitCatalogDetail,
     TraitCatalogSummary,
     TraitMarker,
@@ -81,13 +81,13 @@ def load_catalogs(root: Path = CATALOG_ROOT) -> dict[CatalogName, Catalog]:
 # --- projections ---------------------------------------------------------------
 
 
-def _sections(sections: Sequence[EntrySection]) -> list[Section]:
-    return [Section(title=item.title, body=item.body) for item in sections]
+def _sections(sections: Sequence[EntrySection]) -> list[SectionView]:
+    return [SectionView(title=item.title, body=item.body) for item in sections]
 
 
-def _meanings(marker: Marker) -> list[GenotypeMeaning]:
+def _meanings(marker: Marker) -> list[GenotypeMeaningView]:
     return [
-        GenotypeMeaning(genotype=m.genotype, meaning=m.meaning, effect=m.effect)
+        GenotypeMeaningView(genotype=m.genotype, meaning=m.meaning, effect=m.effect)
         for m in marker.genotype_meanings
     ]
 
@@ -228,7 +228,7 @@ def rsid_detail(catalog: Catalog, rsid: str) -> RsidDetail | None:
         return None
     rsid = uses[0][1].rsid
     links = [_link(entry, marker) for entry, marker in uses]
-    meanings: list[GenotypeMeaning] = []
+    meanings: list[GenotypeMeaningView] = []
     for _, marker in uses:
         for meaning in _meanings(marker):
             if meaning not in meanings:
@@ -286,14 +286,14 @@ def rsid_detail(catalog: Catalog, rsid: str) -> RsidDetail | None:
         effect_directions=list(dict.fromkeys(m.effect for m in meanings)),
         traits=links,
         story_sections=[
-            Section(
+            SectionView(
                 title="Why this marker is here",
                 body=f"{rsid} appears because {trait_names} "
                 f"{'cites' if len(links) == 1 else 'cite'} it in the included "
                 "research. A single marker never explains a whole trait; the "
                 "wording for each genotype is reviewed per trait.",
             ),
-            Section(
+            SectionView(
                 title="Where the evidence comes from",
                 body="Sources cited for this marker: "
                 + (", ".join(source.name for source in sources) or "none listed")
@@ -301,13 +301,13 @@ def rsid_detail(catalog: Catalog, rsid: str) -> RsidDetail | None:
             ),
         ],
         interpretation_notes=[
-            Section(
+            SectionView(
                 title="How it enters a trait result",
                 body=f"Role per trait: {roles}. A primary marker's genotype is looked "
                 "up in that trait's decision table; a context marker is only reported "
                 "as agreeing or disagreeing.",
             ),
-            Section(
+            SectionView(
                 title="What is not computed",
                 body="No score, weight, odds ratio or probability is attached to a "
                 "genotype. Every meaning is an association reported in the included "

@@ -494,6 +494,280 @@
           }
         }
       }
+    },
+    "/curator/status": {
+      "get": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "Read Status",
+        "operationId": "read_status_curator_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CuratorStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/curator/entries": {
+      "get": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "List Entries",
+        "operationId": "list_entries_curator_entries_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EntrySummary"
+                  },
+                  "type": "array",
+                  "title": "Response List Entries Curator Entries Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/curator/entries/{location}/{trait_id}": {
+      "get": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "Read Entry",
+        "operationId": "read_entry_curator_entries__location___trait_id__get",
+        "parameters": [
+          {
+            "name": "location",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "drafts",
+                "pipeline",
+                "manual"
+              ],
+              "type": "string",
+              "title": "Location"
+            }
+          },
+          {
+            "name": "trait_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trait Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "Save Entry",
+        "operationId": "save_entry_curator_entries__location___trait_id__put",
+        "parameters": [
+          {
+            "name": "location",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "drafts",
+                "pipeline",
+                "manual"
+              ],
+              "type": "string",
+              "title": "Location"
+            }
+          },
+          {
+            "name": "trait_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trait Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveEntryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/curator/entries/{location}/{trait_id}/approve": {
+      "post": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "Approve Entry",
+        "operationId": "approve_entry_curator_entries__location___trait_id__approve_post",
+        "parameters": [
+          {
+            "name": "location",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "drafts",
+                "pipeline",
+                "manual"
+              ],
+              "type": "string",
+              "title": "Location"
+            }
+          },
+          {
+            "name": "trait_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trait Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApproveResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/curator/research": {
+      "post": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "Run Research",
+        "description": "Synchronous on purpose: a curator starts it and waits for the draft.",
+        "operationId": "run_research_curator_research_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -519,6 +793,58 @@
         ],
         "title": "AnalysisResponse",
         "description": "Every catalog trait evaluated against one upload, plus how it was read."
+      },
+      "ApproveRequest": {
+        "properties": {
+          "reviewer": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Reviewer"
+          },
+          "catalog": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "pipeline"
+            ],
+            "title": "Catalog",
+            "default": "pipeline"
+          },
+          "force": {
+            "type": "boolean",
+            "title": "Force",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reviewer"
+        ],
+        "title": "ApproveRequest"
+      },
+      "ApproveResponse": {
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/EntrySummary"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "approved_sha256": {
+            "type": "string",
+            "title": "Approved Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "summary",
+          "path",
+          "approved_sha256"
+        ],
+        "title": "ApproveResponse"
       },
       "Body_analyze_dna_analyze__post": {
         "properties": {
@@ -548,7 +874,527 @@
         ],
         "title": "Body_evaluate_trait_traits__trait_id__evaluate_post"
       },
+      "CatalogStatus": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "pipeline"
+            ],
+            "title": "Name"
+          },
+          "approved": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Approved"
+          },
+          "skipped": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Skipped"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "approved",
+          "skipped"
+        ],
+        "title": "CatalogStatus"
+      },
+      "CheckItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warning"
+            ],
+            "title": "Level"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "level",
+          "message"
+        ],
+        "title": "CheckItem"
+      },
+      "CheckResult": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warning"
+            ],
+            "title": "Level"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "level",
+          "message"
+        ],
+        "title": "CheckResult"
+      },
+      "CuratorStatus": {
+        "properties": {
+          "catalogs": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogStatus"
+            },
+            "type": "array",
+            "title": "Catalogs"
+          },
+          "drafts": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Drafts"
+          },
+          "llm_base_url": {
+            "type": "string",
+            "title": "Llm Base Url"
+          },
+          "llm_model": {
+            "type": "string",
+            "title": "Llm Model"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "catalogs",
+          "drafts",
+          "llm_base_url",
+          "llm_model"
+        ],
+        "title": "CuratorStatus"
+      },
+      "DecisionTable": {
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "const": "decision_table",
+            "title": "Strategy"
+          },
+          "primary_marker": {
+            "type": "string",
+            "pattern": "^rs\\d+$",
+            "title": "Primary Marker"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Rules"
+          },
+          "outcomes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Outcome"
+            },
+            "type": "object",
+            "title": "Outcomes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "strategy",
+          "primary_marker",
+          "rules",
+          "outcomes"
+        ],
+        "title": "DecisionTable",
+        "description": "Genotype of the primary marker -> outcome key. Nothing is scored."
+      },
+      "Educational": {
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "const": "educational",
+            "title": "Strategy"
+          },
+          "outcomes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Outcome"
+            },
+            "type": "object",
+            "title": "Outcomes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "strategy",
+          "outcomes"
+        ],
+        "title": "Educational",
+        "description": "Shown and explained, but no personal outcome is derived from a genotype."
+      },
+      "EntryDetail": {
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/EntrySummary"
+          },
+          "entry": {
+            "$ref": "#/components/schemas/TraitEntry-Output"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/TraitCatalogDetail"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckItem"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "content_sha256": {
+            "type": "string",
+            "title": "Content Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "summary",
+          "entry",
+          "preview",
+          "checks",
+          "content_sha256"
+        ],
+        "title": "EntryDetail"
+      },
+      "EntrySummary": {
+        "properties": {
+          "trait_id": {
+            "type": "string",
+            "title": "Trait Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "nutrition",
+              "appearance",
+              "health",
+              "behavior"
+            ],
+            "title": "Category"
+          },
+          "location": {
+            "type": "string",
+            "enum": [
+              "drafts",
+              "pipeline",
+              "manual"
+            ],
+            "title": "Location"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "approved",
+              "edited"
+            ],
+            "title": "State"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "pipeline"
+            ],
+            "title": "Method"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "drafted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drafted At"
+          },
+          "reviewer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "errors": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Errors"
+          },
+          "warnings": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Warnings"
+          },
+          "modified_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Modified At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "trait_id",
+          "name",
+          "category",
+          "location",
+          "state",
+          "method",
+          "run_id",
+          "drafted_at",
+          "reviewer",
+          "approved_at",
+          "errors",
+          "warnings",
+          "modified_at"
+        ],
+        "title": "EntrySummary",
+        "description": "One entry file as the curator sees it: where it is and whether it loads."
+      },
+      "Evidence": {
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Sources"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Findings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sources",
+          "findings"
+        ],
+        "title": "Evidence"
+      },
+      "Finding": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Id"
+          },
+          "source_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Source Id"
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Statement"
+          },
+          "locator": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Locator"
+          },
+          "support": {
+            "type": "string",
+            "enum": [
+              "supports",
+              "contradicts",
+              "context"
+            ],
+            "title": "Support"
+          },
+          "rsid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^rs\\d+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rsid"
+          },
+          "allele": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "C",
+                  "G",
+                  "T"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allele"
+          },
+          "phenotype": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phenotype"
+          },
+          "population": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "source_id",
+          "statement",
+          "locator",
+          "support"
+        ],
+        "title": "Finding",
+        "description": "One reported result from one source, with where to find it."
+      },
       "GenotypeMeaning": {
+        "properties": {
+          "genotype": {
+            "type": "string",
+            "title": "Genotype"
+          },
+          "meaning": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Meaning"
+          },
+          "effect": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Effect"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "genotype",
+          "meaning",
+          "effect"
+        ],
+        "title": "GenotypeMeaning"
+      },
+      "GenotypeMeaningView": {
         "properties": {
           "genotype": {
             "type": "string",
@@ -570,7 +1416,7 @@
           "meaning",
           "effect"
         ],
-        "title": "GenotypeMeaning"
+        "title": "GenotypeMeaningView"
       },
       "HTTPValidationError": {
         "properties": {
@@ -584,6 +1430,148 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "LLMRecord": {
+        "properties": {
+          "base_url": {
+            "type": "string",
+            "title": "Base Url"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "calls": {
+            "type": "integer",
+            "title": "Calls",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "base_url",
+          "model"
+        ],
+        "title": "LLMRecord"
+      },
+      "Layers": {
+        "properties": {
+          "simple": {
+            "items": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Simple"
+          },
+          "genetic": {
+            "items": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Genetic"
+          },
+          "technical": {
+            "items": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Technical"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "simple",
+          "genetic",
+          "technical"
+        ],
+        "title": "Layers"
+      },
+      "Marker": {
+        "properties": {
+          "rsid": {
+            "type": "string",
+            "pattern": "^rs\\d+$",
+            "title": "Rsid"
+          },
+          "gene": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Gene"
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Summary"
+          },
+          "alleles": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "A",
+                "C",
+                "G",
+                "T"
+              ]
+            },
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Alleles"
+          },
+          "placements": {
+            "items": {
+              "$ref": "#/components/schemas/Placement"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Placements"
+          },
+          "genotype_meanings": {
+            "items": {
+              "$ref": "#/components/schemas/GenotypeMeaning"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Genotype Meanings"
+          },
+          "finding_ids": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Finding Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rsid",
+          "gene",
+          "summary",
+          "alleles",
+          "placements",
+          "genotype_meanings",
+          "finding_ids"
+        ],
+        "title": "Marker"
       },
       "MarkerAnalysis": {
         "properties": {
@@ -728,6 +1716,63 @@
         ],
         "title": "MarkerStatusItem"
       },
+      "Outcome": {
+        "properties": {
+          "tone": {
+            "type": "string",
+            "enum": [
+              "likely",
+              "less_likely",
+              "uncertain"
+            ],
+            "title": "Tone"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Label"
+          },
+          "headline": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Headline"
+          },
+          "headline_tooltip": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Headline Tooltip"
+          },
+          "card_tooltip": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Card Tooltip"
+          },
+          "outcome_summary": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Outcome Summary"
+          },
+          "finding_ids": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Finding Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tone",
+          "label",
+          "headline",
+          "headline_tooltip",
+          "card_tooltip",
+          "outcome_summary"
+        ],
+        "title": "Outcome"
+      },
       "OutcomeContent": {
         "properties": {
           "tone": {
@@ -771,6 +1816,223 @@
           "outcome_summary"
         ],
         "title": "OutcomeContent"
+      },
+      "Placement": {
+        "properties": {
+          "genome_build": {
+            "type": "string",
+            "enum": [
+              "GRCh37",
+              "GRCh38"
+            ],
+            "title": "Genome Build"
+          },
+          "chromosome": {
+            "type": "string",
+            "pattern": "^(?:[1-9]|1[0-9]|2[0-2])$",
+            "title": "Chromosome"
+          },
+          "position": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Position"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "genome_build",
+          "chromosome",
+          "position"
+        ],
+        "title": "Placement"
+      },
+      "Provenance": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "pipeline"
+            ],
+            "title": "Method"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "generator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generator"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "drafted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drafted At"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "method"
+        ],
+        "title": "Provenance"
+      },
+      "ResearchRequest": {
+        "properties": {
+          "trait": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Trait"
+          },
+          "use_llm": {
+            "type": "boolean",
+            "title": "Use Llm",
+            "default": true
+          },
+          "overwrite": {
+            "type": "boolean",
+            "title": "Overwrite",
+            "default": false
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 10
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "trait"
+        ],
+        "title": "ResearchRequest"
+      },
+      "ResearchResponse": {
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/RunRecord"
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EntrySummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run",
+          "draft"
+        ],
+        "title": "ResearchResponse"
+      },
+      "Review": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "approved"
+            ],
+            "title": "Status",
+            "default": "draft"
+          },
+          "reviewer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "approved_sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Review"
       },
       "RsidCatalogItem": {
         "properties": {
@@ -857,7 +2119,7 @@
           },
           "genotype_meanings": {
             "items": {
-              "$ref": "#/components/schemas/GenotypeMeaning"
+              "$ref": "#/components/schemas/GenotypeMeaningView"
             },
             "type": "array",
             "title": "Genotype Meanings"
@@ -878,14 +2140,14 @@
           },
           "story_sections": {
             "items": {
-              "$ref": "#/components/schemas/Section"
+              "$ref": "#/components/schemas/SectionView"
             },
             "type": "array",
             "title": "Story Sections"
           },
           "interpretation_notes": {
             "items": {
-              "$ref": "#/components/schemas/Section"
+              "$ref": "#/components/schemas/SectionView"
             },
             "type": "array",
             "title": "Interpretation Notes"
@@ -958,7 +2220,7 @@
           },
           "genotype_meanings": {
             "items": {
-              "$ref": "#/components/schemas/GenotypeMeaning"
+              "$ref": "#/components/schemas/GenotypeMeaningView"
             },
             "type": "array",
             "title": "Genotype Meanings"
@@ -976,6 +2238,155 @@
           "genotype_meanings"
         ],
         "title": "RsidTraitLink"
+      },
+      "Rule": {
+        "properties": {
+          "genotype": {
+            "type": "string",
+            "title": "Genotype"
+          },
+          "outcome": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Outcome"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "genotype",
+          "outcome"
+        ],
+        "title": "Rule"
+      },
+      "RunRecord": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "trait_id": {
+            "type": "string",
+            "title": "Trait Id"
+          },
+          "trait_name": {
+            "type": "string",
+            "title": "Trait Name"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds",
+            "default": 0
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepRecord"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "drafter": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "llm",
+                  "template"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drafter"
+          },
+          "llm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LLMRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckResult"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "draft_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Path"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run_id",
+          "trait_id",
+          "trait_name",
+          "started_at"
+        ],
+        "title": "RunRecord",
+        "description": "``run.json``: what happened, how long each step took, what went wrong."
+      },
+      "SaveEntryRequest": {
+        "properties": {
+          "entry": {
+            "$ref": "#/components/schemas/TraitEntry-Input"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "entry"
+        ],
+        "title": "SaveEntryRequest"
       },
       "SearchResponse": {
         "properties": {
@@ -1041,6 +2452,36 @@
         "properties": {
           "title": {
             "type": "string",
+            "minLength": 1,
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Body"
+          },
+          "finding_ids": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Finding Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "body"
+        ],
+        "title": "Section",
+        "description": "A titled paragraph; pipeline drafts must cite the findings behind it."
+      },
+      "SectionView": {
+        "properties": {
+          "title": {
+            "type": "string",
             "title": "Title"
           },
           "body": {
@@ -1054,7 +2495,221 @@
           "title",
           "body"
         ],
-        "title": "Section"
+        "title": "SectionView"
+      },
+      "Source": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https?://\\S+$",
+            "title": "Url"
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Reference"
+          },
+          "notes": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Notes"
+          },
+          "doi": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doi"
+          },
+          "pmid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pmid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "url",
+          "reference",
+          "notes"
+        ],
+        "title": "Source"
+      },
+      "StepRecord": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "failed",
+              "skipped"
+            ],
+            "title": "Status"
+          },
+          "seconds": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Seconds"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "status",
+          "seconds"
+        ],
+        "title": "StepRecord"
+      },
+      "Texts-Input": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Description"
+          },
+          "simple_summary": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Simple Summary"
+          },
+          "technical_summary": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Technical Summary"
+          },
+          "model_limit_summary": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model Limit Summary"
+          },
+          "layers": {
+            "$ref": "#/components/schemas/Layers"
+          },
+          "practical_takeaway": {
+            "items": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Practical Takeaway"
+          },
+          "research_spotlight": {
+            "items": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Research Spotlight"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "description",
+          "simple_summary",
+          "technical_summary",
+          "model_limit_summary",
+          "layers",
+          "practical_takeaway",
+          "research_spotlight"
+        ],
+        "title": "Texts"
+      },
+      "Texts-Output": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Description"
+          },
+          "simple_summary": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Simple Summary"
+          },
+          "technical_summary": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Technical Summary"
+          },
+          "model_limit_summary": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model Limit Summary"
+          },
+          "layers": {
+            "$ref": "#/components/schemas/Layers"
+          },
+          "practical_takeaway": {
+            "items": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Practical Takeaway"
+          },
+          "research_spotlight": {
+            "items": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Research Spotlight"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "description",
+          "simple_summary",
+          "technical_summary",
+          "model_limit_summary",
+          "layers",
+          "practical_takeaway",
+          "research_spotlight"
+        ],
+        "title": "Texts"
       },
       "TraitAnalysisDetail": {
         "properties": {
@@ -1126,7 +2781,7 @@
           },
           "result_explanation": {
             "items": {
-              "$ref": "#/components/schemas/Section"
+              "$ref": "#/components/schemas/SectionView"
             },
             "type": "array",
             "title": "Result Explanation"
@@ -1312,35 +2967,35 @@
           },
           "simple_explanation": {
             "items": {
-              "$ref": "#/components/schemas/Section"
+              "$ref": "#/components/schemas/SectionView"
             },
             "type": "array",
             "title": "Simple Explanation"
           },
           "genetic_explanation": {
             "items": {
-              "$ref": "#/components/schemas/Section"
+              "$ref": "#/components/schemas/SectionView"
             },
             "type": "array",
             "title": "Genetic Explanation"
           },
           "technical_explanation": {
             "items": {
-              "$ref": "#/components/schemas/Section"
+              "$ref": "#/components/schemas/SectionView"
             },
             "type": "array",
             "title": "Technical Explanation"
           },
           "practical_takeaway": {
             "items": {
-              "$ref": "#/components/schemas/Section"
+              "$ref": "#/components/schemas/SectionView"
             },
             "type": "array",
             "title": "Practical Takeaway"
           },
           "research_spotlight": {
             "items": {
-              "$ref": "#/components/schemas/Section"
+              "$ref": "#/components/schemas/SectionView"
             },
             "type": "array",
             "title": "Research Spotlight"
@@ -1494,6 +3149,240 @@
         ],
         "title": "TraitCatalogSummary"
       },
+      "TraitEntry-Input": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "nutrition",
+              "appearance",
+              "health",
+              "behavior"
+            ],
+            "title": "Category"
+          },
+          "keywords": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Keywords"
+          },
+          "evidence_level": {
+            "type": "string",
+            "enum": [
+              "strong",
+              "moderate",
+              "limited"
+            ],
+            "title": "Evidence Level"
+          },
+          "evidence_rationale": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Evidence Rationale"
+          },
+          "texts": {
+            "$ref": "#/components/schemas/Texts-Input"
+          },
+          "markers": {
+            "items": {
+              "$ref": "#/components/schemas/Marker"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Markers"
+          },
+          "interpretation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DecisionTable"
+              },
+              {
+                "$ref": "#/components/schemas/Educational"
+              }
+            ],
+            "title": "Interpretation",
+            "discriminator": {
+              "propertyName": "strategy",
+              "mapping": {
+                "decision_table": "#/components/schemas/DecisionTable",
+                "educational": "#/components/schemas/Educational"
+              }
+            }
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence"
+          },
+          "limitations": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Limitations"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "review": {
+            "$ref": "#/components/schemas/Review"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "category",
+          "keywords",
+          "evidence_level",
+          "evidence_rationale",
+          "texts",
+          "markers",
+          "interpretation",
+          "evidence",
+          "limitations",
+          "provenance"
+        ],
+        "title": "TraitEntry"
+      },
+      "TraitEntry-Output": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "nutrition",
+              "appearance",
+              "health",
+              "behavior"
+            ],
+            "title": "Category"
+          },
+          "keywords": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Keywords"
+          },
+          "evidence_level": {
+            "type": "string",
+            "enum": [
+              "strong",
+              "moderate",
+              "limited"
+            ],
+            "title": "Evidence Level"
+          },
+          "evidence_rationale": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Evidence Rationale"
+          },
+          "texts": {
+            "$ref": "#/components/schemas/Texts-Output"
+          },
+          "markers": {
+            "items": {
+              "$ref": "#/components/schemas/Marker"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Markers"
+          },
+          "interpretation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DecisionTable"
+              },
+              {
+                "$ref": "#/components/schemas/Educational"
+              }
+            ],
+            "title": "Interpretation",
+            "discriminator": {
+              "propertyName": "strategy",
+              "mapping": {
+                "decision_table": "#/components/schemas/DecisionTable",
+                "educational": "#/components/schemas/Educational"
+              }
+            }
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence"
+          },
+          "limitations": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Limitations"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "review": {
+            "$ref": "#/components/schemas/Review"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "category",
+          "keywords",
+          "evidence_level",
+          "evidence_rationale",
+          "texts",
+          "markers",
+          "interpretation",
+          "evidence",
+          "limitations",
+          "provenance"
+        ],
+        "title": "TraitEntry"
+      },
       "TraitMarker": {
         "properties": {
           "rsid": {
@@ -1525,7 +3414,7 @@
           },
           "genotype_meanings": {
             "items": {
-              "$ref": "#/components/schemas/GenotypeMeaning"
+              "$ref": "#/components/schemas/GenotypeMeaningView"
             },
             "type": "array",
             "title": "Genotype Meanings"

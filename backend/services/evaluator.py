@@ -6,7 +6,7 @@ from backend.models.api import (
     MarkerRole,
     MarkerStatus,
     OutcomeContent,
-    Section,
+    SectionView,
     TraitAnalysisMetrics,
     UploadSummary,
 )
@@ -106,11 +106,11 @@ def _marker_analysis(
 
 def _explanation(
     entry: TraitEntry, markers: list[MarkerAnalysis], outcome_key: str
-) -> list[Section]:
+) -> list[SectionView]:
     interpretation = entry.interpretation
     if not isinstance(interpretation, DecisionTable):
         return [
-            Section(
+            SectionView(
                 title="Educational trait",
                 body="This trait is explained for learning only. The included research "
                 "does not support deriving a personal outcome from a genotype, so no "
@@ -119,7 +119,7 @@ def _explanation(
         ]
     primary = next(item for item in markers if item.role == "primary")
     sections = [
-        Section(
+        SectionView(
             title="Primary marker",
             body=f"{primary.rsid} ({primary.gene}) decides the outcome. "
             + primary.status_explanation,
@@ -127,7 +127,7 @@ def _explanation(
     ]
     if outcome_key == UNAVAILABLE:
         sections.append(
-            Section(
+            SectionView(
                 title="Outcome",
                 body="Without a usable call for the primary marker, the reviewed "
                 "'unavailable' wording is shown instead of a guess.",
@@ -135,7 +135,7 @@ def _explanation(
         )
     else:
         sections.append(
-            Section(
+            SectionView(
                 title="Decision table",
                 body=f"Genotype {primary.genotype} maps to the outcome "
                 f"'{interpretation.outcomes[outcome_key].label}' in this trait's "
@@ -159,7 +159,7 @@ def _explanation(
                     f"{item.rsid} ({item.genotype}) was found and is shown as context."
                 )
         sections.append(
-            Section(
+            SectionView(
                 title="Context markers",
                 body="Context markers never change the outcome. " + " ".join(parts),
             )

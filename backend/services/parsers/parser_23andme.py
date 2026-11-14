@@ -1,3 +1,11 @@
+"""23andMe raw data: tab-separated rsid, chromosome, position and genotype.
+
+The real preamble is comment lines, including the "# rsid\tchromosome\t..."
+column header, so a header row is usually absent and the call is the fourth
+field. "--" is a no-call, D and I mark indels, X, Y and MT calls can be one
+letter.
+"""
+
 from fastapi.logger import logger
 
 from backend.models import ParseResult, Variant
@@ -7,56 +15,45 @@ from backend.services.parsers.common import (
     normalize_chromosome,
     normalize_genotype,
     parse_position,
+    raw_call,
+    read_header,
     split_line,
 )
 
 
-def _is_header_row(parts: list[str]) -> bool:
-    if not parts:
-        return False
-    return parts[0].lstrip("\ufeff").strip().lower() == "rsid"
-
-
 def parse_23andme(lines: list[str]) -> ParseResult:
-    """
-    Parse a 23andMe raw DNA export into the common Variant schema.
+    """Parse a 23andMe raw DNA export into the common Variant schema.
 
-    Supports:
-    - rsid, chromosome, position, genotype
-    - standard 23andMe format
+    ``raw_genotype`` is the file's literal call, never cleaned; ``genotype`` is
+    the normalized allele list kept for the legacy engine.
     """
     variants: list[Variant] = []
     errors: list[str] = []
-
-    header_skipped = False
+    header: dict[str, int] | None = None
 
     for line_number, raw_line in enumerate(lines, start=1):
         line = raw_line.strip()
-
         if not line or line.startswith("#"):
             continue
 
         parts = split_line(line)
-
-        if not header_skipped and _is_header_row(parts):
-            header_skipped = True
+        columns = read_header(parts)
+        if columns is not None:
+            header = columns  # the call is found by name; extra columns are ignored
             continue
 
         if len(parts) < 3:
             errors.append(f"Line {line_number}: invalid format")
             continue
 
-        rsid, chrom, pos = parts[0], parts[1], parts[2]
-        rsid = rsid.lstrip("\ufeff")
-
-        chrom = normalize_chromosome(chrom)
-
+        rsid = parts[0].lstrip("\ufeff")
+        chrom = normalize_chromosome(parts[1])
         if chrom not in VALID_CHROMOSOMES:
             errors.append(f"Line {line_number}: invalid chromosome")
             continue
 
         try:
-            position = parse_position(pos)
+            position = parse_position(parts[2])
         except ValueError:
             errors.append(f"Line {line_number}: invalid position")
             continue
@@ -64,14 +61,8 @@ def parse_23andme(lines: list[str]) -> ParseResult:
         if not is_standard_rsid(rsid):
             errors.append(f"Line {line_number}: invalid rsid")
 
-        genotype = normalize_genotype(genotype=parts[3]) if len(parts) > 3 else None
-        # Keep the complete TSV field even when tolerant splitting loses characters.
-        tab_fields = raw_line.rstrip("\r\n").split("\t")
-        raw_genotype = (
-            tab_fields[3]
-            if len(tab_fields) > 3
-            else parts[3] if len(parts) > 3 else None
-        )
+        raw = raw_call(parts, header)
+        genotype = normalize_genotype(genotype=raw)
         if genotype is None:
             errors.append(f"Line {line_number}: invalid genotype")
 
@@ -81,7 +72,7 @@ def parse_23andme(lines: list[str]) -> ParseResult:
                 chromosome=chrom,
                 position=position,
                 genotype=genotype,
-                raw_genotype=raw_genotype,
+                raw_genotype=raw,
             )
         )
 

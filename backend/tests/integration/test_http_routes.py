@@ -12,7 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend import export_openapi
-from backend.main import app
+from backend.main import app, create_app
 from backend.models.trait import TraitEntry, approve
 from backend.routes import common
 from backend.services.catalog import CATALOG_ROOT
@@ -291,7 +291,9 @@ def test_catalog_root_override_and_skipped_entries(
 def test_committed_openapi_and_generated_types_match_the_app(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    assert json.loads((ROOT / "frontend/openapi.json").read_bytes()) == app.openapi()
+    full_contract = create_app(curator=True).openapi()
+    assert json.loads((ROOT / "frontend/openapi.json").read_bytes()) == full_contract
+    assert "/curator/entries" not in app.openapi()["paths"], "opt-in only"
     node = shutil.which("node")
     generator = ROOT / "frontend/node_modules/openapi-typescript/bin/cli.js"
     if node is None or not generator.is_file():

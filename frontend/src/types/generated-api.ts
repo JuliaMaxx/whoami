@@ -123,6 +123,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/curator/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Status */
+        get: operations["read_status_curator_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/curator/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Entries */
+        get: operations["list_entries_curator_entries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/curator/entries/{location}/{trait_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Entry */
+        get: operations["read_entry_curator_entries__location___trait_id__get"];
+        /** Save Entry */
+        put: operations["save_entry_curator_entries__location___trait_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/curator/entries/{location}/{trait_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Entry */
+        post: operations["approve_entry_curator_entries__location___trait_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/curator/research": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Research
+         * @description Synchronous on purpose: a curator starts it and waits for the draft.
+         */
+        post: operations["run_research_curator_research_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -136,6 +225,30 @@ export interface components {
             /** Traits */
             traits: components["schemas"]["TraitAnalysisSummary"][];
         };
+        /** ApproveRequest */
+        ApproveRequest: {
+            /** Reviewer */
+            reviewer: string;
+            /**
+             * Catalog
+             * @default pipeline
+             * @enum {string}
+             */
+            catalog: "manual" | "pipeline";
+            /**
+             * Force
+             * @default false
+             */
+            force: boolean;
+        };
+        /** ApproveResponse */
+        ApproveResponse: {
+            summary: components["schemas"]["EntrySummary"];
+            /** Path */
+            path: string;
+            /** Approved Sha256 */
+            approved_sha256: string;
+        };
         /** Body_analyze_dna_analyze__post */
         Body_analyze_dna_analyze__post: {
             /** File */
@@ -146,8 +259,195 @@ export interface components {
             /** File */
             file: string;
         };
+        /** CatalogStatus */
+        CatalogStatus: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "manual" | "pipeline";
+            /** Approved */
+            approved: number;
+            /** Skipped */
+            skipped: {
+                [key: string]: string;
+            };
+        };
+        /** CheckItem */
+        CheckItem: {
+            /** Name */
+            name: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "error" | "warning";
+            /** Message */
+            message: string;
+        };
+        /** CheckResult */
+        CheckResult: {
+            /** Name */
+            name: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "error" | "warning";
+            /** Message */
+            message: string;
+        };
+        /** CuratorStatus */
+        CuratorStatus: {
+            /** Catalogs */
+            catalogs: components["schemas"]["CatalogStatus"][];
+            /** Drafts */
+            drafts: number;
+            /** Llm Base Url */
+            llm_base_url: string;
+            /** Llm Model */
+            llm_model: string;
+        };
+        /**
+         * DecisionTable
+         * @description Genotype of the primary marker -> outcome key. Nothing is scored.
+         */
+        DecisionTable: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            strategy: "decision_table";
+            /** Primary Marker */
+            primary_marker: string;
+            /** Rules */
+            rules: components["schemas"]["Rule"][];
+            /** Outcomes */
+            outcomes: {
+                [key: string]: components["schemas"]["Outcome"];
+            };
+        };
+        /**
+         * Educational
+         * @description Shown and explained, but no personal outcome is derived from a genotype.
+         */
+        Educational: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            strategy: "educational";
+            /** Outcomes */
+            outcomes: {
+                [key: string]: components["schemas"]["Outcome"];
+            };
+        };
+        /** EntryDetail */
+        EntryDetail: {
+            summary: components["schemas"]["EntrySummary"];
+            entry: components["schemas"]["TraitEntry-Output"];
+            preview: components["schemas"]["TraitCatalogDetail"];
+            /** Checks */
+            checks: components["schemas"]["CheckItem"][];
+            /** Content Sha256 */
+            content_sha256: string;
+        };
+        /**
+         * EntrySummary
+         * @description One entry file as the curator sees it: where it is and whether it loads.
+         */
+        EntrySummary: {
+            /** Trait Id */
+            trait_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "nutrition" | "appearance" | "health" | "behavior";
+            /**
+             * Location
+             * @enum {string}
+             */
+            location: "drafts" | "pipeline" | "manual";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "approved" | "edited";
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "manual" | "pipeline";
+            /** Run Id */
+            run_id: string | null;
+            /** Drafted At */
+            drafted_at: string | null;
+            /** Reviewer */
+            reviewer: string | null;
+            /** Approved At */
+            approved_at: string | null;
+            /** Errors */
+            errors: number;
+            /** Warnings */
+            warnings: number;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+        };
+        /** Evidence */
+        Evidence: {
+            /** Sources */
+            sources: components["schemas"]["Source"][];
+            /** Findings */
+            findings: components["schemas"]["Finding"][];
+        };
+        /**
+         * Finding
+         * @description One reported result from one source, with where to find it.
+         */
+        Finding: {
+            /** Id */
+            id: string;
+            /** Source Id */
+            source_id: string;
+            /** Statement */
+            statement: string;
+            /** Locator */
+            locator: string;
+            /**
+             * Support
+             * @enum {string}
+             */
+            support: "supports" | "contradicts" | "context";
+            /** Rsid */
+            rsid?: string | null;
+            /** Allele */
+            allele?: ("A" | "C" | "G" | "T") | null;
+            /** Phenotype */
+            phenotype?: string | null;
+            /** Population */
+            population?: string | null;
+            /** Quote */
+            quote?: string | null;
+        };
         /** GenotypeMeaning */
         GenotypeMeaning: {
+            /** Genotype */
+            genotype: string;
+            /** Meaning */
+            meaning: string;
+            /** Effect */
+            effect: string;
+            /** Outcome */
+            outcome?: string | null;
+        };
+        /** GenotypeMeaningView */
+        GenotypeMeaningView: {
             /** Genotype */
             genotype: string;
             /** Meaning */
@@ -159,6 +459,46 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** LLMRecord */
+        LLMRecord: {
+            /** Base Url */
+            base_url: string;
+            /** Model */
+            model: string;
+            /** Prompt Version */
+            prompt_version?: string | null;
+            /**
+             * Calls
+             * @default 0
+             */
+            calls: number;
+        };
+        /** Layers */
+        Layers: {
+            /** Simple */
+            simple: components["schemas"]["Section"][];
+            /** Genetic */
+            genetic: components["schemas"]["Section"][];
+            /** Technical */
+            technical: components["schemas"]["Section"][];
+        };
+        /** Marker */
+        Marker: {
+            /** Rsid */
+            rsid: string;
+            /** Gene */
+            gene: string;
+            /** Summary */
+            summary: string;
+            /** Alleles */
+            alleles: ("A" | "C" | "G" | "T")[];
+            /** Placements */
+            placements: components["schemas"]["Placement"][];
+            /** Genotype Meanings */
+            genotype_meanings: components["schemas"]["GenotypeMeaning"][];
+            /** Finding Ids */
+            finding_ids: string[];
         };
         /** MarkerAnalysis */
         MarkerAnalysis: {
@@ -199,6 +539,26 @@ export interface components {
              */
             status: "found" | "missing" | "no_call" | "partial" | "conflicting" | "unsupported" | "build_mismatch";
         };
+        /** Outcome */
+        Outcome: {
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "likely" | "less_likely" | "uncertain";
+            /** Label */
+            label: string;
+            /** Headline */
+            headline: string;
+            /** Headline Tooltip */
+            headline_tooltip: string;
+            /** Card Tooltip */
+            card_tooltip: string;
+            /** Outcome Summary */
+            outcome_summary: string;
+            /** Finding Ids */
+            finding_ids?: string[];
+        };
         /** OutcomeContent */
         OutcomeContent: {
             /**
@@ -216,6 +576,76 @@ export interface components {
             card_tooltip: string;
             /** Outcome Summary */
             outcome_summary: string;
+        };
+        /** Placement */
+        Placement: {
+            /**
+             * Genome Build
+             * @enum {string}
+             */
+            genome_build: "GRCh37" | "GRCh38";
+            /** Chromosome */
+            chromosome: string;
+            /** Position */
+            position: number;
+        };
+        /** Provenance */
+        Provenance: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "manual" | "pipeline";
+            /** Run Id */
+            run_id?: string | null;
+            /** Generator */
+            generator?: string | null;
+            /** Prompt Version */
+            prompt_version?: string | null;
+            /** Drafted At */
+            drafted_at?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** ResearchRequest */
+        ResearchRequest: {
+            /** Trait */
+            trait: string;
+            /**
+             * Use Llm
+             * @default true
+             */
+            use_llm: boolean;
+            /**
+             * Overwrite
+             * @default false
+             */
+            overwrite: boolean;
+            /**
+             * Limit
+             * @default 10
+             */
+            limit: number;
+        };
+        /** ResearchResponse */
+        ResearchResponse: {
+            run: components["schemas"]["RunRecord"];
+            draft: components["schemas"]["EntrySummary"] | null;
+        };
+        /** Review */
+        Review: {
+            /**
+             * Status
+             * @default draft
+             * @enum {string}
+             */
+            status: "draft" | "approved";
+            /** Reviewer */
+            reviewer?: string | null;
+            /** Approved At */
+            approved_at?: string | null;
+            /** Approved Sha256 */
+            approved_sha256?: string | null;
         };
         /** RsidCatalogItem */
         RsidCatalogItem: {
@@ -243,15 +673,15 @@ export interface components {
             /** Description */
             description: string;
             /** Genotype Meanings */
-            genotype_meanings: components["schemas"]["GenotypeMeaning"][];
+            genotype_meanings: components["schemas"]["GenotypeMeaningView"][];
             /** Effect Directions */
             effect_directions: string[];
             /** Traits */
             traits: components["schemas"]["RsidTraitLink"][];
             /** Story Sections */
-            story_sections: components["schemas"]["Section"][];
+            story_sections: components["schemas"]["SectionView"][];
             /** Interpretation Notes */
-            interpretation_notes: components["schemas"]["Section"][];
+            interpretation_notes: components["schemas"]["SectionView"][];
             /** Sources */
             sources: components["schemas"]["TraitSource"][];
         };
@@ -279,7 +709,55 @@ export interface components {
              */
             evidence_level: "strong" | "moderate" | "limited";
             /** Genotype Meanings */
-            genotype_meanings: components["schemas"]["GenotypeMeaning"][];
+            genotype_meanings: components["schemas"]["GenotypeMeaningView"][];
+        };
+        /** Rule */
+        Rule: {
+            /** Genotype */
+            genotype: string;
+            /** Outcome */
+            outcome: string;
+        };
+        /**
+         * RunRecord
+         * @description ``run.json``: what happened, how long each step took, what went wrong.
+         */
+        RunRecord: {
+            /** Run Id */
+            run_id: string;
+            /** Trait Id */
+            trait_id: string;
+            /** Trait Name */
+            trait_name: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Completed At */
+            completed_at?: string | null;
+            /**
+             * Seconds
+             * @default 0
+             */
+            seconds: number;
+            /** Steps */
+            steps?: components["schemas"]["StepRecord"][];
+            /** Drafter */
+            drafter?: ("llm" | "template") | null;
+            llm?: components["schemas"]["LLMRecord"] | null;
+            /** Checks */
+            checks?: components["schemas"]["CheckResult"][];
+            /** Warnings */
+            warnings?: string[];
+            /** Draft Path */
+            draft_path?: string | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** SaveEntryRequest */
+        SaveEntryRequest: {
+            entry: components["schemas"]["TraitEntry-Input"];
         };
         /** SearchResponse */
         SearchResponse: {
@@ -304,12 +782,87 @@ export interface components {
             /** Url */
             url: string;
         };
-        /** Section */
+        /**
+         * Section
+         * @description A titled paragraph; pipeline drafts must cite the findings behind it.
+         */
         Section: {
             /** Title */
             title: string;
             /** Body */
             body: string;
+            /** Finding Ids */
+            finding_ids?: string[];
+        };
+        /** SectionView */
+        SectionView: {
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+        };
+        /** Source */
+        Source: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+            /** Reference */
+            reference: string;
+            /** Notes */
+            notes: string;
+            /** Doi */
+            doi?: string | null;
+            /** Pmid */
+            pmid?: string | null;
+        };
+        /** StepRecord */
+        StepRecord: {
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "failed" | "skipped";
+            /** Seconds */
+            seconds: number;
+            /** Detail */
+            detail?: string | null;
+        };
+        /** Texts */
+        "Texts-Input": {
+            /** Description */
+            description: string;
+            /** Simple Summary */
+            simple_summary: string;
+            /** Technical Summary */
+            technical_summary: string;
+            /** Model Limit Summary */
+            model_limit_summary: string;
+            layers: components["schemas"]["Layers"];
+            /** Practical Takeaway */
+            practical_takeaway: components["schemas"]["Section"][];
+            /** Research Spotlight */
+            research_spotlight: components["schemas"]["Section"][];
+        };
+        /** Texts */
+        "Texts-Output": {
+            /** Description */
+            description: string;
+            /** Simple Summary */
+            simple_summary: string;
+            /** Technical Summary */
+            technical_summary: string;
+            /** Model Limit Summary */
+            model_limit_summary: string;
+            layers: components["schemas"]["Layers"];
+            /** Practical Takeaway */
+            practical_takeaway: components["schemas"]["Section"][];
+            /** Research Spotlight */
+            research_spotlight: components["schemas"]["Section"][];
         };
         /** TraitAnalysisDetail */
         TraitAnalysisDetail: {
@@ -337,7 +890,7 @@ export interface components {
             /** Evidence Note */
             evidence_note: string;
             /** Result Explanation */
-            result_explanation: components["schemas"]["Section"][];
+            result_explanation: components["schemas"]["SectionView"][];
             upload: components["schemas"]["UploadSummary"];
         };
         /** TraitAnalysisSummary */
@@ -409,15 +962,15 @@ export interface components {
             /** Sources */
             sources: components["schemas"]["TraitSource"][];
             /** Simple Explanation */
-            simple_explanation: components["schemas"]["Section"][];
+            simple_explanation: components["schemas"]["SectionView"][];
             /** Genetic Explanation */
-            genetic_explanation: components["schemas"]["Section"][];
+            genetic_explanation: components["schemas"]["SectionView"][];
             /** Technical Explanation */
-            technical_explanation: components["schemas"]["Section"][];
+            technical_explanation: components["schemas"]["SectionView"][];
             /** Practical Takeaway */
-            practical_takeaway: components["schemas"]["Section"][];
+            practical_takeaway: components["schemas"]["SectionView"][];
             /** Research Spotlight */
-            research_spotlight: components["schemas"]["Section"][];
+            research_spotlight: components["schemas"]["SectionView"][];
             /** Limitations */
             limitations: string[];
             /**
@@ -468,6 +1021,80 @@ export interface components {
             /** Marker Count */
             marker_count: number;
         };
+        /** TraitEntry */
+        "TraitEntry-Input": {
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version: "1.0";
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "nutrition" | "appearance" | "health" | "behavior";
+            /** Keywords */
+            keywords: string[];
+            /**
+             * Evidence Level
+             * @enum {string}
+             */
+            evidence_level: "strong" | "moderate" | "limited";
+            /** Evidence Rationale */
+            evidence_rationale: string;
+            texts: components["schemas"]["Texts-Input"];
+            /** Markers */
+            markers: components["schemas"]["Marker"][];
+            /** Interpretation */
+            interpretation: components["schemas"]["DecisionTable"] | components["schemas"]["Educational"];
+            evidence: components["schemas"]["Evidence"];
+            /** Limitations */
+            limitations: string[];
+            provenance: components["schemas"]["Provenance"];
+            review?: components["schemas"]["Review"];
+        };
+        /** TraitEntry */
+        "TraitEntry-Output": {
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version: "1.0";
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "nutrition" | "appearance" | "health" | "behavior";
+            /** Keywords */
+            keywords: string[];
+            /**
+             * Evidence Level
+             * @enum {string}
+             */
+            evidence_level: "strong" | "moderate" | "limited";
+            /** Evidence Rationale */
+            evidence_rationale: string;
+            texts: components["schemas"]["Texts-Output"];
+            /** Markers */
+            markers: components["schemas"]["Marker"][];
+            /** Interpretation */
+            interpretation: components["schemas"]["DecisionTable"] | components["schemas"]["Educational"];
+            evidence: components["schemas"]["Evidence"];
+            /** Limitations */
+            limitations: string[];
+            provenance: components["schemas"]["Provenance"];
+            review?: components["schemas"]["Review"];
+        };
         /** TraitMarker */
         TraitMarker: {
             /** Rsid */
@@ -484,7 +1111,7 @@ export interface components {
             /** Alleles */
             alleles: string[];
             /** Genotype Meanings */
-            genotype_meanings: components["schemas"]["GenotypeMeaning"][];
+            genotype_meanings: components["schemas"]["GenotypeMeaningView"][];
         };
         /** TraitSource */
         TraitSource: {
@@ -793,6 +1420,183 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_status_curator_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuratorStatus"];
+                };
+            };
+        };
+    };
+    list_entries_curator_entries_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntrySummary"][];
+                };
+            };
+        };
+    };
+    read_entry_curator_entries__location___trait_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                location: "drafts" | "pipeline" | "manual";
+                trait_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_entry_curator_entries__location___trait_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                location: "drafts" | "pipeline" | "manual";
+                trait_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_entry_curator_entries__location___trait_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                location: "drafts" | "pipeline" | "manual";
+                trait_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApproveResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_research_curator_research_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchResponse"];
                 };
             };
             /** @description Validation Error */

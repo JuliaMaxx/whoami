@@ -1,0 +1,792 @@
+{
+ "refsnp_id": "4988235",
+ "create_date": "2003-03-31T15:56Z",
+ "last_update_date": "2024-10-30T22:46Z",
+ "last_update_build_id": "157",
+ "dbsnp1_merges": [],
+ "primary_snapshot_data": {
+  "placements_with_allele": [
+   {
+    "seq_id": "NC_000002.12",
+    "is_ptlp": true,
+    "placement_annot": {
+     "seq_type": "refseq_chromosome",
+     "mol_type": "genomic",
+     "seq_id_traits_by_assembly": [
+      {
+       "assembly_name": "GRCh38.p14",
+       "assembly_accession": "GCF_000001405.40",
+       "is_top_level": true,
+       "is_alt": false,
+       "is_patch": false,
+       "is_chromosome": true
+      }
+     ],
+     "is_aln_opposite_orientation": false,
+     "is_mismatch": false
+    },
+    "alleles": [
+     {
+      "allele": {
+       "spdi": {
+        "seq_id": "NC_000002.12",
+        "position": 135851075,
+        "deleted_sequence": "G",
+        "inserted_sequence": "G"
+       }
+      },
+      "hgvs": "NC_000002.12:g.135851076="
+     },
+     {
+      "allele": {
+       "spdi": {
+        "seq_id": "NC_000002.12",
+        "position": 135851075,
+        "deleted_sequence": "G",
+        "inserted_sequence": "A"
+       }
+      },
+      "hgvs": "NC_000002.12:g.135851076G>A"
+     },
+     {
+      "allele": {
+       "spdi": {
+        "seq_id": "NC_000002.12",
+        "position": 135851075,
+        "deleted_sequence": "G",
+        "inserted_sequence": "C"
+       }
+      },
+      "hgvs": "NC_000002.12:g.135851076G>C"
+     },
+     {
+      "allele": {
+       "spdi": {
+        "seq_id": "NC_000002.12",
+        "position": 135851075,
+        "deleted_sequence": "G",
+        "inserted_sequence": "T"
+       }
+      },
+      "hgvs": "NC_000002.12:g.135851076G>T"
+     }
+    ]
+   },
+   {
+    "seq_id": "NC_000002.11",
+    "is_ptlp": false,
+    "placement_annot": {
+     "seq_type": "refseq_chromosome",
+     "mol_type": "genomic",
+     "seq_id_traits_by_assembly": [
+      {
+       "assembly_name": "GRCh37.p13",
+       "assembly_accession": "GCF_000001405.25",
+       "is_top_level": true,
+       "is_alt": false,
+       "is_patch": false,
+       "is_chromosome": true
+      }
+     ],
+     "is_aln_opposite_orientation": false,
+     "is_mismatch": false
+    },
+    "alleles": [
+     {
+      "allele": {
+       "spdi": {
+        "seq_id": "NC_000002.11",
+        "position": 136608645,
+        "deleted_sequence": "G",
+        "inserted_sequence": "G"
+       }
+      },
+      "hgvs": "NC_000002.11:g.136608646="
+     },
+     {
+      "allele": {
+       "spdi": {
+        "seq_id": "NC_000002.11",
+        "position": 136608645,
+        "deleted_sequence": "G",
+        "inserted_sequence": "A"
+       }
+      },
+      "hgvs": "NC_000002.11:g.136608646G>A"
+     },
+     {
+      "allele": {
+       "spdi": {
+        "seq_id": "NC_000002.11",
+        "position": 136608645,
+        "deleted_sequence": "G",
+        "inserted_sequence": "C"
+       }
+      },
+      "hgvs": "NC_000002.11:g.136608646G>C"
+     },
+     {
+      "allele": {
+       "spdi": {
+        "seq_id": "NC_000002.11",
+        "position": 136608645,
+        "deleted_sequence": "G",
+        "inserted_sequence": "T"
+       }
+      },
+      "hgvs": "NC_000002.11:g.136608646G>T"
+     }
+    ]
+   },
+   {
+    "seq_id": "NG_008104.2",
+    "is_ptlp": false,
+    "placement_annot": {
+     "seq_type": "refseq_genomic",
+     "mol_type": "genomic",
+     "seq_id_traits_by_assembly": [],
+     "is_aln_opposite_orientation": true,
+     "is_mismatch": false
+    },
+    "alleles": [
+     {
+      "allele": {
+       "spdi": {
+        "seq_id": "NG_008104.2",
+        "position": 9093,
+        "deleted_sequence": "C",
+        "inserted_sequence": "C"
+       }
+      },
+      "hgvs": "NG_008104.2:g.9094="
+     },
+     {
+      "allele": {
+       "spdi": {
+        "seq_id": "NG_008104.2",
+        "position": 9093,
+        "deleted_sequence": "C",
+        "inserted_sequence": "T"
+       }
+      },
+      "hgvs": "NG_008104.2:g.9094C>T"
+     },
+     {
+      "allele": {
+       "spdi": {
+        "seq_id": "NG_008104.2",
+        "position": 9093,
+        "deleted_sequence": "C",
+        "inserted_sequence": "G"
+       }
+      },
+      "hgvs": "NG_008104.2:g.9094C>G"
+     },
+     {
+      "allele": {
+       "spdi": {
+        "seq_id": "NG_008104.2",
+        "position": 9093,
+        "deleted_sequence": "C",
+        "inserted_sequence": "A"
+       }
+      },
+      "hgvs": "NG_008104.2:g.9094C>A"
+     }
+    ]
+   },
+   {
+    "seq_id": "NG_008958.1",
+    "is_ptlp": false,
+    "placement_annot": {
+     "seq_type": "refseq_genomic",
+     "mol_type": "genomic",
+     "seq_id_traits_by_assembly": [],
+     "is_aln_opposite_orientation": true,
+     "is_mismatch": false
+    },
+    "alleles": [
+     {
+      "allele": {
+       "spdi": {
+        "seq_id": "NG_008958.1",
+        "position": 30365,
+        "deleted_sequence": "C",
+        "inserted_sequence": "C"
+       }
+      },
+      "hgvs": "NG_008958.1:g.30366="
+     },
+     {
+      "allele": {
+       "spdi": {
+        "seq_id": "NG_008958.1",
+        "position": 30365,
+        "deleted_sequence": "C",
+        "inserted_sequence": "T"
+       }
+      },
+      "hgvs": "NG_008958.1:g.30366C>T"
+     },
+     {
+      "allele": {
+       "spdi": {
+        "seq_id": "NG_008958.1",
+        "position": 30365,
+        "deleted_sequence": "C",
+        "inserted_sequence": "G"
+       }
+      },
+      "hgvs": "NG_008958.1:g.30366C>G"
+     },
+     {
+      "allele": {
+       "spdi": {
+        "seq_id": "NG_008958.1",
+        "position": 30365,
+        "deleted_sequence": "C",
+        "inserted_sequence": "A"
+       }
+      },
+      "hgvs": "NG_008958.1:g.30366C>A"
+     }
+    ]
+   }
+  ],
+  "allele_annotations": [
+   {
+    "frequency": [
+     {
+      "study_name": "1000Genomes",
+      "study_version": 1,
+      "local_row_id": 10481483,
+      "observation": {
+       "seq_id": "NC_000002.11",
+       "position": 136608645,
+       "deleted_sequence": "G",
+       "inserted_sequence": "G"
+      },
+      "allele_count": 4200,
+      "total_count": 5008
+     },
+     {
+      "study_name": "1000Genomes_30X",
+      "study_version": 1,
+      "local_row_id": 13986995,
+      "observation": {
+       "seq_id": "NC_000002.12",
+       "position": 135851075,
+       "deleted_sequence": "G",
+       "inserted_sequence": "G"
+      },
+      "allele_count": 5326,
+      "total_count": 6404
+     },
+     {
+      "study_name": "Daghestan",
+      "study_version": 1,
+      "local_row_id": 255287,
+      "observation": {
+       "seq_id": "NC_000002.10",
+       "position": 136325115,
+       "deleted_sequence": "G",
+       "inserted_sequence": "G"
+      },
+      "allele_count": 940,
+      "total_count": 1136
+     },
+     {
+      "study_name": "Estonian",
+      "study_version": 1,
+      "local_row_id": 4063097,
+      "observation": {
+       "seq_id": "NC_000002.11",
+       "position": 136608645,
+       "deleted_sequence": "G",
+       "inserted_sequence": "G"
+      },
+      "allele_count": 2280,
+      "total_count": 4480
+     },
+     {
+      "study_name": "GENOME_DK",
+      "study_version": 1,
+      "local_row_id": 5264307,
+      "observation": {
+       "seq_id": "NC_000002.11",
+       "position": 136608645,
+       "deleted_sequence": "G",
+       "inserted_sequence": "G"
+      },
+      "allele_count": 11,
+      "total_count": 40
+     },
+     {
+      "study_name": "GnomAD_genomes",
+      "study_version": 4,
+      "local_row_id": 79740682,
+      "observation": {
+       "seq_id": "NC_000002.12",
+       "position": 135851075,
+       "deleted_sequence": "G",
+       "inserted_sequence": "G"
+      },
+      "allele_count": 90039,
+      "total_count": 149084
+     },
+     {
+      "study_name": "GoNL",
+      "study_version": 5,
+      "local_row_id": 2536885,
+      "observation": {
+       "seq_id": "NC_000002.11",
+       "position": 136608645,
+       "deleted_sequence": "G",
+       "inserted_sequence": "G"
+      },
+      "allele_count": 280,
+      "total_count": 998
+     },
+     {
+      "study_name": "HapMap",
+      "study_version": 3,
+      "local_row_id": 1899818,
+      "observation": {
+       "seq_id": "NC_000002.12",
+       "position": 135851075,
+       "deleted_sequence": "G",
+       "inserted_sequence": "G"
+      },
+      "allele_count": 728,
+      "total_count": 982
+     },
+     {
+      "study_name": "NorthernSweden",
+      "study_version": 1,
+      "local_row_id": 2179865,
+      "observation": {
+       "seq_id": "NC_000002.11",
+       "position": 136608645,
+       "deleted_sequence": "G",
+       "inserted_sequence": "G"
+      },
+      "allele_count": 151,
+      "total_count": 600
+     },
+     {
+      "study_name": "PAGE_STUDY",
+      "study_version": 1,
+      "local_row_id": 172180,
+      "observation": {
+       "seq_id": "NC_000002.12",
+       "position": 135851075,
+       "deleted_sequence": "G",
+       "inserted_sequence": "G"
+      },
+      "allele_count": 65931,
+      "total_count": 78688
+     },
+     {
+      "study_name": "PRJEB36033",
+      "study_version": 1,
+      "local_row_id": 149596,
+      "observation": {
+       "seq_id": "NC_000002.11",
+       "position": 136608645,
+       "deleted_sequence": "G",
+       "inserted_sequence": "G"
+      },
+      "allele_count": 92,
+      "total_count": 92
+     },
+     {
+      "study_name": "PRJEB37584",
+      "study_version": 1,
+      "local_row_id": 39457,
+      "observation": {
+       "seq_id": "NC_000002.11",
+       "position": 136608645,
+       "deleted_sequence": "G",
+       "inserted_sequence": "G"
+      },
+      "allele_count": 790,
+      "total_count": 792
+     },
+     {
+      "study_name": "Qatari",
+      "study_version": 1,
+      "local_row_id": 2692195,
+      "observation": {
+       "seq_id": "NC_000002.11",
+       "position": 136608645,
+       "deleted_sequence": "G",
+       "inserted_sequence": "G"
+      },
+      "allele_count": 210,
+      "total_count": 216
+     },
+     {
+      "study_name": "SGDP_PRJ",
+      "study_version": 1,
+      "local_row_id": 5501041,
+      "observation": {
+       "seq_id": "NC_000002.11",
+       "position": 136608645,
+       "deleted_sequence": "G",
+       "inserted_sequence": "G"
+      },
+      "allele_count": 29,
+      "total_count": 82
+     },
+     {
+      "study_name": "Siberian",
+      "study_version": 1,
+      "local_row_id": 1431370,
+      "observation": {
+       "seq_id": "NC_000002.11",
+       "position": 136608645,
+       "deleted_sequence": "G",
+       "inserted_sequence": "G"
+      },
+      "allele_count": 4,
+      "total_count": 16
+     },
+     {
+      "study_name": "TOPMED",
+      "study_version": 3,
+      "local_row_id": 328914293,
+      "observation": {
+       "seq_id": "NC_000002.12",
+       "position": 135851075,
+       "deleted_sequence": "G",
+       "inserted_sequence": "G"
+      },
+      "allele_count": 169663,
+      "total_count": 264690
+     },
+     {
+      "study_name": "dbGaP_PopFreq",
+      "study_version": 1,
+      "local_row_id": 930774660,
+      "observation": {
+       "seq_id": "NC_000002.12",
+       "position": 135851075,
+       "deleted_sequence": "G",
+       "inserted_sequence": "G"
+      },
+      "allele_count": 77561,
+      "total_count": 156742
+     }
+    ],
+    "assembly_annotation": [
+     {
+      "seq_id": "NC_000002.12",
+      "annotation_release": "Homo sapiens Annotation Release 110",
+      "genes": [
+       {
+        "name": "minichromosome maintenance complex component 6",
+        "id": 4175,
+        "locus": "MCM6",
+        "is_pseudo": false,
+        "orientation": "minus"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "frequency": [
+     {
+      "study_name": "1000Genomes",
+      "study_version": 1,
+      "local_row_id": 10481483,
+      "observation": {
+       "seq_id": "NC_000002.11",
+       "position": 136608645,
+       "deleted_sequence": "G",
+       "inserted_sequence": "A"
+      },
+      "allele_count": 808,
+      "total_count": 5008
+     },
+     {
+      "study_name": "1000Genomes_30X",
+      "study_version": 1,
+      "local_row_id": 13986995,
+      "observation": {
+       "seq_id": "NC_000002.12",
+       "position": 135851075,
+       "deleted_sequence": "G",
+       "inserted_sequence": "A"
+      },
+      "allele_count": 1078,
+      "total_count": 6404
+     },
+     {
+      "study_name": "Daghestan",
+      "study_version": 1,
+      "local_row_id": 255287,
+      "observation": {
+       "seq_id": "NC_000002.10",
+       "position": 136325115,
+       "deleted_sequence": "G",
+       "inserted_sequence": "A"
+      },
+      "allele_count": 196,
+      "total_count": 1136
+     },
+     {
+      "study_name": "Estonian",
+      "study_version": 1,
+      "local_row_id": 4063097,
+      "observation": {
+       "seq_id": "NC_000002.11",
+       "position": 136608645,
+       "deleted_sequence": "G",
+       "inserted_sequence": "A"
+      },
+      "allele_count": 2200,
+      "total_count": 4480
+     },
+     {
+      "study_name": "GENOME_DK",
+      "study_version": 1,
+      "local_row_id": 5264307,
+      "observation": {
+       "seq_id": "NC_000002.11",
+       "position": 136608645,
+       "deleted_sequence": "G",
+       "inserted_sequence": "A"
+      },
+      "allele_count": 29,
+      "total_count": 40
+     },
+     {
+      "study_name": "GnomAD_genomes",
+      "study_version": 4,
+      "local_row_id": 79740682,
+      "observation": {
+       "seq_id": "NC_000002.12",
+       "position": 135851075,
+       "deleted_sequence": "G",
+       "inserted_sequence": "A"
+      },
+      "allele_count": 59045,
+      "total_count": 149084
+     },
+     {
+      "study_name": "GoNL",
+      "study_version": 5,
+      "local_row_id": 2536885,
+      "observation": {
+       "seq_id": "NC_000002.11",
+       "position": 136608645,
+       "deleted_sequence": "G",
+       "inserted_sequence": "A"
+      },
+      "allele_count": 718,
+      "total_count": 998
+     },
+     {
+      "study_name": "HapMap",
+      "study_version": 3,
+      "local_row_id": 1899818,
+      "observation": {
+       "seq_id": "NC_000002.12",
+       "position": 135851075,
+       "deleted_sequence": "G",
+       "inserted_sequence": "A"
+      },
+      "allele_count": 254,
+      "total_count": 982
+     },
+     {
+      "study_name": "NorthernSweden",
+      "study_version": 1,
+      "local_row_id": 2179865,
+      "observation": {
+       "seq_id": "NC_000002.11",
+       "position": 136608645,
+       "deleted_sequence": "G",
+       "inserted_sequence": "A"
+      },
+      "allele_count": 449,
+      "total_count": 600
+     },
+     {
+      "study_name": "PAGE_STUDY",
+      "study_version": 1,
+      "local_row_id": 172180,
+      "observation": {
+       "seq_id": "NC_000002.12",
+       "position": 135851075,
+       "deleted_sequence": "G",
+       "inserted_sequence": "A"
+      },
+      "allele_count": 12757,
+      "total_count": 78688
+     },
+     {
+      "study_name": "PRJEB36033",
+      "study_version": 1,
+      "local_row_id": 149596,
+      "observation": {
+       "seq_id": "NC_000002.11",
+       "position": 136608645,
+       "deleted_sequence": "G",
+       "inserted_sequence": "A"
+      },
+      "allele_count": 0,
+      "total_count": 92
+     },
+     {
+      "study_name": "PRJEB37584",
+      "study_version": 1,
+      "local_row_id": 39457,
+      "observation": {
+       "seq_id": "NC_000002.11",
+       "position": 136608645,
+       "deleted_sequence": "G",
+       "inserted_sequence": "A"
+      },
+      "allele_count": 2,
+      "total_count": 792
+     },
+     {
+      "study_name": "Qatari",
+      "study_version": 1,
+      "local_row_id": 2692195,
+      "observation": {
+       "seq_id": "NC_000002.11",
+       "position": 136608645,
+       "deleted_sequence": "G",
+       "inserted_sequence": "A"
+      },
+      "allele_count": 6,
+      "total_count": 216
+     },
+     {
+      "study_name": "SGDP_PRJ",
+      "study_version": 1,
+      "local_row_id": 5501041,
+      "observation": {
+       "seq_id": "NC_000002.11",
+       "position": 136608645,
+       "deleted_sequence": "G",
+       "inserted_sequence": "A"
+      },
+      "allele_count": 53,
+      "total_count": 82
+     },
+     {
+      "study_name": "Siberian",
+      "study_version": 1,
+      "local_row_id": 1431370,
+      "observation": {
+       "seq_id": "NC_000002.11",
+       "position": 136608645,
+       "deleted_sequence": "G",
+       "inserted_sequence": "A"
+      },
+      "allele_count": 12,
+      "total_count": 16
+     },
+     {
+      "study_name": "TOPMED",
+      "study_version": 3,
+      "local_row_id": 328914293,
+      "observation": {
+       "seq_id": "NC_000002.12",
+       "position": 135851075,
+       "deleted_sequence": "G",
+       "inserted_sequence": "A"
+      },
+      "allele_count": 95027,
+      "total_count": 264690
+     },
+     {
+      "study_name": "dbGaP_PopFreq",
+      "study_version": 1,
+      "local_row_id": 930774660,
+      "observation": {
+       "seq_id": "NC_000002.12",
+       "position": 135851075,
+       "deleted_sequence": "G",
+       "inserted_sequence": "A"
+      },
+      "allele_count": 79181,
+      "total_count": 156742
+     }
+    ],
+    "assembly_annotation": [
+     {
+      "seq_id": "NC_000002.12",
+      "annotation_release": "Homo sapiens Annotation Release 110",
+      "genes": [
+       {
+        "name": "minichromosome maintenance complex component 6",
+        "id": 4175,
+        "locus": "MCM6",
+        "is_pseudo": false,
+        "orientation": "minus"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "frequency": [],
+    "assembly_annotation": [
+     {
+      "seq_id": "NC_000002.12",
+      "annotation_release": "Homo sapiens Annotation Release 110",
+      "genes": [
+       {
+        "name": "minichromosome maintenance complex component 6",
+        "id": 4175,
+        "locus": "MCM6",
+        "is_pseudo": false,
+        "orientation": "minus"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "frequency": [
+     {
+      "study_name": "dbGaP_PopFreq",
+      "study_version": 1,
+      "local_row_id": 930774660,
+      "observation": {
+       "seq_id": "NC_000002.12",
+       "position": 135851075,
+       "deleted_sequence": "G",
+       "inserted_sequence": "T"
+      },
+      "allele_count": 0,
+      "total_count": 156742
+     }
+    ],
+    "assembly_annotation": [
+     {
+      "seq_id": "NC_000002.12",
+      "annotation_release": "Homo sapiens Annotation Release 110",
+      "genes": [
+       {
+        "name": "minichromosome maintenance complex component 6",
+        "id": 4175,
+        "locus": "MCM6",
+        "is_pseudo": false,
+        "orientation": "minus"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "variant_type": "snv",
+  "anchor": "NC_000002.12:0135851075:1:snv"
+ },
+ "mane_select_ids": []
+}
