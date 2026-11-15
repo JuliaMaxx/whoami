@@ -1,0 +1,37 @@
+{
+ "version": "6.9",
+ "hitCount": 1,
+ "request": {
+  "queryString": "EXT_ID:37641821 AND SRC:MED",
+  "internalQuery": "EXT_ID:37641821 AND SRC:MED",
+  "resultType": "CORE",
+  "cursorMark": "*",
+  "pageSize": 1,
+  "sort": "",
+  "synonym": false
+ },
+ "resultList": {
+  "result": [
+   {
+    "id": "37641821",
+    "source": "MED",
+    "pmid": "37641821",
+    "pmcid": "PMC10728612",
+    "doi": "10.4178/epih.e2023077",
+    "title": "Genetically determined alcohol consumption and cancer risk in Korea.",
+    "authorString": "Jung KJ, Baek JW, Shin SY, Jee SH.",
+    "pubYear": "2023",
+    "pageInfo": "e2023077",
+    "abstractText": "<h4>Objectives</h4>The purpose of this study was to determine the causal relationship between the genetically determined amount of alcohol consumption and the occurrence of major cancers.<h4>Methods</h4>The data used in this study were from 129,324 people selected from the Korean Cancer Prevention Study-II, the participants of which visited 18 health examination centers between 2004 and 2013. Cancer incidence was confirmed as of 2020 using data from the National Cancer Center. A genome-wide association study (GWAS) on alcohol consumption was performed using PLINK 2.0, and sex, age, chip type, and principal components were adjusted.<h4>Results</h4>From the GWAS, a genetic risk score for alcohol consumption was calculated and genetically determined alcohol consumption (GDAC) was estimated. GDAC was divided into quintile groups and showed significant causal relationships with rectal cancer and liver cancer, but not with other cancers. For liver cancer, an association was shown in the hepatitis B surface antigen (HBsAg)-negative group, and a particularly strong association was found in the over-60-year-old HBsAg-negative group, in which, compared to the GDAC Q1 group, the Q4 group had a 2.35 times higher risk (95% confidence interval [CI], 1.05 to 5.23), and the Q5 group had a 2.40 times higher risk (95% CI, 1.09 to 5.30).<h4>Conclusions</h4>The results of this study provided evidence that the amount of alcohol consumed is causally related to the occurrence of rectal cancer and liver cancer in HBsAg-negative individuals. Additional studies should be continued for other cancer types through long-term follow-up.",
+    "isOpenAccess": "Y",
+    "journalInfo": {
+     "volume": "45",
+     "journal": {
+      "title": "Epidemiology and health",
+      "medlineAbbreviation": "Epidemiol Health"
+     }
+    }
+   }
+  ]
+ }
+}

@@ -19,7 +19,7 @@ def normalize_chromosome(chrom: str) -> str:
         return "X"
     if chrom == "24":
         return "Y"
-    if chrom == "25":
+    if chrom in ("25", "26"):
         return "MT"
     return chrom
 
@@ -97,6 +97,43 @@ def raw_call(parts: list[str], header: dict[str, int] | None) -> str | None:
     return parts[3] if len(parts) >= 4 else None
 
 
+def split_fields(line: str) -> list[str]:
+    """The provider's own fields: tabs when the line has tabs, CSV when it has
+    commas or quotes, else whitespace. A field keeps its inner spaces, so junk
+    inside a call ("AA Z") survives instead of being split into tokens."""
+    text = line.rstrip("\r\n").replace("\\t", "\t")
+    if "\t" in text:
+        return [field.strip() for field in text.split("\t")]
+    if "," in text or '"' in text:
+        try:
+            fields = next(csv.reader([text], skipinitialspace=True))
+        except (csv.Error, StopIteration):
+            fields = text.split(",")
+        return [field.strip() for field in fields]
+    return text.split()
+
+
+def literal_call(
+    line: str, header: dict[str, int] | None, parts: list[str]
+) -> str | None:
+    """The literal call text of one row, for ``Variant.raw_genotype``.
+
+    Reads the provider's own field so that a malformed call is never cleaned
+    into a valid one; when the fields do not line up with the columns (mixed
+    delimiters), the tolerant tokens are used instead."""
+    fields = split_fields(line)
+    needed = 4
+    if header:
+        if "allele1" in header and "allele2" in header:
+            needed = max(header["allele1"], header["allele2"]) + 1
+        else:
+            named = [header[name] for name in GENOTYPE_COLUMNS if name in header]
+            needed = named[0] + 1 if named else 4
+    if len(fields) >= needed and fields[:3] == parts[:3]:
+        return raw_call(fields, header)
+    return raw_call(parts, header)
+
+
 _VALID_ALLELE_RE = re.compile(r"^[ACGTID]$")
 _VALID_GENOTYPE_RE = re.compile(r"^[ACGTID]{1,2}$")
 
@@ -167,3 +204,21 @@ def normalize_genotype(
         return None
 
     return alleles
+
+
+def legacy_genotype(
+    parts: list[str], header: dict[str, int] | None, raw: str | None
+) -> list[str] | None:
+    """The normalized allele list the legacy engine still reads.
+
+    Split-allele rows keep their per-allele validation ("A","Z" is invalid, not
+    "A"); every other row is normalized from the literal call."""
+    if header is not None and "allele1" in header and "allele2" in header:
+        first, second = header["allele1"], header["allele2"]
+        return normalize_genotype(
+            allele1=parts[first] if first < len(parts) else "",
+            allele2=parts[second] if second < len(parts) else "",
+        )
+    if header is None and len(parts) >= 5:
+        return normalize_genotype(allele1=parts[3], allele2=parts[4])
+    return normalize_genotype(genotype=raw)

@@ -1,3 +1,5 @@
+import logging
+
 import pytest
 
 from backend.services.parsers import parse_livingdna
@@ -226,3 +228,56 @@ def test_parse__comment_only_file() -> None:
 
     assert result.variants == []
     assert result.errors == []
+
+
+# --- Raw calls: the literal genotype field next to the normalized list ---
+PREAMBLE = [
+    "# Living DNA customer genotype data download file version: 1.0.0",
+    "# Genome build 37 (GRCh37)",
+    "# rsid\tchromosome\tposition\tgenotype",
+]
+
+
+@pytest.mark.parametrize(
+    "row,raw,normalized",
+    [
+        ("rs671\t12\t112241766\tAG", "AG", ["A", "G"]),
+        ("rs671\t12\t112241766\t--", "--", None),
+        ("rs671\t12\t112241766\tA-", "A-", ["A"]),
+    ],
+)
+def test_raw_genotype_is_the_literal_genotype_field(
+    row: str, raw: str, normalized: list[str] | None
+) -> None:
+    result = parse_livingdna(PREAMBLE + [row])
+    [variant] = result.variants
+    assert variant.raw_genotype == raw
+    assert variant.genotype == normalized
+
+
+def test_split_allele_no_call_keeps_both_fields() -> None:
+    lines = [
+        "rsid\tchromosome\tposition\tallele1\tallele2",
+        "rs671\t12\t112241766\t--\t--",
+    ]
+    [variant] = parse_livingdna(lines).variants
+    assert variant.raw_genotype == "----" and variant.genotype is None
+
+
+def test_the_comment_header_names_the_columns_so_extra_ones_are_skipped() -> None:
+    lines = PREAMBLE[:2] + [
+        "# rsid\tchromosome\tposition\tstrand\tgenotype",
+        "rs671\t12\t112241766\t+\tAG",
+    ]
+    result = parse_livingdna(lines)
+    [variant] = result.variants
+    assert variant.raw_genotype == "AG" and variant.genotype == ["A", "G"]
+    assert result.errors == []
+
+
+def test_flagged_rows_are_logged_once(caplog: pytest.LogCaptureFixture) -> None:
+    lines = PREAMBLE + [f"rs{index}\t1\t{100 + index}\t--" for index in range(50)]
+    with caplog.at_level(logging.WARNING, logger="fastapi"):
+        result = parse_livingdna(lines)
+    assert len(result.errors) == 50
+    assert len(caplog.records) == 1 and "50 lines flagged" in caplog.text

@@ -1,0 +1,15 @@
+##fileformat=VCFv4.2
+##fileDate=20261115
+##source=fictional-genotyping-export
+##contig=<ID=chr2,length=242193529>
+##contig=<ID=chr7,length=159345973>
+##contig=<ID=chr12,length=133275309>
+##contig=<ID=chr15,length=101991189>
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	SAMPLE01
+chr2	135851076	rs4988235	G	A	.	PASS	.	GT	0/1
+chr2	135859184	rs182549	C	T	.	PASS	.	GT	0/1
+chr7	141973545	rs713598	C	G	.	PASS	.	GT	1/1
+chr12	111803962	rs671	G	A	.	PASS	.	GT	0/1
+chr15	28120472	rs12913832	A	G	.	PASS	.	GT	0|1
+chr15	74749576	rs762551	C	A	.	PASS	.	GT	1/1

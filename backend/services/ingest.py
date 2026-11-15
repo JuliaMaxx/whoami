@@ -268,7 +268,7 @@ def read_upload(lines: list[str]) -> Upload:
         if not stripped or stripped.startswith("#"):
             continue
         token = re.split(r"[,\t\s]+", stripped.strip('"'))[0].strip('"').lower()
-        if token.startswith("rs"):
+        if token.startswith("rs") and token != "rsid":
             source_counts[token] += 1
     invalid.update(
         rsid

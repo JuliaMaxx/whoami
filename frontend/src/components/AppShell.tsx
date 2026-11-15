@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useAnalysisSession } from '../context/useAnalysisSession';
+import useCuratorStatus from '../hooks/useCuratorStatus';
 import { WithChildren } from '../types/react';
 import CatalogSwitch from './CatalogSwitch';
 import GlobalSearch from './GlobalSearch';
@@ -7,6 +8,8 @@ import NavButton from './NavButton';
 
 function AppShell({ children }: WithChildren) {
   const { selectedFile } = useAnalysisSession();
+  // The curator link only appears when the backend mounts the curator routes.
+  const { availability: curatorAvailability } = useCuratorStatus();
 
   return (
     <main className="relative min-h-screen text-content">
@@ -34,6 +37,11 @@ function AppShell({ children }: WithChildren) {
             <NavButton to="/rsids" variant="secondary">
               rsID catalog
             </NavButton>
+            {curatorAvailability === 'on' ? (
+              <NavButton to="/curator" variant="secondary">
+                Curator
+              </NavButton>
+            ) : null}
             <CatalogSwitch />
             <span className="ui-badge hidden sm:inline-flex">
               free and open-source

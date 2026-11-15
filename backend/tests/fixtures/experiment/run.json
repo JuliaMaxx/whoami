@@ -1,0 +1,25 @@
+{
+  "run_id": "alcohol_flush-20261114T120000Z",
+  "trait_id": "alcohol_flush",
+  "trait_name": "Alcohol Flush Reaction",
+  "started_at": "2026-11-14T12:00:00Z",
+  "completed_at": "2026-11-14T12:00:12.500000Z",
+  "seconds": 12.5,
+  "steps": [
+    {"name": "acquire", "status": "ok", "seconds": 3.2, "detail": null},
+    {"name": "resolve rs671", "status": "ok", "seconds": 1.1, "detail": null},
+    {"name": "findings", "status": "ok", "seconds": 0.4, "detail": null},
+    {"name": "draft_template", "status": "ok", "seconds": 0.1, "detail": null},
+    {"name": "checks", "status": "ok", "seconds": 0.05, "detail": null}
+  ],
+  "drafter": "template",
+  "llm": null,
+  "checks": [
+    {"name": "allele_strand", "level": "error", "message": "fictional: rs671 alleles C/T are the complement of the RefSNP pair A/G"},
+    {"name": "length_target", "level": "warning", "message": "description: 9 words, target 11-18"},
+    {"name": "length_target", "level": "warning", "message": "simple_summary: 9 words, target 11-15"}
+  ],
+  "warnings": ["no model endpoint at http://localhost:11434/v1; the template drafter is used"],
+  "draft_path": "curation/drafts/alcohol_flush.json",
+  "error": null
+}

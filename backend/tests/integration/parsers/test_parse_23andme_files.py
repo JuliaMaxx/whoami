@@ -74,3 +74,21 @@ def test_parse_23andme_empty_file() -> None:
 
     assert result.variants == []
     assert result.errors == []
+
+
+def test_parse_23andme_traits_fixture_keeps_literal_calls() -> None:
+    lines = load_lines("dna_samples/23andme/23andme_traits.txt")
+    result = parse_23andme(lines)
+
+    assert len(result.variants) == 13
+    # The two "--" rows are no-calls: soft errors, rows kept.
+    assert result.errors == ["Line 22: invalid genotype", "Line 23: invalid genotype"]
+    by_rsid = {v.rsid: v for v in result.variants}
+    assert by_rsid["rs671"].raw_genotype == "AG"
+    assert by_rsid["rs671"].genotype == ["A", "G"]
+    assert by_rsid["rs671"].chromosome == "12"
+    assert by_rsid["rs671"].position == 112241766
+    assert by_rsid["rs13328684"].raw_genotype == "--"
+    assert by_rsid["rs13328684"].genotype is None
+    assert by_rsid["rs4030303"].raw_genotype == "DI"  # indel
+    assert by_rsid["i3000001"].raw_genotype == "A"  # single-letter MT call

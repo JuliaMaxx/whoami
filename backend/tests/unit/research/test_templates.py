@@ -1,0 +1,335 @@
+"""The template drafter: a valid, fully cited entry from the findings alone."""
+
+from backend.models.trait import (
+    UNAVAILABLE,
+    Allele,
+    DecisionTable,
+    Educational,
+    Finding,
+    Placement,
+    Source,
+    TraitEntry,
+)
+from backend.services.research import templates
+from backend.services.research.checks import check_entry, has_errors, strip_identifiers
+from backend.services.research.types import CheckResult, ResolvedMarker, Seed
+
+from . import fakes
+
+LACTOSE_ALLELES: dict[str, list[Allele]] = {
+    "rs4988235": ["G", "A"],
+    "rs182549": ["C", "T"],
+}
+
+
+def drafted(
+    seed: Seed | None = None,
+    sources: list[Source] | None = None,
+    findings: list[Finding] | None = None,
+) -> TraitEntry:
+    return templates.draft_entry(
+        seed or fakes.seed(),
+        fakes.resolved(),
+        {"rs671": ["G", "A"]},
+        sources or fakes.sources(),
+        findings or fakes.findings(),
+        provenance=fakes.provenance(),
+    )
+
+
+def problems(results: list[CheckResult], *warnings: str) -> list[str]:
+    """Every error, plus the warnings named."""
+    return [
+        f"{result.name}: {result.message}"
+        for result in results
+        if result.level == "error" or result.name in warnings
+    ]
+
+
+def lactose_seed() -> Seed:
+    return Seed(
+        trait_id="lactose_intolerance",
+        name="Lactose Digestion Ability",
+        category="nutrition",
+        synonyms=["lactase persistence"],
+        keywords=["lactose", "lactase", "MCM6"],
+        rsids=["rs4988235", "rs182549"],
+        pmids=["11788828"],
+    )
+
+
+def lactose_resolved() -> dict[str, ResolvedMarker]:
+    return {
+        "rs4988235": ResolvedMarker(
+            rsid="rs4988235",
+            gene="MCM6",
+            reference_allele="G",
+            alleles=["G", "A", "C", "T"],
+            placements=[
+                Placement(genome_build="GRCh37", chromosome="2", position=136608646),
+                Placement(genome_build="GRCh38", chromosome="2", position=135851076),
+            ],
+            url="https://api.ncbi.nlm.nih.gov/variation/v0/refsnp/4988235",
+        ),
+        "rs182549": ResolvedMarker(
+            rsid="rs182549",
+            gene="MCM6",
+            reference_allele="C",
+            alleles=["C", "T"],
+            placements=[
+                Placement(genome_build="GRCh37", chromosome="2", position=136616754),
+                Placement(genome_build="GRCh38", chromosome="2", position=135859184),
+            ],
+            url="https://api.ncbi.nlm.nih.gov/variation/v0/refsnp/182549",
+        ),
+    }
+
+
+def lactose_sources() -> list[Source]:
+    return [
+        Source(
+            id="dbsnp_rs4988235",
+            name="dbSNP rs4988235",
+            url="https://www.ncbi.nlm.nih.gov/snp/rs4988235",
+            reference="NCBI dbSNP, RefSNP rs4988235",
+            notes="Placements and alleles of the marker.",
+        ),
+        Source(
+            id="pmid_11788828",
+            name="Enattah et al. 2002",
+            url="https://pubmed.ncbi.nlm.nih.gov/11788828/",
+            reference="Nature Genetics 30(2):233-237",
+            notes="Variant upstream of LCT associated with adult-type hypolactasia.",
+            pmid="11788828",
+        ),
+    ]
+
+
+def lactose_findings() -> list[Finding]:
+    return [
+        Finding(
+            id="f1",
+            source_id="pmid_11788828",
+            statement="The variant at position -13910 upstream of LCT was completely "
+            "associated with adult-type hypolactasia in Finnish families; the "
+            "forward-strand A allele of rs4988235 went with lactase persistence.",
+            locator="Abstract",
+            support="supports",
+            rsid="rs4988235",
+            allele="A",
+            phenotype="lactase persistence",
+            population="Finnish families",
+        ),
+        Finding(
+            id="f2",
+            source_id="pmid_11788828",
+            statement="A second variant, rs182549 at position -22018, was in strong "
+            "linkage disequilibrium with the -13910 variant in the same families.",
+            locator="Results",
+            support="context",
+            rsid="rs182549",
+        ),
+        Finding(
+            id="f3",
+            source_id="dbsnp_rs4988235",
+            statement="rs4988235 lies in an intron of MCM6, upstream of LCT, on "
+            "chromosome 2.",
+            locator="RefSNP record",
+            support="context",
+            rsid="rs4988235",
+        ),
+    ]
+
+
+def test_fakes_input_gives_a_dominant_single_marker_decision_table() -> None:
+    entry = drafted()
+    table = entry.interpretation
+    assert isinstance(table, DecisionTable) and table.primary_marker == "rs671"
+    assert {rule.genotype: rule.outcome for rule in table.rules} == {
+        "GG": "no_copies",
+        "AG": "one_copy",
+        "AA": "two_copies",
+    }
+    assert {key: outcome.tone for key, outcome in table.outcomes.items()} == {
+        "no_copies": "less_likely",
+        "one_copy": "likely",  # the supporting statement says "dominantly"
+        "two_copies": "likely",
+        "unavailable": "uncertain",
+    }
+    assert "dominant" in table.outcomes["one_copy"].outcome_summary
+    assert table.outcomes["two_copies"].finding_ids == ["f1"]
+    [marker] = entry.markers
+    assert {m.genotype: m.outcome for m in marker.genotype_meanings} == {
+        "GG": "no_copies",
+        "AG": "one_copy",
+        "AA": "two_copies",
+    }
+    assert marker.alleles == ["G", "A"] and marker.finding_ids == ["f1", "f2"]
+    assert entry.evidence_level == "moderate"
+    assert "Crabb et al. 1989" in entry.evidence_rationale
+    assert {"alcohol", "flush", "ALDH2", "rs671", "alcohol flushing"} <= set(
+        entry.keywords
+    )
+    assert len(entry.limitations) >= 3
+    assert entry.provenance == fakes.provenance()
+    for slot, section in entry.sections():
+        assert section.finding_ids, slot
+    results = check_entry(entry, fakes.resolved(), fakes.documents())
+    assert not problems(results, "length_target", "unused_finding"), problems(
+        results, "length_target", "unused_finding"
+    )
+
+
+def test_two_marker_lactose_like_input_passes_the_checks() -> None:
+    entry = templates.draft_entry(
+        lactose_seed(),
+        lactose_resolved(),
+        LACTOSE_ALLELES,
+        lactose_sources(),
+        lactose_findings(),
+        provenance=fakes.provenance(),
+    )
+    table = entry.interpretation
+    assert isinstance(table, DecisionTable) and table.primary_marker == "rs4988235"
+    assert table.outcome_for("GG") == "no_copies"
+    assert table.outcome_for("AG") == "one_copy"
+    assert table.outcome_for("AA") == "two_copies"
+    one_copy = table.outcomes["one_copy"]
+    assert one_copy.tone == "uncertain"
+    assert "do not settle whether one copy is enough" in one_copy.headline_tooltip
+    context = entry.marker("rs182549")
+    assert context is not None and context.alleles == ["C", "T"]
+    assert [m.genotype for m in context.genotype_meanings] == ["CC", "CT", "TT"]
+    assert all(m.outcome is None for m in context.genotype_meanings)
+    assert "context" in context.summary and context.finding_ids == ["f2"]
+    primary = entry.marker("rs4988235")
+    assert primary is not None and primary.finding_ids == ["f1", "f3"]
+    assert "MCM6 markers" in entry.texts.description
+    assert "Finnish families" in " ".join(entry.limitations)
+    assert len(entry.texts.layers.technical) == 2, "every finding is cited"
+    results = check_entry(entry, lactose_resolved())
+    assert not problems(results, "length_target", "unused_finding"), problems(
+        results, "length_target", "unused_finding"
+    )
+
+
+def test_educational_when_no_supporting_finding_names_an_allele() -> None:
+    findings = fakes.findings()
+    findings[0] = findings[0].model_copy(update={"allele": None})
+    entry = drafted(findings=findings)
+    assert isinstance(entry.interpretation, Educational)
+    [outcome] = entry.interpretation.outcomes.values()
+    assert outcome.tone == "uncertain" and outcome.finding_ids == ["f1", "f2"]
+    assert "not predicted" in outcome.headline
+    assert all(m.outcome is None for m in entry.markers[0].genotype_meanings)
+    assert entry.evidence_level == "limited"
+    assert "No personal outcome is derived" in entry.texts.simple_summary
+    assert "nothing is derived" in entry.texts.technical_summary
+    results = check_entry(entry, fakes.resolved(), fakes.documents())
+    assert not problems(results, "length_target"), problems(results, "length_target")
+
+
+def test_plan_prefers_a_supported_seed_marker_on_the_forward_strand() -> None:
+    seed, resolved = lactose_seed(), lactose_resolved()
+    support = Finding(
+        id="f1",
+        source_id="pmid_11788828",
+        statement="The T allele of rs182549 went with lactase persistence.",
+        locator="Results",
+        support="supports",
+        rsid="rs182549",
+        allele="T",
+    )
+    context = lactose_findings()[2]
+    plan = templates.plan_entry(seed, resolved, LACTOSE_ALLELES, [context, support])
+    assert plan.strategy == "decision_table" and plan.primary == "rs182549"
+    assert plan.effect == {"rs4988235": "A", "rs182549": "T"} and not plan.dominant
+    assert plan.genotypes("rs182549", LACTOSE_ALLELES) == ["CC", "CT", "TT"]
+    assert plan.genotypes("rs4988235", LACTOSE_ALLELES) == ["GG", "AG", "AA"]
+    # A reverse-strand report (A is the complement of T) counts the forward letter.
+    flipped = support.model_copy(update={"allele": "A"})
+    assert (
+        templates.plan_entry(seed, resolved, LACTOSE_ALLELES, [flipped]).effect[
+            "rs182549"
+        ]
+        == "T"
+    )
+    educational = templates.plan_entry(seed, resolved, LACTOSE_ALLELES, [context])
+    assert educational.strategy == "educational"
+    assert educational.primary == "rs4988235", "the first seed marker"
+
+
+def test_evidence_level_counts_the_supporting_sources() -> None:
+    sources = [
+        *fakes.sources(),
+        Source(
+            id="pmid_37875790",
+            name="Cho et al. 2023",
+            url="https://pubmed.ncbi.nlm.nih.gov/37875790/",
+            reference="BMC Genomics 24:638",
+            notes="GWAS of self-reported flushing.",
+            pmid="37875790",
+        ),
+    ]
+    findings = [
+        *fakes.findings(),
+        Finding(
+            id="f3",
+            source_id="pmid_37875790",
+            statement="rs671 was the lead signal for self-reported flushing.",
+            locator="Table 1",
+            support="supports",
+            rsid="rs671",
+            allele="A",
+            population="Chinese and Korean men",
+        ),
+    ]
+    entry = drafted(sources=sources, findings=findings)
+    assert entry.evidence_level == "strong"
+    assert "two included sources" in entry.evidence_rationale
+    assert "Cho et al. 2023" in entry.evidence_rationale
+    assert "Chinese and Korean men" in " ".join(entry.limitations)
+    outcome = entry.interpretation.outcomes["one_copy"]
+    assert outcome.finding_ids == ["f1", "f3"]
+    results = check_entry(entry, fakes.resolved(), fakes.documents())
+    assert not problems(results, "unused_finding"), problems(results, "unused_finding")
+
+
+def test_many_findings_are_all_cited_across_split_sections() -> None:
+    findings = [
+        *fakes.findings(),
+        *(
+            Finding(
+                id=f"f{number}",
+                source_id="pmid_2562960",
+                statement=f"Statement number {number} about the included liver "
+                "samples and their enzyme activity measurements.",
+                locator=f"Table {number}",
+                support="context",
+                rsid="rs671",
+            )
+            for number in range(3, 10)
+        ),
+    ]
+    entry = drafted(findings=findings)
+    cited = {finding_id for _, ids in entry.citations() for finding_id in ids}
+    assert cited == {finding.id for finding in findings}
+    assert len(entry.texts.layers.technical) > 1
+    results = check_entry(entry, fakes.resolved(), fakes.documents())
+    assert not has_errors(results), problems(results)
+
+
+def test_outcome_texts_avoid_numbers_even_when_the_trait_name_has_one() -> None:
+    entry = drafted(seed=fakes.seed().model_copy(update={"name": "Flush Study 2"}))
+    for key, outcome in entry.interpretation.outcomes.items():
+        if key == UNAVAILABLE:
+            continue  # written by assemble_entry and exempt from the check
+        for text in (
+            outcome.headline,
+            outcome.headline_tooltip,
+            outcome.card_tooltip,
+            outcome.outcome_summary,
+        ):
+            assert not any(char.isdigit() for char in strip_identifiers(text)), text
+    assert "this trait" in entry.interpretation.outcomes["no_copies"].card_tooltip
+    assert not has_errors(check_entry(entry, fakes.resolved()))

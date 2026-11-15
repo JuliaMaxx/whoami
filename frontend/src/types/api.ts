@@ -36,3 +36,30 @@ export type RsidTraitLink = components['schemas']['RsidTraitLink'];
 export type RsidDetail = components['schemas']['RsidDetail'];
 export type SearchResult = components['schemas']['SearchResult'];
 export type SearchResponse = components['schemas']['SearchResponse'];
+
+// Curator contract (mounted only when the backend runs with WHOAMI_CURATOR=1).
+// Entry types keep the generated "Entry*" prefix where a public view type of
+// the same name already exists above (Section, GenotypeMeaning, Marker).
+export type CuratorStatus = components['schemas']['CuratorStatus'];
+export type CatalogStatus = components['schemas']['CatalogStatus'];
+export type EntrySummary = components['schemas']['EntrySummary'];
+export type EntryLocation = EntrySummary['location'];
+export type EntryState = EntrySummary['state'];
+export type EntryDetail = components['schemas']['EntryDetail'];
+export type TraitEntry = components['schemas']['TraitEntry-Output'];
+export type EntrySection = components['schemas']['Section'];
+export type EntryMarker = components['schemas']['Marker'];
+export type EntryGenotypeMeaning = components['schemas']['GenotypeMeaning'];
+export type EntryOutcome = components['schemas']['Outcome'];
+export type EntryEvidence = components['schemas']['Evidence'];
+export type EvidenceSource = components['schemas']['Source'];
+export type Finding = components['schemas']['Finding'];
+export type CheckItem = components['schemas']['CheckItem'];
+export type SaveEntryRequest = components['schemas']['SaveEntryRequest'];
+export type ApproveRequest = components['schemas']['ApproveRequest'];
+export type ApproveResponse = components['schemas']['ApproveResponse'];
+export type ResearchRequest = components['schemas']['ResearchRequest'];
+export type ResearchResponse = components['schemas']['ResearchResponse'];
+export type RunRecord = components['schemas']['RunRecord'];
+export type StepRecord = components['schemas']['StepRecord'];
+export type ValidationError = components['schemas']['ValidationError'];

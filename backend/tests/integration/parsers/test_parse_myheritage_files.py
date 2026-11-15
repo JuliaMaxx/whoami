@@ -74,3 +74,19 @@ def test_parse_myheritage_empty_file() -> None:
     result = parse_myheritage([])
 
     assert result.variants == []
+
+
+def test_parse_myheritage_traits_fixture_reads_quoted_fields() -> None:
+    lines = load_lines("dna_samples/myheritage/myheritage_traits.csv")
+    result = parse_myheritage(lines)
+
+    assert len(result.variants) == 12
+    assert result.errors == ["Line 15: invalid genotype"]  # the "--" no-call
+    assert all('"' not in v.rsid for v in result.variants)
+    by_rsid = {v.rsid: v for v in result.variants}
+    assert by_rsid["rs671"].raw_genotype == "AG"
+    assert by_rsid["rs671"].genotype == ["A", "G"]
+    assert by_rsid["rs671"].chromosome == "12"
+    assert by_rsid["rs671"].position == 112241766
+    assert by_rsid["rs3131972"].raw_genotype == "--"
+    assert by_rsid["rs3131972"].genotype is None

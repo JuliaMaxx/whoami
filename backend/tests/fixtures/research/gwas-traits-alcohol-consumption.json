@@ -1,0 +1,37 @@
+{
+ "_embedded": {
+  "efo_traits": [
+   {
+    "efo_trait": "alcohol consumption characteristic",
+    "uri": "http://purl.obolibrary.org/obo/OBA_1000840",
+    "efo_id": "OBA_1000840",
+    "_links": {
+     "self": {
+      "href": "https://www.ebi.ac.uk/gwas/rest/api/v2/efo-traits/OBA_1000840"
+     }
+    }
+   },
+   {
+    "efo_trait": "longitudinal alcohol consumption measurement",
+    "uri": "http://www.ebi.ac.uk/efo/EFO_0007645",
+    "efo_id": "EFO_0007645",
+    "_links": {
+     "self": {
+      "href": "https://www.ebi.ac.uk/gwas/rest/api/v2/efo-traits/EFO_0007645"
+     }
+    }
+   }
+  ]
+ },
+ "_links": {
+  "self": {
+   "href": "https://www.ebi.ac.uk/gwas/rest/api/v2/efo-traits?efo_trait=alcohol+consumption&page=0&size=3"
+  }
+ },
+ "page": {
+  "size": 3,
+  "totalElements": 2,
+  "totalPages": 1,
+  "number": 0
+ }
+}

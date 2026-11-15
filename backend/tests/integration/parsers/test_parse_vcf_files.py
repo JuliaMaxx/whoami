@@ -116,3 +116,32 @@ def test_parse_vcf_empty_file() -> None:
     assert result.variants == []
     assert isinstance(result.errors, list)
     assert result.errors == []
+
+
+# --- Stage 4 fixtures: the five traits' markers with their raw calls ---
+def test_parse_vcf_traits_fixture_keeps_every_row_with_its_raw_call() -> None:
+    result = parse_vcf(load_sample("vcf_traits.vcf"))
+    by_rsid = {variant.rsid: variant for variant in result.variants}
+
+    assert len(result.variants) == 9
+    assert by_rsid["rs671"].chromosome == "12"
+    assert by_rsid["rs671"].position == 112241766
+    assert by_rsid["rs671"].raw_genotype == "GA"
+    assert by_rsid["rs671"].genotype == ["G", "A"]
+    assert by_rsid["rs12913832"].raw_genotype == "AG", "phased 0|1"
+    assert by_rsid["rs99999901"].raw_genotype == "..", "./. is an explicit no-call"
+    assert by_rsid["rs99999901"].genotype is None
+    assert by_rsid["rs99999902"].raw_genotype == "T", "haploid call on X"
+    assert by_rsid["rs99999902"].genotype == ["T"]
+    assert by_rsid["rs99999903"].raw_genotype == "GAT/G", "indel, never a clean call"
+    assert by_rsid["rs99999903"].genotype is None
+    assert result.errors == ["Line 20: invalid genotype", "Line 21: invalid genotype"]
+
+
+def test_parse_vcf_grch38_fixture_strips_the_chr_prefix() -> None:
+    result = parse_vcf(load_sample("vcf_traits_grch38.vcf"))
+
+    assert result.errors == [] and len(result.variants) == 6
+    rs671 = next(variant for variant in result.variants if variant.rsid == "rs671")
+    assert rs671.chromosome == "12" and rs671.position == 111803962
+    assert rs671.raw_genotype == "GA" and rs671.genotype == ["G", "A"]

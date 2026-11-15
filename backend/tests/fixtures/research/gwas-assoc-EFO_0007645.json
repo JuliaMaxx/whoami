@@ -1,0 +1,53 @@
+{
+ "_embedded": {
+  "associations": [
+   {
+    "association_id": 80685641,
+    "accession_id": "GCST012336",
+    "pubmed_id": "33861876",
+    "first_author": "Dao C",
+    "reported_trait": [
+     "Alcohol use disorder (consumption score)"
+    ],
+    "efo_traits": [
+     {
+      "efo_id": "EFO_0009458",
+      "efo_trait": "alcohol use disorder measurement"
+     },
+     {
+      "efo_id": "EFO_0007645",
+      "efo_trait": "longitudinal alcohol consumption measurement"
+     }
+    ],
+    "snp_allele": [
+     {
+      "rs_id": "rs13107325",
+      "effect_allele": "?"
+     }
+    ],
+    "snp_effect_allele": [
+     "rs13107325-?"
+    ],
+    "mapped_genes": [
+     "SLC39A8"
+    ],
+    "locations": [
+     "4:102267552"
+    ],
+    "risk_frequency": "NR",
+    "p_value": 4e-14,
+    "pvalue_mantissa": 4,
+    "pvalue_exponent": -14,
+    "beta": "0.153 unit increase",
+    "multi_snp_haplotype": false,
+    "snp_interaction": false
+   }
+  ]
+ },
+ "page": {
+  "size": 10,
+  "totalElements": 1,
+  "totalPages": 1,
+  "number": 0
+ }
+}

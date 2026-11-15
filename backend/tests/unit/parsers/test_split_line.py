@@ -1,6 +1,12 @@
 """The shared row splitter and the header-driven call reader."""
 
-from backend.services.parsers.common import raw_call, read_header, split_line
+from backend.services.parsers.common import (
+    literal_call,
+    raw_call,
+    read_header,
+    split_fields,
+    split_line,
+)
 
 
 def test_quoted_csv_fields_lose_their_quotes_but_keep_commas_inside() -> None:
@@ -45,3 +51,33 @@ def test_raw_call_without_header_guesses_split_alleles_only_for_allele_fields() 
     assert raw_call(["rs1", "1", "100", "AG", "extra"], None) == "AG"
     assert raw_call(["rs1", "1", "100", "AG"], None) == "AG"
     assert raw_call(["rs1", "1", "100"], None) is None
+
+
+def test_split_fields_keeps_a_junk_call_whole() -> None:
+    assert split_fields("rs1\t1\t100\tAA Z") == ["rs1", "1", "100", "AA Z"]
+    assert split_fields('"rs1","1","100","AA Z"') == ["rs1", "1", "100", "AA Z"]
+    assert split_fields("rs1,1,100,") == ["rs1", "1", "100", ""]
+    assert split_fields("rs1 1 100 AA") == ["rs1", "1", "100", "AA"]
+
+
+def test_literal_call_never_cleans_a_malformed_field() -> None:
+    line = "rs1\t1\t100\tAA Z"
+    assert literal_call(line, None, split_line(line)) == "AA Z"
+    header = read_header(split_line("rsid\tchromosome\tposition\tgenotype\textra"))
+    line = "rs1\t1\t100\tA/A\tnote with spaces"
+    assert literal_call(line, header, split_line(line)) == "A/A"
+    split = read_header(split_line("rsid,chromosome,position,allele1,allele2"))
+    line = "rs1,1,100,0,0"
+    assert literal_call(line, split, split_line(line)) == "00"
+    line = "rs1,1,100,"
+    assert literal_call(line, None, split_line(line)) == ""
+    # Mixed delimiters do not line up with the columns: tolerant tokens are used.
+    line = "rs123\t1,1000 AA"
+    assert literal_call(line, None, split_line(line)) == "AA"
+    line = "rs123\t1,1000,A,A"
+    assert literal_call(line, None, split_line(line)) == "AA"
+
+
+def test_literal_call_falls_back_when_fields_do_not_line_up_with_the_tokens() -> None:
+    line = "rs123\t 1 1000\tA\tA"
+    assert literal_call(line, None, split_line(line)) == "AA"

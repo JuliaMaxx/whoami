@@ -93,3 +93,20 @@ def test_parse_ancestry_empty_file() -> None:
     result = parse_ancestry([])
 
     assert result.variants == []
+
+
+def test_parse_ancestry_traits_fixture_joins_the_allele_columns() -> None:
+    lines = load_lines("dna_samples/ancestry/ancestry_traits.txt")
+    result = parse_ancestry(lines)
+
+    assert len(result.variants) == 13
+    assert result.errors == ["Line 22: invalid genotype"]  # the "0\t0" no-call
+    by_rsid = {v.rsid: v for v in result.variants}
+    assert by_rsid["rs671"].raw_genotype == "AG"
+    assert by_rsid["rs671"].genotype == ["A", "G"]
+    assert by_rsid["rs671"].position == 112241766
+    assert by_rsid["rs4040617"].raw_genotype == "00"
+    assert by_rsid["rs4040617"].genotype is None
+    assert by_rsid["rs5939319"].chromosome == "X"
+    assert by_rsid["rs2032658"].chromosome == "Y"
+    assert by_rsid["rs28357382"].chromosome == "MT"

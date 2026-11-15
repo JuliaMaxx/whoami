@@ -1,3 +1,5 @@
+import logging
+
 import pytest
 
 from backend.services.parsers import parse_ancestry
@@ -123,3 +125,76 @@ def test_extra_columns_ignored() -> None:
     assert v.chromosome == "1"
     assert v.position == 100
     assert v.genotype == ["A", "A"]
+
+
+# --- Literal calls from the two allele columns ---
+@pytest.mark.parametrize(
+    "allele1,allele2,raw,normalized",
+    [
+        ("A", "G", "AG", ["A", "G"]),
+        ("0", "0", "00", None),  # the AncestryDNA no-call
+        ("A", "0", "A0", ["A"]),  # one missing allele
+        ("--", "--", "----", None),
+    ],
+)
+def test_raw_genotype_joins_the_allele_columns_as_written(
+    allele1: str, allele2: str, raw: str, normalized: list[str] | None
+) -> None:
+    lines = [
+        "rsid\tchromosome\tposition\tallele1\tallele2",
+        f"rs671\t12\t112241766\t{allele1}\t{allele2}",
+    ]
+    result = parse_ancestry(lines)
+    v = result.variants[0]
+    assert v.raw_genotype == raw
+    assert v.genotype == normalized
+
+
+def test_the_real_tab_layout_with_the_preamble() -> None:
+    lines = [
+        "#AncestryDNA raw data download",
+        "#of the SNP using human reference build 37.1 coordinates.",
+        "rsid\tchromosome\tposition\tallele1\tallele2",
+        "rs671\t12\t112241766\tA\tG",
+        "rs4040617\t1\t779322\t0\t0",
+    ]
+    result = parse_ancestry(lines)
+    assert [(v.rsid, v.raw_genotype) for v in result.variants] == [
+        ("rs671", "AG"),
+        ("rs4040617", "00"),
+    ]
+    assert result.errors == ["Line 5: invalid genotype"]
+
+
+def test_allele_columns_are_found_by_name_among_extra_columns() -> None:
+    lines = [
+        "rsid,chromosome,position,quality,allele1,allele2,note",
+        "rs671,12,112241766,0.99,A,G,ok",
+    ]
+    result = parse_ancestry(lines)
+    v = result.variants[0]
+    assert v.raw_genotype == "AG"
+    assert v.genotype == ["A", "G"]
+    assert result.errors == []
+
+
+def test_x_y_and_mt_are_numbered_23_24_and_26() -> None:
+    lines = [
+        "rsid\tchromosome\tposition\tallele1\tallele2",
+        "rs1\t23\t100\tA\tA",
+        "rs2\t24\t200\tC\tC",
+        "rs3\t26\t300\tT\tT",
+    ]
+    result = parse_ancestry(lines)
+    assert [v.chromosome for v in result.variants] == ["X", "Y", "MT"]
+    assert result.errors == []
+
+
+def test_problems_are_logged_once(caplog: pytest.LogCaptureFixture) -> None:
+    lines = [f"rs{index}\t1\t{index}\t0\t0" for index in range(1, 51)]
+    with caplog.at_level(logging.WARNING, logger="fastapi"):
+        result = parse_ancestry(lines)
+    assert len(result.errors) == 50
+    assert [record.getMessage() for record in caplog.records] == [
+        "AncestryDNA parse: 50 lines flagged (Line 1: invalid genotype)"
+    ]

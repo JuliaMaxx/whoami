@@ -12,6 +12,7 @@ from backend.models import ParseResult, Variant
 from backend.services.parsers.common import (
     VALID_CHROMOSOMES,
     is_standard_rsid,
+    literal_call,
     normalize_chromosome,
     normalize_genotype,
     parse_position,
@@ -49,7 +50,7 @@ def parse_ancestry(lines: list[str]) -> ParseResult:
 
         rsid = parts[0].lstrip("\ufeff")
         # MT is 26 in AncestryDNA files; 23, 24 and 25 are mapped by the helper.
-        chrom = normalize_chromosome("MT" if parts[1] == "26" else parts[1])
+        chrom = normalize_chromosome(parts[1])
         if chrom not in VALID_CHROMOSOMES:
             errors.append(f"Line {line_number}: invalid chromosome")
             continue
@@ -63,8 +64,9 @@ def parse_ancestry(lines: list[str]) -> ParseResult:
         if not is_standard_rsid(rsid):
             errors.append(f"Line {line_number}: invalid rsid")
 
-        raw = raw_call(parts, header)
-        genotype = normalize_genotype(genotype=raw)
+        raw = literal_call(raw_line, header, parts)
+        # The legacy list stays tolerant (tokens); the ingest reads the literal.
+        genotype = normalize_genotype(genotype=raw_call(parts, header))
         if genotype is None:
             errors.append(f"Line {line_number}: invalid genotype")
 

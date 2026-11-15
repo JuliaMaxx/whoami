@@ -1,0 +1,6 @@
+trait_id,method,phase,active_minutes,date,run_id,notes
+alcohol_flush,manual,research,40,2026-11-15,,
+alcohol_flush,manual,drafting,55,2026-11-15,,
+alcohol_flush,manual,review,20,2026-11-16,,
+alcohol_flush,pipeline,review,25,2026-11-16,alcohol_flush-20261114T120000Z,
+alcohol_flush,pipeline,approval,5,2026-11-16,alcohol_flush-20261114T120000Z,fictional row

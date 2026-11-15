@@ -1,5 +1,8 @@
+import logging
+
 import pytest
 
+from backend.models import ParseResult
 from backend.services.parsers import parse_vcf
 
 
@@ -171,7 +174,7 @@ def test_invalid_chromosome_dropped() -> None:
         "##fileformat=VCFv4.2",
         "#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	sample1",
         "Z	1000	rs123	A	G	.	.	.	GT	0/0",
-        "26	1000	rs124	A	G	.	.	.	GT	0/0",
+        "27	1000	rs124	A	G	.	.	.	GT	0/0",
     ]
     result = parse_vcf(lines)
 
@@ -421,3 +424,121 @@ def test_uses_first_sample_only() -> None:
     result = parse_vcf(lines)
 
     assert result.variants[0].genotype == ["A", "A"]
+
+
+# --- Stage 4: the raw call ingest sees (GT indexes translated to letters) ---
+def parse_row(
+    sample: str, ref: str = "G", alt: str = "A", fmt: str = "GT"
+) -> ParseResult:
+    lines = [
+        "##fileformat=VCFv4.2",
+        "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tsample1",
+        f"12\t112241766\trs671\t{ref}\t{alt}\t50\tPASS\t.\t{fmt}\t{sample}",
+    ]
+    return parse_vcf(lines)
+
+
+@pytest.mark.parametrize(
+    "gt,ref,alt,raw,legacy",
+    [
+        ("0/1", "G", "A", "GA", ["G", "A"]),
+        ("1/0", "G", "A", "AG", ["A", "G"]),
+        ("0/0", "G", "A", "GG", ["G", "G"]),
+        ("1|1", "G", "A", "AA", ["A", "A"]),  # phased counts like unphased
+        ("0|1", "G", "A", "GA", ["G", "A"]),
+        ("./.", "G", "A", "..", None),  # explicit no-call
+        (".|.", "G", "A", "..", None),
+        ("0/.", "G", "A", "G.", ["G"]),  # one allele missing
+        ("./1", "G", "A", ".A", ["A"]),
+        (".", "G", "A", ".", None),
+        ("1", "G", "A", "A", ["A"]),  # haploid
+        ("0", "G", "A", "G", ["G"]),
+        ("0/2", "G", "A,T", "GT", ["G", "T"]),  # multi-ALT indexes into the list
+        ("1/2", "G", "A,T", "AT", ["A", "T"]),
+        ("2|2", "G", "A,T", "TT", ["T", "T"]),
+        ("0/0", "A", ".", "AA", ["A", "A"]),  # no ALT listed
+        ("0/1", "g", "a", "ga", ["G", "A"]),  # kept as written, never cleaned
+    ],
+)
+def test_raw_genotype_translates_snv_indexes_to_letters(
+    gt: str, ref: str, alt: str, raw: str, legacy: list[str] | None
+) -> None:
+    result = parse_row(gt, ref, alt)
+
+    [variant] = result.variants
+    assert variant.raw_genotype == raw
+    assert variant.genotype == legacy
+    assert (result.errors == []) == (legacy is not None)
+
+
+@pytest.mark.parametrize(
+    "gt,ref,alt,raw",
+    [
+        ("0/1", "GAT", "G", "GAT/G"),  # deletion
+        ("1/1", "G", "GA", "GA/GA"),  # insertion
+        ("0/0", "GAT", "G", "GAT/GAT"),  # homozygous reference on an indel row
+        ("0/1", "G", "<DEL>", "G/<DEL>"),  # symbolic ALT
+        ("0/1", "G", "*", "G/*"),  # overlapping deletion
+        ("0/1", "G", "A,GT", "G/A"),  # any ALT longer than one base
+        ("./.", "GAT", "G", "./."),
+        ("1", "GAT", "G", "G"),
+    ],
+)
+def test_non_snv_rows_keep_the_called_sequences_joined_with_a_slash(
+    gt: str, ref: str, alt: str, raw: str
+) -> None:
+    """Never a clean two-letter call: ingest classifies these as unsupported."""
+    result = parse_row(gt, ref, alt)
+
+    [variant] = result.variants
+    assert variant.raw_genotype == raw
+    assert variant.genotype is None
+    assert result.errors == ["Line 3: invalid genotype"]
+
+
+@pytest.mark.parametrize("gt", ["ZZ", "5/5", "0/5", "./..", "0//1"])
+def test_an_unreadable_gt_stays_as_written(gt: str) -> None:
+    result = parse_row(gt)
+
+    [variant] = result.variants
+    assert variant.raw_genotype == gt
+    assert variant.genotype is None
+    assert result.errors == ["Line 3: invalid genotype"]
+
+
+def test_gt_is_found_by_name_anywhere_in_format() -> None:
+    result = parse_row("30:0/1:99", fmt="DP:GT:GQ")
+
+    [variant] = result.variants
+    assert variant.raw_genotype == "GA" and variant.genotype == ["G", "A"]
+    assert result.errors == []
+
+
+@pytest.mark.parametrize(
+    "fmt,sample",
+    [("DP:AD", "10:5,5"), ("GT:DP", "0/1"), ("GT", "0/1:30")],
+)
+def test_without_a_readable_gt_the_row_has_no_raw_call(fmt: str, sample: str) -> None:
+    result = parse_row(sample, fmt=fmt)
+
+    [variant] = result.variants
+    assert variant.raw_genotype is None and variant.genotype is None
+    assert result.errors == ["Line 3: invalid genotype"]
+
+
+def test_problems_are_logged_once_as_a_summary(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    lines = [
+        "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tsample1",
+        "1\t1000\trs1\tA\tG\t.\t.\t.\tGT\t./.",
+        "1\t2000\trs2\tA\tG\t.\t.\t.\tGT\tZZ",
+        "1\tbad\trs3\tA\tG\t.\t.\t.\tGT\t0/1",
+    ]
+    with caplog.at_level(logging.WARNING, logger="fastapi"):
+        result = parse_vcf(lines)
+
+    assert len(result.errors) == 3
+    [record] = caplog.records
+    assert record.levelno == logging.WARNING
+    assert "3 lines flagged" in record.getMessage()

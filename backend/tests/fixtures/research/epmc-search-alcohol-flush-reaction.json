@@ -1,0 +1,99 @@
+{
+ "version": "6.9",
+ "hitCount": 20,
+ "request": {
+  "queryString": "TITLE_ABS:\"Alcohol Flush Reaction\" AND SRC:MED",
+  "resultType": "core",
+  "cursorMark": "*",
+  "pageSize": 3,
+  "sort": "",
+  "synonym": false
+ },
+ "resultList": {
+  "result": [
+   {
+    "id": "28765780",
+    "source": "MED",
+    "pmid": "28765780",
+    "pmcid": "PMC5537543",
+    "doi": "10.4162/nrp.2017.11.4.334",
+    "title": "Associations of alcohol consumption and alcohol flush reaction with leukocyte telomere length in Korean adults.",
+    "authorString": "Wang H, Kim H, Baik I.",
+    "pubYear": "2017",
+    "pageInfo": "334-339",
+    "abstractText": "<h4>Background/objectives</h4>Telomere length is a useful biomarker for determining general aging status. Some studies have reported an association between alcohol consumption and telomere length in a general population; however, it is unclear whether the alcohol flush reaction, which is an alcohol-related trait predominantly due to acetaldehyde dehydrogenase deficiency, is associated with telomere length. This cross-sectional study aimed to evaluate the associations of alcohol consumption and alcohol flush reaction with leukocyte telomere length (LTL).<h4>Subjects/methods</h4>The study included 1,803 Korean adults. Participants provided blood specimens for LTL measurement assay and reported their alcohol drinking status and the presence of an alcohol flush reaction via a questionnaire-based interview. Relative LTL was determined by using a quantitative polymerase chain reaction. Statistical analysis used multiple linear regression models stratified by sex and age groups, and potential confounding factors were considered.<h4>Results</h4>Age-specific analyses showed that heavy alcohol consumption (> 30 g/day) was strongly associated with a reduced LTL in participants aged ≥ 65 years (<i>P</i> < 0.001) but not in younger participants. Similarly, the alcohol flush reaction was associated with a reduced LTL only in older participants who consumed > 15 g/day of alcohol (<i>P</i> < 0.01). No significant alcohol consumption or alcohol flush reaction associations with LTL were observed in the sex-specific analyses.<h4>Conclusions</h4>The results suggest that older alcohol drinkers, particularly those with the alcohol flush reaction, may have an accelerated aging process.",
+    "isOpenAccess": "Y",
+    "journalInfo": {
+     "issue": "4",
+     "volume": "11",
+     "journal": {
+      "title": "Nutrition research and practice",
+      "medlineAbbreviation": "Nutr Res Pract"
+     }
+    }
+   },
+   {
+    "id": "31302995",
+    "source": "MED",
+    "pmid": "31302995",
+    "pmcid": "PMC6669389",
+    "doi": "10.4082/kjfm.19.0059",
+    "title": "Korean Alcohol Guidelines for Moderate Drinking Based on Facial Flushing.",
+    "authorString": "Lee S, Kim JS, Jung JG, Oh MK, Chung TH, Kim J.",
+    "pubYear": "2019",
+    "pageInfo": "204-211",
+    "abstractText": "This study investigated advantages and potential risks associated with drinking alcohol in Koreans based on the alcohol flush reaction. Our investigation reviewed published studies and examined moderate-drinking levels for Koreans based on modified National Institute on Alcohol Abuse and Alcoholism guidelines. Fourteen articles out of a total 198 publications were searched using PubMed, EMBASE, KoreaMed, and RISS (Research Information Sharing Service) databases and selected for review. Individuals without alcohol flush reaction (non-flushers) exhibited lower risks associated with insulin resistance, metabolic syndrome, and hyperhomocysteinemia and their 10-year cardiovascular disease risk when alcohol consumption was ≤8 drinks/wk. Conversely, risks associated with insulin resistance, metabolic syndrome, high blood pressure, prediabetes or type-2 diabetes, and high intraocular pressure and increases in carbohydrate-deficient transferrin, gamma glutamyl transferase, and blood glucose levels were present when >8 drinks were consumed. For individuals with flushing reaction (flushers), advantages were reported in relation to risks of hyperhomocysteinemia when alcohol consumption was ≤4 drinks/wk, whereas consumption of >4 drinks/wk increased the risk of insulin resistance, metabolic syndrome, high blood pressure, pre-diabetes or type-2 diabetes, high-risk colorectal adenoma, and high intraocular pressure and increased carbohydrate-deficient transferrin, gamma glutamyl transferase, and blood glucose levels. The moderate drinking level for Koreans is ≤8 drinks/wk for men aged ≤65 years and ≤4 drinks/wk for men aged over 65. For women, these limits should be half of those for men. Furthermore, individuals with flushing reaction should maintain an alcohol consumption level half of that for non-flushers.",
+    "isOpenAccess": "Y",
+    "journalInfo": {
+     "issue": "4",
+     "volume": "40",
+     "journal": {
+      "title": "Korean journal of family medicine",
+      "medlineAbbreviation": "Korean J Fam Med"
+     }
+    }
+   },
+   {
+    "id": "26693506",
+    "source": "MED",
+    "pmid": "26693506",
+    "pmcid": "PMC4659792",
+    "doi": "10.1016/j.dib.2015.10.017",
+    "title": "SAXS fingerprints of aldehyde dehydrogenase oligomers.",
+    "authorString": "Tanner JJ.",
+    "pubYear": "2015",
+    "pageInfo": "745-751",
+    "abstractText": "Enzymes of the aldehyde dehydrogenase (ALDH) superfamily catalyze the nicotinamide adenine dinucleotide-dependent oxidation of aldehydes to carboxylic acids. ALDHs are important in detoxification of aldehydes, amino acid metabolism, embryogenesis and development, neurotransmission, oxidative stress, and cancer. Mutations in genes encoding ALDHs cause metabolic disorders, including alcohol flush reaction (ALDH2), Sjögren-Larsson syndrome (ALDH3A2), hyperprolinemia type II (ALDH4A1), γ-hydroxybutyric aciduria (ALDH5A1), methylmalonic aciduria (ALDH6A1), pyridoxine dependent epilepsy (ALDH7A1), and hyperammonemia (ALDH18A1). We previously reported crystal structures and small-angle X-ray scattering (SAXS) analyses of ALDHs exhibiting dimeric, tetrameric, and hexameric oligomeric states (Luo et al., Biochemistry 54 (2015) 5513-5522; Luo et al., J. Mol. Biol. 425 (2013) 3106-3120). Herein I provide the SAXS curves, radii of gyration, and distance distribution functions for the three types of ALDH oligomer. The SAXS curves and associated analysis provide diagnostic fingerprints that allow rapid identification of the type of ALDH oligomer that is present in solution. The data sets provided here serve as a benchmark for characterizing oligomerization of ALDHs.",
+    "isOpenAccess": "Y",
+    "journalInfo": {
+     "volume": "5",
+     "journal": {
+      "title": "Data in brief",
+      "medlineAbbreviation": "Data Brief"
+     }
+    }
+   },
+   {
+    "id": "2562960",
+    "source": "MED",
+    "pmid": "2562960",
+    "pmcid": "PMC303676",
+    "doi": "10.1172/jci113875",
+    "title": "Genotypes for aldehyde dehydrogenase deficiency and alcohol sensitivity. The inactive ALDH2(2) allele is dominant.",
+    "authorString": "Crabb DW, Edenberg HJ, Bosron WF, Li TK.",
+    "pubYear": "1989",
+    "pageInfo": "314-316",
+    "abstractText": "Many Orientals lack the mitochondrial aldehyde dehydrogenase (ALDH2) activity responsible for the oxidation of acetaldehyde produced during ethanol metabolism. These individuals suffer the alcohol-flush reaction when they drink alcoholic beverages. The alcohol-flush reaction is the result of excessive acetaldehyde accumulation, and the unpleasant symptoms tend to reduce alcohol consumption. The subunit of this homotetrameric enzyme was sequenced and the abnormality in the inactive enzyme shown to be a substitution of lysine for glutamate at position 487. We have used the polymerase chain reaction to determine the genotypes of 24 livers from Japanese individuals. Correlating genotype with phenotype leads to the conclusion that the allele (ALDH2(2)) encoding the abnormal subunit is dominant.",
+    "isOpenAccess": "N",
+    "journalInfo": {
+     "issue": "1",
+     "volume": "83",
+     "journal": {
+      "title": "The Journal of clinical investigation",
+      "medlineAbbreviation": "J Clin Invest"
+     }
+    }
+   }
+  ]
+ }
+}

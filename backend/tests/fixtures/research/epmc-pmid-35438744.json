@@ -1,0 +1,38 @@
+{
+ "version": "6.9",
+ "hitCount": 1,
+ "request": {
+  "queryString": "EXT_ID:35438744 AND SRC:MED",
+  "internalQuery": "EXT_ID:35438744 AND SRC:MED",
+  "resultType": "CORE",
+  "cursorMark": "*",
+  "pageSize": 1,
+  "sort": "",
+  "synonym": false
+ },
+ "resultList": {
+  "result": [
+   {
+    "id": "35438744",
+    "source": "MED",
+    "pmid": "35438744",
+    "pmcid": "PMC9081195",
+    "doi": "10.1158/1055-9965.epi-21-1003",
+    "title": "Beyond GWAS of Colorectal Cancer: Evidence of Interaction with Alcohol Consumption and Putative Causal Variant for the 10q24.2 Region.",
+    "authorString": "Jordahl KM, Shcherbina A, Kim AE, Su YR, Lin Y, Wang J, Qu C, Albanes D, Arndt V, Baurley JW, Berndt SI, Bien SA, Bishop DT, Bouras E, Brenner H, Buchanan DD, Budiarto A, Campbell PT, Carreras-Torres R, Casey G, Cenggoro TW, Chan AT, Conti DV, Dampier CH, Devall MA, Díez-Obrero V, Dimou N, Drew DA, Figueiredo JC, Gallinger S, Giles GG, Gruber SB, Gsur A, Gunter MJ, Hampel H, Harlid S, Harrison TA, Hidaka A, Hoffmeister M, Huyghe JR, Jenkins MA, Joshi AD, Keku TO, Larsson SC, Le Marchand L, Lewinger JP, Li L, Mahesworo B, Moreno V, Morrison JL, Murphy N, Nan H, Nassir R, Newcomb PA, Obón-Santacana M, Ogino S, Ose J, Pai RK, Palmer JR, Papadimitriou N, Pardamean B, Peoples AR, Pharoah PDP, Platz EA, Potter JD, Prentice RL, Rennert G, Ruiz-Narvaez E, Sakoda LC, Scacheri PC, Schmit SL, Schoen RE, Slattery ML, Stern MC, Tangen CM, Thibodeau SN, Thomas DC, Tian Y, Tsilidis KK, Ulrich CM, van Duijnhoven FJB, Van Guelpen B, Visvanathan K, Vodicka P, White E, Wolk A, Woods MO, Wu AH, Zemlianskaia N, Chang-Claude J, Gauderman WJ, Hsu L, Kundaje A, Peters U.",
+    "pubYear": "2022",
+    "pageInfo": "1077-1089",
+    "abstractText": "<h4>Background</h4>Currently known associations between common genetic variants and colorectal cancer explain less than half of its heritability of 25%. As alcohol consumption has a J-shape association with colorectal cancer risk, nondrinking and heavy drinking are both risk factors for colorectal cancer.<h4>Methods</h4>Individual-level data was pooled from the Colon Cancer Family Registry, Colorectal Transdisciplinary Study, and Genetics and Epidemiology of Colorectal Cancer Consortium to compare nondrinkers (≤1 g/day) and heavy drinkers (>28 g/day) with light-to-moderate drinkers (1-28 g/day) in GxE analyses. To improve power, we implemented joint 2df and 3df tests and a novel two-step method that modifies the weighted hypothesis testing framework. We prioritized putative causal variants by predicting allelic effects using support vector machine models.<h4>Results</h4>For nondrinking as compared with light-to-moderate drinking, the hybrid two-step approach identified 13 significant SNPs with pairwise r2 > 0.9 in the 10q24.2/COX15 region. When stratified by alcohol intake, the A allele of lead SNP rs2300985 has a dose-response increase in risk of colorectal cancer as compared with the G allele in light-to-moderate drinkers [OR for GA genotype = 1.11; 95% confidence interval (CI), 1.06-1.17; OR for AA genotype = 1.22; 95% CI, 1.14-1.31], but not in nondrinkers or heavy drinkers. Among the correlated candidate SNPs in the 10q24.2/COX15 region, rs1318920 was predicted to disrupt an HNF4 transcription factor binding motif.<h4>Conclusions</h4>Our study suggests that the association with colorectal cancer in 10q24.2/COX15 observed in genome-wide association study is strongest in nondrinkers. We also identified rs1318920 as the putative causal regulatory variant for the region.<h4>Impact</h4>The study identifies multifaceted evidence of a possible functional effect for rs1318920.",
+    "isOpenAccess": "N",
+    "journalInfo": {
+     "issue": "5",
+     "volume": "31",
+     "journal": {
+      "title": "Cancer epidemiology, biomarkers & prevention : a publication of the American Association for Cancer Research, cosponsored by the American Society of Preventive Oncology",
+      "medlineAbbreviation": "Cancer Epidemiol Biomarkers Prev"
+     }
+    }
+   }
+  ]
+ }
+}

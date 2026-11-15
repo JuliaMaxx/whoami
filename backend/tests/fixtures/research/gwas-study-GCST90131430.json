@@ -1,0 +1,20 @@
+{
+ "accession_id": "GCST90131430",
+ "pubmed_id": 35438744,
+ "disease_trait": "Colorectal cancer (alcohol consumption interaction)",
+ "initial_sample_size": "4,141 European ancestry heavy drinker cases, 13,979 European ancestry light-to-moderate drinker cases, 13,754 European ancestry nondrinker cases, 5,021 European ancestry heavy drinker controls, 21,658 European ancestry light-to-moderate drinker controls, 15,546 European ancestry nondrinker controls",
+ "replication_sample_size": "NA",
+ "discovery_ancestry": [
+  "74099 European (Australia, Canada, Czech Republic, Finland, Germany, Israel, Spain, Sweden, U.K., U.S.)"
+ ],
+ "efo_traits": [
+  {
+   "efo_id": "MONDO_0024331",
+   "efo_trait": "colorectal carcinoma"
+  },
+  {
+   "efo_id": "OBA_1000840",
+   "efo_trait": "alcohol consumption characteristic"
+  }
+ ]
+}

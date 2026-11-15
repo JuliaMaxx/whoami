@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Archiving and Interchange DTD v1.2 20190208//EN" "JATS-archivearticle1.dtd">
+<!-- A hand-written sample in the JATS form Europe PMC's fullTextXML returns
+     (PMC10594868, "Genetic influences on alcohol flushing in East Asian
+     populations"); the body text is invented for the tests. -->
+<article xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:mml="http://www.w3.org/1998/Math/MathML" article-type="research-article" xml:lang="en">
+  <front>
+    <journal-meta>
+      <journal-id journal-id-type="nlm-ta">BMC Genomics</journal-id>
+    </journal-meta>
+    <article-meta>
+      <article-id pub-id-type="pmid">37875790</article-id>
+      <article-id pub-id-type="pmc">PMC10594868</article-id>
+      <title-group>
+        <article-title>Genetic influences on alcohol flushing in East Asian populations</article-title>
+      </title-group>
+      <abstract>
+        <sec>
+          <title>Background</title>
+          <p>Although it is known that variation in the aldehyde dehydrogenase 2 (ALDH2) gene family influences the East Asian alcohol flushing response, knowledge about other genetic variants that affect flushing symptoms is limited.</p>
+        </sec>
+      </abstract>
+    </article-meta>
+  </front>
+  <body>
+    <sec id="Sec1">
+      <title>Background</title>
+      <p id="Par1">Alcohol flushing is a response to alcohol consumption that is common in East Asian populations [<xref ref-type="bibr" rid="CR1">1</xref>]. The reaction is caused by a build-up of acetaldehyde, an <italic>intermediate</italic> product of alcohol metabolism.</p>
+      <p id="Par2">The <italic>ALDH2</italic> rs671 variant (Glu504Lys) reduces the activity of the enzyme that breaks down acetaldehyde.</p>
+    </sec>
+    <sec id="Sec2">
+      <title>Methods</title>
+      <sec id="Sec3">
+        <title>Study participants</title>
+        <p id="Par3">We performed a genome-wide association study of self-reported flushing in 15,105 males of East Asian ancestry.</p>
+        <list list-type="bullet">
+          <list-item>
+            <p id="Par4">Flushing was recorded by questionnaire.</p>
+          </list-item>
+        </list>
+      </sec>
+      <table-wrap id="Tab1">
+        <label>Table 1</label>
+        <caption>
+          <p>Characteristics of the participants</p>
+        </caption>
+        <table>
+          <thead>
+            <tr><th>Characteristic</th><th>Value</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Participants</td><td>15,105</td></tr>
+          </tbody>
+        </table>
+      </table-wrap>
+    </sec>
+    <sec id="Sec4">
+      <title>Results</title>
+      <p id="Par5">The strongest association with flushing was at rs671 in <italic>ALDH2</italic> (<inline-formula><mml:math><mml:mi>P</mml:mi></mml:math></inline-formula> &lt; 1 &#215; 10<sup>-300</sup>), with the A allele increasing the odds of flushing.</p>
+      <fig id="Fig1">
+        <label>Fig. 1</label>
+        <caption>
+          <p>Manhattan plot of the flushing GWAS.</p>
+        </caption>
+        <graphic xlink:href="figure1"/>
+      </fig>
+    </sec>
+  </body>
+  <back>
+    <ref-list>
+      <title>References</title>
+      <ref id="CR1">
+        <label>1</label>
+        <mixed-citation>Brooks PJ, et al. The alcohol flushing response. PLoS Med. 2009.</mixed-citation>
+      </ref>
+    </ref-list>
+  </back>
+</article>

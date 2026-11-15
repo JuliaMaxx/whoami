@@ -1,0 +1,26 @@
+##fileformat=VCFv4.2
+##fileDate=20261115
+##source=fictional-genotyping-export
+##reference=file:///references/hs37d5.fa
+##contig=<ID=2,length=243199373>
+##contig=<ID=3,length=198022430>
+##contig=<ID=4,length=191154276>
+##contig=<ID=7,length=159138663>
+##contig=<ID=12,length=133851895>
+##contig=<ID=15,length=102531392>
+##contig=<ID=X,length=155270560>
+##INFO=<ID=DP,Number=1,Type=Integer,Description="Total read depth">
+##FILTER=<ID=PASS,Description="All filters passed">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Read depth">
+##FORMAT=<ID=GQ,Number=1,Type=Integer,Description="Genotype quality">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	SAMPLE01
+2	136608646	rs4988235	G	A	50	PASS	DP=31	GT:DP:GQ	0/1:31:99
+2	136616754	rs182549	C	T	50	PASS	DP=28	GT:DP:GQ	0/1:28:99
+3	45000001	rs99999901	T	C	.	.	DP=0	GT:DP:GQ	./.:0:.
+4	100239320	rs99999903	GAT	G	50	PASS	DP=25	GT:DP:GQ	0/1:25:99
+7	141673345	rs713598	C	G	50	PASS	DP=35	GT:DP:GQ	1/1:35:99
+12	112241766	rs671	G	A	50	PASS	DP=40	GT:DP:GQ	0/1:40:99
+15	28365618	rs12913832	A	G	50	PASS	DP=33	GT:DP:GQ	0|1:33:99
+15	75041917	rs762551	C	A	50	PASS	DP=27	GT:DP:GQ	1/1:27:99
+X	2699999	rs99999902	C	T	50	PASS	DP=20	GT:DP:GQ	1:20:99

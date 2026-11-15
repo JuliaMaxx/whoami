@@ -1,3 +1,5 @@
+import logging
+
 import pytest
 
 from backend.services.parsers import parse_23andme
@@ -172,3 +174,55 @@ def test_raw_genotype_is_retained_without_changing_tolerant_parsing(
     result = parse_23andme([f"rs123\t1\t1000\t{raw}"])
     assert result.variants[0].raw_genotype == raw
     assert result.variants[0].genotype == normalized
+
+
+def test_a_tab_field_is_kept_whole_but_space_separated_tokens_are_columns() -> None:
+    # The malformed call "AA Z" survives in a tab-separated row; in a
+    # space-separated row the fields cannot be told apart and "Z" is an
+    # ignored extra column.
+    tab_row = parse_23andme(["rs123\t1\t1000\tAA Z"])
+    assert tab_row.variants[0].raw_genotype == "AA Z"
+    space_row = parse_23andme(["rs123 1 1000 AA Z"])
+    assert space_row.variants[0].raw_genotype == "AA"
+
+
+# --- Literal calls, the comment header and columns found by name ---
+@pytest.mark.parametrize("call", ["AG", "--", "DI", "II", "A"])
+def test_raw_genotype_keeps_the_literal_call(call: str) -> None:
+    result = parse_23andme([f"rs123\t1\t1000\t{call}"])
+    assert result.variants[0].raw_genotype == call
+
+
+def test_the_real_comment_header_leaves_the_call_in_the_fourth_field() -> None:
+    lines = [
+        "# rsid\tchromosome\tposition\tgenotype",
+        "rs671\t12\t112241766\tAG",
+        "rs13328684\t1\t74792\t--",
+    ]
+    result = parse_23andme(lines)
+    assert [v.raw_genotype for v in result.variants] == ["AG", "--"]
+    assert result.variants[0].genotype == ["A", "G"]
+    assert result.variants[1].genotype is None
+    assert result.errors == ["Line 3: invalid genotype"]
+
+
+def test_a_header_with_extra_columns_finds_the_genotype_by_name() -> None:
+    lines = [
+        "rsid\tchromosome\tposition\tgenotype\tquality",
+        "rs671\t12\t112241766\tAG\t99",
+        "rs2\t1\t200\t--\t0",
+    ]
+    result = parse_23andme(lines)
+    assert [v.raw_genotype for v in result.variants] == ["AG", "--"]
+    assert result.variants[0].genotype == ["A", "G"]
+    assert result.errors == ["Line 3: invalid genotype"]
+
+
+def test_problems_are_logged_once(caplog: pytest.LogCaptureFixture) -> None:
+    lines = [f"rs{index}\t1\t{index}\t--" for index in range(1, 51)]
+    with caplog.at_level(logging.WARNING, logger="fastapi"):
+        result = parse_23andme(lines)
+    assert len(result.errors) == 50
+    assert [record.getMessage() for record in caplog.records] == [
+        "23andMe parse: 50 lines flagged (Line 1: invalid genotype)"
+    ]

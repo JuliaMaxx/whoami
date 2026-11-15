@@ -1,3 +1,5 @@
+import logging
+
 import pytest
 
 from backend.services.parsers import parse_ftdna
@@ -160,3 +162,65 @@ def test_extra_columns_ignored() -> None:
     assert v.chromosome == "1"
     assert v.position == 100
     assert v.genotype == ["A", "A"]
+
+
+# --- Raw calls: the literal RESULT field next to the normalized list ---
+@pytest.mark.parametrize(
+    "lines,raw,normalized",
+    [
+        (
+            ["RSID,CHROMOSOME,POSITION,RESULT", "rs671,12,112241766,AG"],
+            "AG",
+            ["A", "G"],
+        ),
+        (["RSID,CHROMOSOME,POSITION,RESULT", "rs671,12,112241766,--"], "--", None),
+        (
+            ["RSID,CHROMOSOME,POSITION,RESULT", "rs671,12,112241766,ag"],
+            "ag",
+            ["A", "G"],
+        ),
+        (["rs671,12,112241766,A-"], "A-", ["A"]),
+        (
+            ["rsid,chromosome,position,allele1,allele2", "rs671,12,112241766,--,--"],
+            "----",
+            None,
+        ),
+    ],
+)
+def test_raw_genotype_is_the_literal_result_field(
+    lines: list[str], raw: str, normalized: list[str] | None
+) -> None:
+    [variant] = parse_ftdna(lines).variants
+    assert variant.raw_genotype == raw
+    assert variant.genotype == normalized
+
+
+def test_quoted_export_reads_like_the_plain_one() -> None:
+    quoted = [
+        '"RSID","CHROMOSOME","POSITION","RESULT"',
+        '"rs671","12","112241766","AG"',
+        '"rs4477212","1","82154","--"',
+    ]
+    plain = [line.replace('"', "") for line in quoted]
+    assert parse_ftdna(quoted) == parse_ftdna(plain)
+    assert [v.raw_genotype for v in parse_ftdna(quoted).variants] == ["AG", "--"]
+
+
+def test_extra_columns_are_skipped_by_header_name() -> None:
+    lines = [
+        "RSID,CHROMOSOME,POSITION,STRAND,RESULT,QUALITY",
+        "rs671,12,112241766,+,AG,0.99",
+    ]
+    result = parse_ftdna(lines)
+    [variant] = result.variants
+    assert variant.raw_genotype == "AG" and variant.genotype == ["A", "G"]
+    assert result.errors == []
+
+
+def test_flagged_rows_are_logged_once(caplog: pytest.LogCaptureFixture) -> None:
+    lines = ["RSID,CHROMOSOME,POSITION,RESULT"]
+    lines += [f"rs{index},1,{100 + index},--" for index in range(50)]
+    with caplog.at_level(logging.WARNING, logger="fastapi"):
+        result = parse_ftdna(lines)
+    assert len(result.errors) == 50
+    assert len(caplog.records) == 1 and "50 lines flagged" in caplog.text

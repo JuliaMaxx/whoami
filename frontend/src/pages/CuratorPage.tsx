@@ -1,0 +1,350 @@
+import { useState } from 'react';
+
+import Button from '../components/Button';
+import StatPill from '../components/StatPill';
+import TraitDetailView from '../components/TraitDetailView';
+import ApproveBar from '../components/curator/ApproveBar';
+import EntryEditor from '../components/curator/EntryEditor';
+import EntryEvidencePanel from '../components/curator/EntryEvidence';
+import EntryList from '../components/curator/EntryList';
+import EntryStateBadge from '../components/curator/EntryStateBadge';
+import ResearchForm from '../components/curator/ResearchForm';
+import useCuratorEntries from '../hooks/useCuratorEntries';
+import useCuratorEntry, { type EntryRef } from '../hooks/useCuratorEntry';
+import useCuratorResearch from '../hooks/useCuratorResearch';
+import useCuratorStatus from '../hooks/useCuratorStatus';
+import { approveCuratorEntry } from '../services/curatorApi';
+import type {
+  ApproveRequest,
+  ApproveResponse,
+  CuratorStatus,
+  EntrySummary,
+  ResearchRequest,
+} from '../types/api';
+import { formatCatalogLabel } from '../utils/formatLabels';
+
+type Tab = 'preview' | 'edit' | 'evidence';
+
+const tabs: { value: Tab; label: string }[] = [
+  { value: 'preview', label: 'Preview' },
+  { value: 'edit', label: 'Edit' },
+  { value: 'evidence', label: 'Evidence' },
+];
+
+type Approval = {
+  isApproving: boolean;
+  result: ApproveResponse | null;
+  errorMessage: string;
+};
+
+const idleApproval: Approval = {
+  isApproving: false,
+  result: null,
+  errorMessage: '',
+};
+
+function CuratorWorkbench({ status }: { status: CuratorStatus }) {
+  const entries = useCuratorEntries();
+  const research = useCuratorResearch();
+  const [selected, setSelected] = useState<EntryRef | null>(null);
+  const [tab, setTab] = useState<Tab>('preview');
+  const [approval, setApproval] = useState<Approval>(idleApproval);
+  const entry = useCuratorEntry(selected);
+  const detail = entry.detail;
+
+  function selectEntry(summary: EntrySummary) {
+    setSelected({ location: summary.location, traitId: summary.trait_id });
+  }
+
+  function handleSelect(summary: EntrySummary) {
+    if (entry.isDirty && !window.confirm('Discard the unsaved edits?')) {
+      return;
+    }
+
+    setApproval(idleApproval);
+    selectEntry(summary);
+  }
+
+  async function handleSave() {
+    const saved = await entry.save();
+    if (saved) {
+      void entries.reload();
+    }
+  }
+
+  async function handleApprove(request: ApproveRequest) {
+    if (!selected) {
+      return;
+    }
+
+    setApproval({ ...idleApproval, isApproving: true });
+
+    try {
+      const result = await approveCuratorEntry(
+        selected.location,
+        selected.traitId,
+        request,
+      );
+      setApproval({ isApproving: false, result, errorMessage: '' });
+      // A draft moves into the catalog folder on approval, so follow it there.
+      selectEntry(result.summary);
+      void entries.reload();
+    } catch (error) {
+      setApproval({
+        isApproving: false,
+        result: null,
+        errorMessage:
+          error instanceof Error
+            ? error.message
+            : 'The entry could not be approved.',
+      });
+    }
+  }
+
+  async function handleResearch(request: ResearchRequest) {
+    const result = await research.run(request);
+    void entries.reload();
+
+    if (result?.draft) {
+      setApproval(idleApproval);
+      selectEntry(result.draft);
+      setTab('preview');
+    }
+  }
+
+  const hasErrors =
+    detail?.checks.some((check) => check.level === 'error') ?? false;
+  const skippedFiles = status.catalogs.flatMap((catalog) =>
+    Object.entries(catalog.skipped).map(
+      ([file, reason]) => `${catalog.name}: ${file} (${reason})`,
+    ),
+  );
+
+  return (
+    <div className="ui-page-stack">
+      <section className="ui-panel-gradient">
+        <p className="ui-eyebrow">curator</p>
+        <h1 className="ui-detail-title mb-lg">
+          Review, edit and approve trait entries.
+        </h1>
+        <p className="ui-detail-lede">
+          Drafts come from the research pipeline. Check the public preview, fix
+          the wording, read the evidence behind it, then approve the entry into
+          a catalog; the public pages serve it right away.
+        </p>
+        <div className="ui-pill-collection">
+          <StatPill
+            label="Drafts"
+            value={String(status.drafts)}
+            tone="accent"
+            tooltip="Draft files waiting for review."
+          />
+          {status.catalogs.map((catalog) => (
+            <StatPill
+              key={catalog.name}
+              label={`${formatCatalogLabel(catalog.name)} catalog`}
+              value={`${catalog.approved} approved`}
+              tooltip="Entries this catalog serves right now."
+            />
+          ))}
+          <StatPill
+            label="Model"
+            value={status.llm_model}
+            tooltip={`Local model the research pipeline calls at ${status.llm_base_url}.`}
+          />
+        </div>
+        {skippedFiles.length > 0 ? (
+          <ul className="mt-md grid gap-4xs">
+            {skippedFiles.map((line) => (
+              <li
+                key={line}
+                className="text-xs leading-regular text-warning-content break-words"
+              >
+                Skipped by the catalog loader: {line}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+
+      <div className="grid grid-cols-1 items-start gap-xl lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+        <div className="grid min-w-0 grid-cols-1 gap-xl">
+          <EntryList
+            entries={entries.entries}
+            selected={selected}
+            isLoading={entries.isLoading}
+            errorMessage={entries.errorMessage}
+            onSelect={handleSelect}
+            onReload={() => void entries.reload()}
+          />
+          <ResearchForm
+            status={status}
+            isRunning={research.isRunning}
+            result={research.result}
+            errorMessage={research.errorMessage}
+            onRun={(request) => void handleResearch(request)}
+          />
+        </div>
+
+        <div className="grid min-w-0 grid-cols-1 gap-xl">
+          {!selected ? (
+            <div className="ui-empty-state">
+              Pick an entry on the left to preview, edit and approve it.
+            </div>
+          ) : entry.errorMessage ? (
+            <div className="ui-panel-error flex flex-wrap items-center justify-between gap-sm">
+              <p>{entry.errorMessage}</p>
+              <Button onClick={() => void entry.reload()}>Retry</Button>
+            </div>
+          ) : !detail || !entry.draft ? (
+            <div className="ui-empty-state">Loading entry...</div>
+          ) : (
+            <>
+              <section className="ui-panel">
+                <div className="flex flex-wrap items-start justify-between gap-sm">
+                  <div className="min-w-0">
+                    <p className="ui-eyebrow">
+                      {detail.summary.location} / {detail.summary.trait_id}
+                    </p>
+                    <h2 className="ui-section-title">{detail.summary.name}</h2>
+                    <p className="ui-detail-note mt-2xs">
+                      {detail.summary.method} · errors {detail.summary.errors} ·
+                      warnings {detail.summary.warnings}
+                      {detail.summary.reviewer
+                        ? ` · reviewed by ${detail.summary.reviewer}`
+                        : ''}
+                      {detail.summary.run_id
+                        ? ` · run ${detail.summary.run_id}`
+                        : ''}
+                    </p>
+                    <p className="ui-detail-note">
+                      content sha256 {detail.content_sha256.slice(0, 12)}
+                    </p>
+                  </div>
+                  <EntryStateBadge state={detail.summary.state} />
+                </div>
+                {detail.summary.state === 'edited' ? (
+                  <p
+                    className="mt-md rounded-sm border border-warning-line bg-warning-soft p-md text-sm leading-regular text-warning-content"
+                    role="alert"
+                  >
+                    This approved file was changed on disk, so its hash no
+                    longer matches and the catalog does not serve it. Review it
+                    and approve it again.
+                  </p>
+                ) : null}
+              </section>
+
+              <ApproveBar
+                hasErrors={hasErrors}
+                isDirty={entry.isDirty}
+                isApproving={approval.isApproving}
+                result={approval.result}
+                errorMessage={approval.errorMessage}
+                onApprove={(request) => void handleApprove(request)}
+              />
+
+              <div
+                className="ui-segmented-control justify-self-start"
+                role="tablist"
+                aria-label="Entry views"
+              >
+                {tabs.map((item) => (
+                  <button
+                    key={item.value}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === item.value}
+                    onClick={() => setTab(item.value)}
+                    className={`ui-segmented-control-option ${
+                      tab === item.value
+                        ? 'ui-segmented-control-option-active'
+                        : 'ui-segmented-control-option-inactive'
+                    }`}
+                  >
+                    {item.label}
+                    {item.value === 'edit' && entry.isDirty ? ' *' : ''}
+                  </button>
+                ))}
+              </div>
+
+              {tab === 'preview' ? (
+                <div className="grid gap-xl">
+                  <p className="ui-detail-note">
+                    The public trait page as it will look once this entry is
+                    approved. It shows the saved file; unsaved edits are not in
+                    it yet.
+                  </p>
+                  <TraitDetailView
+                    key={`${detail.summary.location}/${detail.summary.trait_id}`}
+                    traitDetail={detail.preview}
+                  />
+                </div>
+              ) : null}
+
+              {tab === 'edit' ? (
+                <EntryEditor
+                  key={`${detail.summary.location}/${detail.summary.trait_id}/${detail.content_sha256}`}
+                  entry={entry.draft}
+                  isDirty={entry.isDirty}
+                  isSaving={entry.isSaving}
+                  saveErrors={entry.saveErrors}
+                  onChange={entry.updateDraft}
+                  onSave={() => void handleSave()}
+                />
+              ) : null}
+
+              {tab === 'evidence' ? (
+                <EntryEvidencePanel
+                  checks={detail.checks}
+                  evidence={detail.entry.evidence}
+                />
+              ) : null}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CuratorPage() {
+  const { status, availability, errorMessage, retry } = useCuratorStatus();
+
+  if (availability === 'loading') {
+    return (
+      <div className="ui-empty-state">
+        Checking whether the curator is on...
+      </div>
+    );
+  }
+
+  if (availability === 'off') {
+    return (
+      <section className="ui-panel-gradient">
+        <p className="ui-eyebrow">curator</p>
+        <h1 className="ui-detail-title">The curator is off.</h1>
+        <p className="ui-detail-lede">
+          The backend only mounts the curator routes when it starts with{' '}
+          <code className="font-mono text-sm text-content-accent">
+            WHOAMI_CURATOR=1
+          </code>{' '}
+          in its environment. Set it, restart the backend and reload this page.
+        </p>
+      </section>
+    );
+  }
+
+  if (availability === 'error' || !status) {
+    return (
+      <div className="ui-panel-error flex flex-wrap items-center justify-between gap-sm">
+        <p>{errorMessage || 'The curator status could not be loaded.'}</p>
+        <Button onClick={() => void retry()}>Retry</Button>
+      </div>
+    );
+  }
+
+  return <CuratorWorkbench status={status} />;
+}
+
+export default CuratorPage;

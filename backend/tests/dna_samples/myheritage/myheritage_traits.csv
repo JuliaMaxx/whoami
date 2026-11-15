@@ -1,0 +1,24 @@
+##fileformat=MyHeritage
+##format=MHv1.0
+##chip=GSA
+##timestamp=2026-11-14 12:00:00 UTC
+##reference=build37
+# MyHeritage DNA raw data.
+# For each SNP, we provide the identifier, chromosome number, base pair position and genotype.
+# The genotype is reported on the forward (+) strand with respect to the human reference build 37.
+# THIS INFORMATION IS FOR YOUR PERSONAL USE AND IS INTENDED FOR GENEALOGICAL RESEARCH
+# ONLY. IT IS NOT INTENDED FOR MEDICAL OR HEALTH PURPOSES. PLEASE CONSULT A HEALTH CARE
+# PROFESSIONAL BEFORE MAKING ANY HEALTH DECISIONS.
+"RSID","CHROMOSOME","POSITION","RESULT"
+"rs4477212","1","82154","AA"
+"rs3094315","1","752566","AG"
+"rs3131972","1","752721","--"
+"rs4988235","2","136608646","AG"
+"rs182549","2","136616754","CT"
+"rs713598","7","141673345","CG"
+"rs671","12","112241766","AG"
+"rs12913832","15","28365618","AG"
+"rs762551","15","75041917","AC"
+"rs5939319","X","2700157","AG"
+"rs2032658","Y","14832781","C"
+"rs28357382","MT","3010","T"

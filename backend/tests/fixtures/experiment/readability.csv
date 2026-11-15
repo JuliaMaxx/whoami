@@ -1,0 +1,5 @@
+trait_id,method,slot,score_1_to_5,rated_blind,rater,date
+alcohol_flush,manual,texts.simple_summary,4,yes,rater-a,2026-11-17
+alcohol_flush,manual,outcomes[one_copy].headline,5,yes,rater-a,2026-11-17
+alcohol_flush,pipeline,texts.simple_summary,3,yes,rater-a,2026-11-17
+alcohol_flush,pipeline,outcomes[one_copy].headline,2,yes,rater-a,2026-11-17

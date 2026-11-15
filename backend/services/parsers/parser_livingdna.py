@@ -1,136 +1,77 @@
+"""Living DNA export: a ``# Living DNA customer genotype data download file``
+preamble that states the build, a ``# rsid chromosome position genotype`` comment
+header, tab-separated rows and ``--`` for a no-call."""
+
 from fastapi.logger import logger
 
 from backend.models import ParseResult, Variant
 from backend.services.parsers.common import (
     VALID_CHROMOSOMES,
     is_standard_rsid,
+    legacy_genotype,
+    literal_call,
     normalize_chromosome,
-    normalize_genotype,
     parse_position,
+    read_header,
     split_line,
 )
 
 
-def _parse_header_row(parts: list[str]) -> dict[str, int] | None:
-    if not parts:
-        return None
-
-    headers = [part.lstrip("\ufeff").strip().lower() for part in parts]
-    if not headers or headers[0] != "rsid":
-        return None
-
-    if not any(
-        field in headers
-        for field in ("call", "genotype", "result", "allele1", "allele2")
-    ):
-        return None
-
-    return {field: index for index, field in enumerate(headers)}
-
-
-def _looks_like_split_alleles(allele1: str, allele2: str) -> bool:
-    return bool(allele1.strip() or allele2.strip())
-
-
 def parse_livingdna(lines: list[str]) -> ParseResult:
-    """
-    Parse a LivingDNA raw DNA export into the common Variant schema.
+    """Rows into Variants; ``raw_genotype`` is the literal genotype field.
 
-    LivingDNA exports are typically CSV with headers like:
-    - rsid,chromosome,position,call
-
-    This parser also tolerates:
-    - tab/CSV/whitespace-delimited variants
-    - optional header row
-    - genotype stored in `call` or `genotype`
-    - split allele columns when present
-    - extra columns beyond the first four
-    """
+    The header (the ``# rsid ...`` comment or a plain data line) names the
+    columns, so extra columns are ignored. A row with fewer than three fields,
+    an unknown chromosome or a bad position is dropped with an error."""
     variants: list[Variant] = []
     errors: list[str] = []
-    header_fields: dict[str, int] | None = None
+    header: dict[str, int] | None = None
 
     for line_number, raw_line in enumerate(lines, start=1):
         line = raw_line.strip()
-        if not line or line.startswith("#"):
+        if not line:
             continue
-
+        if line.startswith("#"):
+            if header is None:
+                header = read_header(split_line(line.lstrip("#")))
+            continue
         parts = split_line(line)
-        if header_fields is None:
-            header_fields = _parse_header_row(parts)
-            if header_fields is not None:
+        if header is None:
+            header = read_header(parts)
+            if header is not None:
                 continue
-
         if len(parts) < 3:
-            msg = f"Line {line_number}: invalid format"
-            logger.warning(msg)
-            errors.append(msg)
+            errors.append(f"Line {line_number}: invalid format")
             continue
-
-        rsid, chrom, pos = parts[0], parts[1], parts[2]
-        rsid = rsid.lstrip("\ufeff")
-
-        chrom = normalize_chromosome(chrom)
+        rsid = parts[0].lstrip("\ufeff")
+        chrom = normalize_chromosome(parts[1])
         if chrom not in VALID_CHROMOSOMES:
-            msg = f"Line {line_number}: invalid chromosome"
-            logger.warning(msg)
-            errors.append(msg)
+            errors.append(f"Line {line_number}: invalid chromosome")
             continue
-
         try:
-            position = parse_position(pos)
+            position = parse_position(parts[2])
         except ValueError:
-            msg = f"Line {line_number}: invalid position"
-            logger.warning(msg)
-            errors.append(msg)
+            errors.append(f"Line {line_number}: invalid position")
             continue
-
         if not is_standard_rsid(rsid):
-            msg = f"Line {line_number}: invalid rsid"
-            logger.warning(msg)
-            errors.append(msg)
-
-        genotype: list[str] | None
-        if header_fields:
-            if "allele1" in header_fields and "allele2" in header_fields:
-                allele1 = (
-                    parts[header_fields["allele1"]]
-                    if header_fields["allele1"] < len(parts)
-                    else ""
-                )
-                allele2 = (
-                    parts[header_fields["allele2"]]
-                    if header_fields["allele2"] < len(parts)
-                    else ""
-                )
-                genotype = normalize_genotype(allele1=allele1, allele2=allele2)
-            else:
-                field_index = header_fields.get(
-                    "call",
-                    header_fields.get("genotype", header_fields.get("result", 3)),
-                )
-                genotype = normalize_genotype(
-                    genotype=parts[field_index] if field_index < len(parts) else ""
-                )
-        elif len(parts) >= 5 and _looks_like_split_alleles(parts[3], parts[4]):
-            genotype = normalize_genotype(allele1=parts[3], allele2=parts[4])
-        elif len(parts) >= 4:
-            genotype = normalize_genotype(genotype=parts[3])
-        else:
-            genotype = None
-
+            errors.append(f"Line {line_number}: invalid rsid")
+        raw = literal_call(raw_line, header, parts)
+        genotype = legacy_genotype(parts, header, raw)
         if genotype is None:
-            msg = f"Line {line_number}: invalid genotype"
-            logger.warning(msg)
-            errors.append(msg)
-
+            errors.append(f"Line {line_number}: invalid genotype")
         variants.append(
             Variant(
                 rsid=rsid,
                 chromosome=chrom,
                 position=position,
                 genotype=genotype,
+                raw_genotype=raw,
             )
         )
 
+    if errors:
+        # One summary line; a real file has thousands of no-call rows.
+        logger.warning(
+            "Living DNA parse: %d lines flagged (%s)", len(errors), errors[0]
+        )
     return ParseResult(variants=variants, errors=errors)

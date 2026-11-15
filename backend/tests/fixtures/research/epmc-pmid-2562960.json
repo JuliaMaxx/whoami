@@ -1,0 +1,38 @@
+{
+ "version": "6.9",
+ "hitCount": 1,
+ "request": {
+  "queryString": "EXT_ID:2562960 AND SRC:MED",
+  "internalQuery": "EXT_ID:2562960 AND SRC:MED",
+  "resultType": "CORE",
+  "cursorMark": "*",
+  "pageSize": 1,
+  "sort": "",
+  "synonym": false
+ },
+ "resultList": {
+  "result": [
+   {
+    "id": "2562960",
+    "source": "MED",
+    "pmid": "2562960",
+    "pmcid": "PMC303676",
+    "doi": "10.1172/jci113875",
+    "title": "Genotypes for aldehyde dehydrogenase deficiency and alcohol sensitivity. The inactive ALDH2(2) allele is dominant.",
+    "authorString": "Crabb DW, Edenberg HJ, Bosron WF, Li TK.",
+    "pubYear": "1989",
+    "pageInfo": "314-316",
+    "abstractText": "Many Orientals lack the mitochondrial aldehyde dehydrogenase (ALDH2) activity responsible for the oxidation of acetaldehyde produced during ethanol metabolism. These individuals suffer the alcohol-flush reaction when they drink alcoholic beverages. The alcohol-flush reaction is the result of excessive acetaldehyde accumulation, and the unpleasant symptoms tend to reduce alcohol consumption. The subunit of this homotetrameric enzyme was sequenced and the abnormality in the inactive enzyme shown to be a substitution of lysine for glutamate at position 487. We have used the polymerase chain reaction to determine the genotypes of 24 livers from Japanese individuals. Correlating genotype with phenotype leads to the conclusion that the allele (ALDH2(2)) encoding the abnormal subunit is dominant.",
+    "isOpenAccess": "N",
+    "journalInfo": {
+     "issue": "1",
+     "volume": "83",
+     "journal": {
+      "title": "The Journal of clinical investigation",
+      "medlineAbbreviation": "J Clin Invest"
+     }
+    }
+   }
+  ]
+ }
+}

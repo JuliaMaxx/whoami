@@ -1,0 +1,38 @@
+{
+ "version": "6.9",
+ "hitCount": 1,
+ "request": {
+  "queryString": "EXT_ID:37875790 AND SRC:MED",
+  "internalQuery": "EXT_ID:37875790 AND SRC:MED",
+  "resultType": "CORE",
+  "cursorMark": "*",
+  "pageSize": 1,
+  "sort": "",
+  "synonym": false
+ },
+ "resultList": {
+  "result": [
+   {
+    "id": "37875790",
+    "source": "MED",
+    "pmid": "37875790",
+    "pmcid": "PMC10594868",
+    "doi": "10.1186/s12864-023-09721-7",
+    "title": "Genetic influences on alcohol flushing in East Asian populations.",
+    "authorString": "Cho Y, Lin K, Lee SH, Yu C, Valle DS, Avery D, Lv J, Jung K, Li L, Smith GD, China Kadoorie Biobank Collaborative Group, Sun D, Chen Z, Millwood IY, Hemani G, Walters RG.",
+    "pubYear": "2023",
+    "pageInfo": "638",
+    "abstractText": "<h4>Background</h4>Although it is known that variation in the aldehyde dehydrogenase 2 (ALDH2) gene family influences the East Asian alcohol flushing response, knowledge about other genetic variants that affect flushing symptoms is limited.<h4>Methods</h4>We performed a genome-wide association study meta-analysis and heritability analysis of alcohol flushing in 15,105 males of East Asian ancestry (Koreans and Chinese) to identify genetic associations with alcohol flushing. We also evaluated whether self-reported flushing can be used as an instrumental variable for alcohol intake.<h4>Results</h4>We identified variants in the region of ALDH2 strongly associated with alcohol flushing, replicating previous studies conducted in East Asian populations. Additionally, we identified variants in the alcohol dehydrogenase 1B (ADH1B) gene region associated with alcohol flushing. Several novel variants were identified after adjustment for the lead variants (ALDH2-rs671 and ADH1B-rs1229984), which need to be confirmed in larger studies. The estimated SNP-heritability on the liability scale was 13% (S.E. = 4%) for flushing, but the heritability estimate decreased to 6% (S.E. = 4%) when the effects of the lead variants were controlled for. Genetic instrumentation of higher alcohol intake using these variants recapitulated known associations of alcohol intake with hypertension. Using self-reported alcohol flushing as an instrument gave a similar association pattern of higher alcohol intake and cardiovascular disease-related traits (e.g. stroke).<h4>Conclusion</h4>This study confirms that ALDH2-rs671 and ADH1B-rs1229984 are associated with alcohol flushing in East Asian populations. Our findings also suggest that self-reported alcohol flushing can be used as an instrumental variable in future studies of alcohol consumption.",
+    "isOpenAccess": "Y",
+    "journalInfo": {
+     "issue": "1",
+     "volume": "24",
+     "journal": {
+      "title": "BMC genomics",
+      "medlineAbbreviation": "BMC Genomics"
+     }
+    }
+   }
+  ]
+ }
+}

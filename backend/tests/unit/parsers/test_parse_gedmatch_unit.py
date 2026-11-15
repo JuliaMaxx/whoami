@@ -1,3 +1,5 @@
+import logging
+
 import pytest
 
 from backend.services.parsers import parse_gedmatch
@@ -223,3 +225,59 @@ def test_parse_comment_only_file() -> None:
 
     assert result.variants == []
     assert result.errors == []
+
+
+# --- Raw calls: the literal genotype field next to the normalized list ---
+HEADER = ["# GEDmatch raw data export", "rsid,chromosome,position,genotype"]
+
+
+@pytest.mark.parametrize(
+    "row,raw,normalized",
+    [
+        ("rs671,12,112241766,AG", "AG", ["A", "G"]),
+        ("rs671,12,112241766,--", "--", None),
+        ("rs671,12,112241766,A-", "A-", ["A"]),
+        ('"rs671","12","112241766","AG"', "AG", ["A", "G"]),
+        ('"rs671","12","112241766","--"', "--", None),
+    ],
+)
+def test_raw_genotype_is_the_literal_genotype_field(
+    row: str, raw: str, normalized: list[str] | None
+) -> None:
+    [variant] = parse_gedmatch(HEADER + [row]).variants
+    assert variant.raw_genotype == raw
+    assert variant.genotype == normalized
+
+
+@pytest.mark.parametrize("row", ["rs671,12,112241766,", '"rs671","12","112241766",""'])
+def test_an_empty_genotype_field_is_a_no_call_not_a_structural_error(row: str) -> None:
+    result = parse_gedmatch(HEADER + [row])
+    [variant] = result.variants
+    assert variant.rsid == "rs671" and variant.position == 112241766
+    assert variant.raw_genotype == "" and variant.genotype is None
+    assert result.errors == ["Line 3: invalid genotype"]
+
+
+def test_split_allele_no_call_keeps_both_fields() -> None:
+    lines = ["rsid,chromosome,position,allele1,allele2", "rs671,12,112241766,0,0"]
+    [variant] = parse_gedmatch(lines).variants
+    assert variant.raw_genotype == "00" and variant.genotype is None
+
+
+def test_extra_columns_are_skipped_by_header_name() -> None:
+    lines = [
+        "rsid,chromosome,position,source,genotype,confidence",
+        "rs671,12,112241766,ftdna,AG,0.99",
+    ]
+    result = parse_gedmatch(lines)
+    [variant] = result.variants
+    assert variant.raw_genotype == "AG" and variant.genotype == ["A", "G"]
+    assert result.errors == []
+
+
+def test_flagged_rows_are_logged_once(caplog: pytest.LogCaptureFixture) -> None:
+    lines = HEADER + [f"rs{index},1,{100 + index}," for index in range(50)]
+    with caplog.at_level(logging.WARNING, logger="fastapi"):
+        result = parse_gedmatch(lines)
+    assert len(result.errors) == 50
+    assert len(caplog.records) == 1 and "50 lines flagged" in caplog.text

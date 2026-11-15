@@ -44,7 +44,9 @@ SIGNATURES: dict[str, Signature] = {
 
 
 def split_line(line: str) -> list[str]:
-    return [p for p in re.split(r"[,\t\s]+", line.strip()) if p]
+    """Tokens without surrounding quotes, so quoted exports are recognized."""
+    tokens = (p.strip('"') for p in re.split(r"[,\t\s]+", line.strip()))
+    return [token for token in tokens if token]
 
 
 # -----------------------------

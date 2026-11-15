@@ -1,0 +1,16 @@
+{
+ "accession_id": "GCST90662890",
+ "pubmed_id": 40436827,
+ "disease_trait": "Daily alcohol intake",
+ "initial_sample_size": "153,950 Korean ancestry individuals",
+ "replication_sample_size": "NA",
+ "discovery_ancestry": [
+  "153950 East Asian (Republic of Korea)"
+ ],
+ "efo_traits": [
+  {
+   "efo_id": "OBA_1000840",
+   "efo_trait": "alcohol consumption characteristic"
+  }
+ ]
+}

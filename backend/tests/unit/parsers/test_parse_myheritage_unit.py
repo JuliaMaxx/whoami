@@ -1,3 +1,5 @@
+import logging
+
 import pytest
 
 from backend.services.parsers import parse_myheritage
@@ -81,7 +83,7 @@ def test_chromosome_normalization(chrom_input: str, expected: str) -> None:
         ("rs1,Y,1000,C,--", "C", False),  # haploid
         ("rs1,1,1000,ID", "ID", False),  # 4-col indel
         ("rs2,1,1001,I,D", "ID", False),  # 5-col indel
-        ("rs1,1,1000,AA,junk", None, True),  # invalid 5-col
+        ("rs1,1,1000,AA,junk", "AA", False),  # a call plus an ignored extra column
     ],
 )
 def test_genotype_parsing(
@@ -119,3 +121,54 @@ def test_extra_columns_ignored() -> None:
 
     assert len(result.variants) == 1
     assert v.genotype == ["A", "G"]
+
+
+# --- The real quoted CSV layout and literal calls ---
+def test_quoted_csv_rows_parse_with_literal_calls() -> None:
+    lines = [
+        "# MyHeritage DNA raw data.",
+        '"RSID","CHROMOSOME","POSITION","RESULT"',
+        '"rs671","12","112241766","AG"',
+        '"rs3131972","1","752721","--"',
+    ]
+    result = parse_myheritage(lines)
+    assert [
+        (v.rsid, v.chromosome, v.position, v.raw_genotype) for v in result.variants
+    ] == [("rs671", "12", 112241766, "AG"), ("rs3131972", "1", 752721, "--")]
+    assert result.variants[0].genotype == ["A", "G"]
+    assert result.variants[1].genotype is None
+    assert result.errors == ["Line 4: invalid genotype"]
+
+
+def test_an_unquoted_header_above_quoted_rows() -> None:
+    lines = ["RSID,CHROMOSOME,POSITION,RESULT", '"rs671","12","112241766","AG"']
+    result = parse_myheritage(lines)
+    assert result.variants[0].raw_genotype == "AG"
+    assert result.errors == []
+
+
+def test_a_header_with_extra_columns_finds_the_result_by_name() -> None:
+    lines = [
+        '"RSID","CHROMOSOME","POSITION","QUALITY","RESULT"',
+        '"rs671","12","112241766","0.99","AG"',
+    ]
+    result = parse_myheritage(lines)
+    assert result.variants[0].raw_genotype == "AG"
+    assert result.variants[0].genotype == ["A", "G"]
+    assert result.errors == []
+
+
+@pytest.mark.parametrize("call", ["AG", "--", "A", "AA?"])
+def test_raw_genotype_keeps_the_literal_call(call: str) -> None:
+    result = parse_myheritage([f'"rs671","12","112241766","{call}"'])
+    assert result.variants[0].raw_genotype == call
+
+
+def test_problems_are_logged_once(caplog: pytest.LogCaptureFixture) -> None:
+    lines = [f'"rs{index}","1","{index}","--"' for index in range(1, 51)]
+    with caplog.at_level(logging.WARNING, logger="fastapi"):
+        result = parse_myheritage(lines)
+    assert len(result.errors) == 50
+    assert [record.getMessage() for record in caplog.records] == [
+        "MyHeritage parse: 50 lines flagged (Line 1: invalid genotype)"
+    ]

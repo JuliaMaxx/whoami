@@ -23,3 +23,13 @@ def test_living_dna_with_a_space_is_recognized() -> None:
         "rs1\t1\t100\tAG",
     ]
     assert detect_format(lines) == "livingdna"
+
+
+def test_fully_quoted_ftdna_export_is_detected() -> None:
+    lines = [
+        '"RSID","CHROMOSOME","POSITION","RESULT"',
+        '"rs3094315","1","742429","AA"',
+        '"rs12562034","1","758311","GG"',
+        '"rs671","12","112241766","AG"',
+    ]
+    assert detect_format(lines) == "ftdna"

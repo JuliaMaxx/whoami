@@ -1,0 +1,212 @@
+{
+ "_embedded": {
+  "associations": [
+   {
+    "association_id": 191847166,
+    "accession_id": "GCST90662890",
+    "pubmed_id": "40436827",
+    "first_author": "Jee YH",
+    "reported_trait": [
+     "Daily alcohol intake"
+    ],
+    "efo_traits": [
+     {
+      "efo_id": "OBA_1000840",
+      "efo_trait": "alcohol consumption characteristic"
+     }
+    ],
+    "snp_allele": [
+     {
+      "rs_id": "rs671",
+      "effect_allele": "A"
+     }
+    ],
+    "snp_effect_allele": [
+     "rs671-A"
+    ],
+    "mapped_genes": [
+     "ALDH2"
+    ],
+    "locations": [
+     "12:111803962"
+    ],
+    "risk_frequency": "0.154904",
+    "p_value": 0.0,
+    "pvalue_mantissa": 2,
+    "pvalue_exponent": -2658,
+    "beta": "0.58966 unit decrease",
+    "multi_snp_haplotype": false,
+    "snp_interaction": false
+   },
+   {
+    "association_id": 191847156,
+    "accession_id": "GCST90662890",
+    "pubmed_id": "40436827",
+    "first_author": "Jee YH",
+    "reported_trait": [
+     "Daily alcohol intake"
+    ],
+    "efo_traits": [
+     {
+      "efo_id": "OBA_1000840",
+      "efo_trait": "alcohol consumption characteristic"
+     }
+    ],
+    "snp_allele": [
+     {
+      "rs_id": "rs1229984",
+      "effect_allele": "C"
+     }
+    ],
+    "snp_effect_allele": [
+     "rs1229984-C"
+    ],
+    "mapped_genes": [
+     "ADH1B"
+    ],
+    "locations": [
+     "4:99318162"
+    ],
+    "risk_frequency": "0.259365",
+    "p_value": 2e-19,
+    "pvalue_mantissa": 2,
+    "pvalue_exponent": -19,
+    "beta": "0.0325012 unit increase",
+    "multi_snp_haplotype": false,
+    "snp_interaction": false
+   },
+   {
+    "association_id": 191847161,
+    "accession_id": "GCST90662890",
+    "pubmed_id": "40436827",
+    "first_author": "Jee YH",
+    "reported_trait": [
+     "Daily alcohol intake"
+    ],
+    "efo_traits": [
+     {
+      "efo_id": "OBA_1000840",
+      "efo_trait": "alcohol consumption characteristic"
+     }
+    ],
+    "snp_allele": [
+     {
+      "rs_id": "rs146798344",
+      "effect_allele": "A"
+     },
+     {
+      "rs_id": "rs146798344",
+      "effect_allele": "A"
+     }
+    ],
+    "snp_effect_allele": [
+     "rs146798344-A",
+     "rs146798344-A"
+    ],
+    "mapped_genes": [
+     "CMKLR1",
+     "CMKLR1"
+    ],
+    "locations": [
+     "12:108306388",
+     "12:108306388",
+     "12:108306388",
+     "12:108306388"
+    ],
+    "risk_frequency": "0.329023",
+    "p_value": 4e-10,
+    "pvalue_mantissa": 4,
+    "pvalue_exponent": -10,
+    "beta": "0.0209556 unit decrease",
+    "multi_snp_haplotype": false,
+    "snp_interaction": false
+   },
+   {
+    "association_id": 227812130,
+    "accession_id": "GCST90399355",
+    "pubmed_id": "37641821",
+    "first_author": "Jung KJ",
+    "reported_trait": [
+     "Alcohol consumption"
+    ],
+    "efo_traits": [
+     {
+      "efo_id": "OBA_1000840",
+      "efo_trait": "alcohol consumption characteristic"
+     }
+    ],
+    "snp_allele": [
+     {
+      "rs_id": "rs1229984",
+      "effect_allele": "?"
+     }
+    ],
+    "snp_effect_allele": [
+     "rs1229984-?"
+    ],
+    "mapped_genes": [
+     "ADH1B"
+    ],
+    "locations": [
+     "4:99318162"
+    ],
+    "risk_frequency": "NR",
+    "p_value": 2e-13,
+    "pvalue_mantissa": 2,
+    "pvalue_exponent": -13,
+    "beta": "0.8217 g/day increase",
+    "multi_snp_haplotype": false,
+    "snp_interaction": false
+   },
+   {
+    "association_id": 192901121,
+    "accession_id": "GCST90131430",
+    "pubmed_id": "35438744",
+    "first_author": "Jordahl KM",
+    "reported_trait": [
+     "Colorectal cancer (alcohol consumption interaction)"
+    ],
+    "efo_traits": [
+     {
+      "efo_id": "MONDO_0024331",
+      "efo_trait": "colorectal carcinoma"
+     },
+     {
+      "efo_id": "OBA_1000840",
+      "efo_trait": "alcohol consumption characteristic"
+     }
+    ],
+    "snp_allele": [
+     {
+      "rs_id": "rs2300985",
+      "effect_allele": "?"
+     }
+    ],
+    "snp_effect_allele": [
+     "rs2300985-?"
+    ],
+    "mapped_genes": [
+     "COX15",
+     "CUTC"
+    ],
+    "locations": [
+     "10:99717148"
+    ],
+    "risk_frequency": "NR",
+    "p_value": 1e-06,
+    "pvalue_mantissa": 1,
+    "pvalue_exponent": -6,
+    "or_value": "0.89",
+    "beta": "-",
+    "multi_snp_haplotype": false,
+    "snp_interaction": false
+   }
+  ]
+ },
+ "page": {
+  "size": 10,
+  "totalElements": 5,
+  "totalPages": 1,
+  "number": 0
+ }
+}
