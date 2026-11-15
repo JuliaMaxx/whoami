@@ -36,6 +36,7 @@ def test_analyze_names_the_provider_and_shows_the_outcome(client: TestClient) ->
         "provider": "gedmatch",
         "provider_label": "GEDmatch",
         "rows_read": 10,
+        "lines_skipped": 0,
         "diagnostics": [],
     }, "an empty genotype field is a no-call, never a diagnostic"
     [card] = body["traits"]

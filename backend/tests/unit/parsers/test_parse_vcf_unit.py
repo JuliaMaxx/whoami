@@ -374,9 +374,10 @@ def test_format_sample_mismatch() -> None:
     ]
     result = parse_vcf(lines)
 
+    # VCF 4.x lets a sample drop trailing fields; GT is still read.
     assert len(result.variants) == 1
-    assert result.variants[0].genotype is None
-    assert any("invalid genotype" in e for e in result.errors)
+    assert result.variants[0].genotype == ["A", "G"]
+    assert result.errors == []
 
 
 # --- Contract: ALT == "." with Non-REF Genotype ---
@@ -516,13 +517,21 @@ def test_gt_is_found_by_name_anywhere_in_format() -> None:
 
 @pytest.mark.parametrize(
     "fmt,sample",
-    [("DP:AD", "10:5,5"), ("GT:DP", "0/1"), ("GT", "0/1:30")],
+    [("DP:AD", "10:5,5")],
 )
 def test_without_a_readable_gt_the_row_has_no_raw_call(fmt: str, sample: str) -> None:
     result = parse_row(sample, fmt=fmt)
 
     [variant] = result.variants
     assert variant.raw_genotype is None and variant.genotype is None
+    assert result.errors == ["Line 3: invalid genotype"]
+
+
+def test_a_sample_longer_than_format_keeps_its_text_as_the_raw_call() -> None:
+    result = parse_row("0/1:30", fmt="GT")
+
+    [variant] = result.variants
+    assert variant.raw_genotype == "0/1:30" and variant.genotype is None
     assert result.errors == ["Line 3: invalid genotype"]
 
 

@@ -32,12 +32,17 @@ _BASE = re.compile(r"[ACGT]", re.IGNORECASE)
 def _gt(format_field: str, sample_field: str) -> str | None:
     """The sample's GT value, found by name anywhere in FORMAT.
 
-    None when FORMAT has no GT or the sample column does not line up with it."""
+    Trailing sample fields may be dropped (VCF 4.x), so a sample shorter than
+    FORMAT is read up to its end and a dropped GT is ".". None when FORMAT has
+    no GT; the sample text itself when it has more fields than FORMAT."""
     keys = format_field.split(":")
     values = sample_field.split(":")
-    if "GT" not in keys or len(keys) != len(values):
+    if "GT" not in keys:
         return None
-    return values[keys.index("GT")]
+    if len(values) > len(keys):
+        return sample_field
+    index = keys.index("GT")
+    return values[index] if index < len(values) else MISSING
 
 
 def _called_alleles(gt: str, ref: str, alts: list[str]) -> list[str] | None:
@@ -103,7 +108,9 @@ def parse_vcf(lines: list[str]) -> ParseResult:
             errors.append(f"Line {line_number}: invalid position")
             continue
 
-        rsid = parts[2].lstrip("﻿")
+        # "rs671;rs999": the first ID names the row.
+        ids = parts[2].lstrip("\ufeff").split(";")
+        rsid = next((name for name in ids if name), ".")
         if not is_standard_rsid(rsid):
             errors.append(f"Line {line_number}: invalid rsid")
 

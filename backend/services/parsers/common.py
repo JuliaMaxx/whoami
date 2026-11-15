@@ -1,7 +1,7 @@
 import csv
 import re
 
-VALID_CHROMOSOMES = {str(i) for i in range(1, 23)} | {"X", "Y", "MT", "M"}
+VALID_CHROMOSOMES = {str(i) for i in range(1, 23)} | {"X", "Y", "XY", "MT", "M"}
 
 MISSING_ALLELE = {"", "--", "NA", "N", ".", "0"}
 
@@ -14,12 +14,14 @@ def normalize_chromosome(chrom: str) -> str:
     chrom = chrom.strip().upper().replace("CHR", "")
     if chrom == "M":
         return "MT"
-    # Map provider codes 23,24,25 → X,Y,MT
+    # AncestryDNA numbers X, Y, the pseudoautosomal XY region and MT 23 to 26.
     if chrom == "23":
         return "X"
     if chrom == "24":
         return "Y"
-    if chrom in ("25", "26"):
+    if chrom == "25":
+        return "XY"
+    if chrom == "26":
         return "MT"
     return chrom
 
@@ -81,9 +83,19 @@ def raw_call(parts: list[str], header: dict[str, int] | None) -> str | None:
     if header:
         if "allele1" in header and "allele2" in header:
             first, second = header["allele1"], header["allele2"]
-            if first < len(parts) and second < len(parts):
-                return parts[first] + parts[second]
-            return parts[first] if first < len(parts) else None
+            if first >= len(parts):
+                return None
+            one = parts[first]
+            if second >= len(parts):
+                # allele2 is absent: one readable allele is a partial call,
+                # anything else is unusable.
+                return one + "?" if _ALLELE_FIELD.fullmatch(one) else one + "/"
+            two = parts[second]
+            if _ALLELE_FIELD.fullmatch(one) and _ALLELE_FIELD.fullmatch(two):
+                return one + two
+            # "AG" in allele1 or an empty allele2: keep the separator so the
+            # call can never read as a clean genotype.
+            return f"{one}/{two}"
         for name in GENOTYPE_COLUMNS:
             index = header.get(name)
             if index is not None:
@@ -119,9 +131,14 @@ def literal_call(
     """The literal call text of one row, for ``Variant.raw_genotype``.
 
     Reads the provider's own field so that a malformed call is never cleaned
-    into a valid one; when the fields do not line up with the columns (mixed
-    delimiters), the tolerant tokens are used instead."""
+    into a valid one. A tab-separated row whose fields do not line up with the
+    columns (an empty or shifted column) is returned as unusable text; for
+    other layouts the tolerant tokens are used."""
     fields = split_fields(line)
+    if "\t" in line.replace("\\t", "\t"):
+        if fields[:3] != parts[:3]:
+            return " | ".join(fields)
+        return raw_call(fields, header)
     needed = 4
     if header:
         if "allele1" in header and "allele2" in header:

@@ -69,7 +69,7 @@ def test_accepts_delimiter_variations(line: str) -> None:
         ("1", "1"),
         ("23", "X"),
         ("24", "Y"),
-        ("25", "MT"),
+        ("25", "XY"),
         ("Y", "Y"),
     ],
 )

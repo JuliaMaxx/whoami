@@ -3490,6 +3490,11 @@
             "minimum": 0.0,
             "title": "Rows Read"
           },
+          "lines_skipped": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Lines Skipped"
+          },
           "diagnostics": {
             "items": {
               "type": "string"
@@ -3504,6 +3509,7 @@
           "provider",
           "provider_label",
           "rows_read",
+          "lines_skipped",
           "diagnostics"
         ],
         "title": "UploadSummary"

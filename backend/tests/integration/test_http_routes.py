@@ -139,6 +139,7 @@ def test_upload_shows_reviewed_outcome_wording_on_both_analysis_routes(
         "provider": "23andme",
         "provider_label": "23andMe",
         "rows_read": 2,
+        "lines_skipped": 0,
         "diagnostics": [],
     }
     assert_no_legacy_numbers(bulk.json())
@@ -182,6 +183,7 @@ def test_real_23andme_preamble_uploads_without_diagnostics(
         "provider": "23andme",
         "provider_label": "23andMe",
         "rows_read": 9,
+        "lines_skipped": 0,
         "diagnostics": [],
     }
     no_calls = data + b"".join(

@@ -60,6 +60,7 @@ def test_vcf_uploads_show_the_reviewed_one_copy_outcome(
         "provider": "vcf",
         "provider_label": "VCF",
         "rows_read": rows_read,
+        "lines_skipped": 0,
         "diagnostics": [],
     }
     [card] = body["traits"]

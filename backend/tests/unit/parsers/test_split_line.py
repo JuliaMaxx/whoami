@@ -1,5 +1,6 @@
 """The shared row splitter and the header-driven call reader."""
 
+from backend.services.ingest import call_status
 from backend.services.parsers.common import (
     literal_call,
     raw_call,
@@ -71,13 +72,15 @@ def test_literal_call_never_cleans_a_malformed_field() -> None:
     assert literal_call(line, split, split_line(line)) == "00"
     line = "rs1,1,100,"
     assert literal_call(line, None, split_line(line)) == ""
-    # Mixed delimiters do not line up with the columns: tolerant tokens are used.
+    # A tab row whose fields do not line up with the columns is unusable text.
     line = "rs123\t1,1000 AA"
-    assert literal_call(line, None, split_line(line)) == "AA"
+    assert call_status(literal_call(line, None, split_line(line))) == "unsupported"
     line = "rs123\t1,1000,A,A"
-    assert literal_call(line, None, split_line(line)) == "AA"
+    assert call_status(literal_call(line, None, split_line(line))) == "unsupported"
 
 
-def test_literal_call_falls_back_when_fields_do_not_line_up_with_the_tokens() -> None:
+def test_literal_call_withholds_tab_rows_that_do_not_line_up() -> None:
     line = "rs123\t 1 1000\tA\tA"
+    assert call_status(literal_call(line, None, split_line(line))) == "unsupported"
+    line = "rs123 1 1000 AA"
     assert literal_call(line, None, split_line(line)) == "AA"

@@ -32,7 +32,7 @@ def test_parse_ancestry_edge_file() -> None:
     # Chromosome normalization
     assert result.variants[2].chromosome == "X"
     assert result.variants[3].chromosome == "Y"
-    assert result.variants[4].chromosome == "MT"
+    assert result.variants[4].chromosome == "XY"  # code 25
 
     # Genotype handling
     assert result.variants[4].genotype == ["I", "D"]  # indel

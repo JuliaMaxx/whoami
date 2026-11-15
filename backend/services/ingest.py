@@ -141,6 +141,7 @@ class Upload:
     invalid_rsids: frozenset[str] = frozenset()
     diagnostics: list[str] = field(default_factory=list)
     rows_read: int = 0
+    lines_skipped: int = 0
 
 
 @dataclass(frozen=True)
@@ -171,7 +172,7 @@ def declared_build(header: str, diagnostics: list[str]) -> GenomeBuild | None:
     which must not be read as a build."""
     found = set(
         re.findall(
-            r"(?:\bbuild\s*|\bgrch|\bhg|\bhs|\bb|_v)(19|18|36|37|38)(?!\d)",
+            r"(?:\bbuild\s*|\bgrch|\bhg|\bhs|\bb|_v|assembly)(19|18|36|37|38)(?!\d)",
             header.lower(),
         )
     )
@@ -210,11 +211,36 @@ def declared_strand(header: str, diagnostics: list[str]) -> Orientation | None:
     return known.get(declared, "unknown")
 
 
+def _columns(line: str) -> list[str]:
+    """Non-empty columns, tab-separated or (tolerated) whitespace-separated."""
+    text = line.strip()
+    if "\t" in text:
+        parts = [part.strip() for part in text.split("\t")]
+    else:
+        parts = text.split()
+    return [part for part in parts if part]
+
+
 def _vcf_samples(lines: list[str]) -> int:
+    """Sample columns, from ``#CHROM`` and from the widest data row."""
+    samples = 0
     for line in lines:
-        if line.startswith("#CHROM"):
-            return max(len(line.rstrip("\r\n").split("\t")) - 9, 0)
-    return 1
+        if line.startswith("##") or not line.strip():
+            continue
+        samples = max(samples, len(_columns(line)) - 9)
+    return samples
+
+
+def _row_ids(line: str, key: str) -> list[str]:
+    """The rsIDs a data row names: VCF's ID column, else the first field."""
+    text = line.strip()
+    if key == "vcf":
+        columns = _columns(text)
+        if len(columns) < 3:
+            return [columns[0].lower()] if columns else []
+        return [rsid.lower() for rsid in columns[2].split(";") if rsid]
+    token = re.split(r"[,\t\s]+", text.strip('"'))[0].strip('"').lower()
+    return [token] if token else []
 
 
 def read_upload(lines: list[str]) -> Upload:
@@ -252,9 +278,7 @@ def read_upload(lines: list[str]) -> Upload:
             if int(number.group(1)) <= len(lines)
             else ""
         )
-        token = re.split(r"[,\t\s]+", line.strip().strip('"'))[0].strip('"').lower()
-        if token:
-            invalid.add(token)
+        invalid.update(_row_ids(line, key))
     diagnostics.extend(structural)
     if len(diagnostics) > MAX_DIAGNOSTICS:
         hidden = len(diagnostics) - MAX_DIAGNOSTICS
@@ -267,13 +291,11 @@ def read_upload(lines: list[str]) -> Upload:
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
             continue
-        token = re.split(r"[,\t\s]+", stripped.strip('"'))[0].strip('"').lower()
-        if token.startswith("rs") and token != "rsid":
-            source_counts[token] += 1
+        for token in _row_ids(stripped, key):
+            if token.startswith("rs") and token != "rsid":
+                source_counts[token] += 1
     invalid.update(
-        rsid
-        for rsid, count in source_counts.items()
-        if key != "vcf" and parsed_counts[rsid] != count
+        rsid for rsid, count in source_counts.items() if parsed_counts[rsid] != count
     )
     rows: dict[str, list[Row]] = {}
     for variant in parsed.variants:
@@ -291,6 +313,7 @@ def read_upload(lines: list[str]) -> Upload:
         invalid_rsids=frozenset(invalid),
         diagnostics=diagnostics,
         rows_read=len(parsed.variants),
+        lines_skipped=len(structural),
     )
 
 

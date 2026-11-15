@@ -1137,6 +1137,8 @@ export interface components {
             provider_label: string;
             /** Rows Read */
             rows_read: number;
+            /** Lines Skipped */
+            lines_skipped: number;
             /** Diagnostics */
             diagnostics: string[];
         };

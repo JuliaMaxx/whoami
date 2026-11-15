@@ -126,6 +126,7 @@ class UploadSummary(ApiModel):
     provider: str
     provider_label: str
     rows_read: int = Field(ge=0)
+    lines_skipped: int = Field(ge=0)
     diagnostics: list[str]
 
 

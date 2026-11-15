@@ -70,6 +70,7 @@ def upload_summary(upload: Upload) -> UploadSummary:
         provider=upload.provider,
         provider_label=upload.provider_label,
         rows_read=upload.rows_read,
+        lines_skipped=upload.lines_skipped,
         diagnostics=upload.diagnostics,
     )
 

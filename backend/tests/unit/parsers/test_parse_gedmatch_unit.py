@@ -155,7 +155,7 @@ def test_haploid_supported(line: str, expected: str) -> None:
         ("1", "1"),
         ("23", "X"),
         ("24", "Y"),
-        ("25", "MT"),
+        ("25", "XY"),
         ("X", "X"),
         ("Y", "Y"),
     ],

@@ -36,6 +36,7 @@ def test_analyze_names_the_provider_and_shows_the_outcome(client: TestClient) ->
         "provider": "livingdna",
         "provider_label": "Living DNA",
         "rows_read": 9,
+        "lines_skipped": 0,
         "diagnostics": [],
     }
     [card] = body["traits"]

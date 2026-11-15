@@ -177,9 +177,9 @@ function AnalysisPage() {
           {upload ? (
             <p className="ui-paragraph-faint">
               Read as {upload.provider_label}, {upload.rows_read} rows.
-              {upload.diagnostics.length > 0
-                ? ` ${upload.diagnostics.length} line${
-                    upload.diagnostics.length === 1 ? '' : 's'
+              {upload.lines_skipped > 0
+                ? ` ${upload.lines_skipped} line${
+                    upload.lines_skipped === 1 ? '' : 's'
                   } could not be read.`
                 : ''}
             </p>

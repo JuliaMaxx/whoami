@@ -16,7 +16,7 @@ SIGNATURES: dict[str, Signature] = {
         "min_columns": 4,
     },
     "ancestry": {
-        "comments": ["ancestrydna", "ancestry"],
+        "comments": ["ancestrydna", "ancestry.com"],
         "headers": [{"rsid", "allele1", "allele2"}],
         "min_columns": 5,
     },
@@ -41,6 +41,9 @@ SIGNATURES: dict[str, Signature] = {
         "min_columns": 4,
     },
 }
+
+
+GENERIC_PHRASES = {"this file contains raw dna data"}
 
 
 def split_line(line: str) -> list[str]:
@@ -80,7 +83,7 @@ def detect_format(lines: Iterable[str]) -> str:
     for names_only in (True, False):
         for provider, sig in SIGNATURES.items():
             for key in sig.get("comments", []):
-                if names_only and " " in key:
+                if names_only and key in GENERIC_PHRASES:
                     continue
                 if any(key.lower() in line for line in comments):
                     return provider
