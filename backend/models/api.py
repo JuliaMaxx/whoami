@@ -277,12 +277,22 @@ class EntryDetail(ApiModel):
     content_sha256: str
 
 
+Sha256 = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+
+
 class SaveEntryRequest(ApiModel):
     entry: TraitEntry
+    # The content_sha256 of the file the curator opened; the save is refused
+    # (409) when the file on disk has changed since. A file on disk that does
+    # not parse has no hash; saving over it repairs it.
+    expected_sha256: Sha256
 
 
 class ApproveRequest(ApiModel):
     reviewer: Reviewer
+    # The content_sha256 the curator reviewed; approval is refused (409) when
+    # the file on disk no longer has it.
+    expected_sha256: Sha256
     # None: the catalog the entry sits in, or the one its provenance names.
     catalog: CatalogName | None = None
     force: bool = False  # approve although the automatic checks report errors

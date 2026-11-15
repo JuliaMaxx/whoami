@@ -70,7 +70,8 @@ of at least 8k tokens (for Ollama, start the server with
    `primary_marker`) or cites a finding id that does not exist is rejected: the
    model cannot add markers, sources or evidence. A reply whose strategy,
    primary marker, rules (genotype to outcome key) or outcome tones differ from
-   the plan is rejected too: the model writes the words, never the table.
+   the plan, or that gives a context marker's genotype meaning an outcome, is
+   rejected too: the model writes the words, never the table.
 4. On a validation error the model is asked once more with the error text
    appended to the same user prompt. A second failure raises `DraftError`; the
    run records it and falls back to the template drafter.

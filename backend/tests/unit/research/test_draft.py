@@ -9,14 +9,16 @@ from typing import Any
 
 import pytest
 
-from backend.models.trait import DecisionTable, TraitEntry
+from backend.models.trait import Allele, DecisionTable, TraitEntry
 from backend.services.research import draft
 from backend.services.research import run as run_module
 from backend.services.research.checks import check_entry, has_errors
 from backend.services.research.llm import LLMError
+from backend.services.research.templates import plan_entry
 from backend.services.research.types import (
     Acquisition,
     DraftContent,
+    DraftMeaning,
     ResolvedMarker,
     Seed,
 )
@@ -335,3 +337,47 @@ def test_a_reply_that_changes_the_decision_logic_is_rejected() -> None:
     transport = fakes.FakeTransport([(200, educational), (200, educational)])
     with pytest.raises(draft.DraftError, match='the plan says "decision_table"'):
         drafted(transport)
+
+
+def test_a_context_marker_meaning_with_an_outcome_is_rejected() -> None:
+    """Review probe: a second marker's meanings carried outcome keys the model
+    chose, and the evaluator reported them as agreeing or disagreeing."""
+    seed = fakes.seed()
+    resolved = fakes.resolved()
+    resolved["rs1229984"] = ResolvedMarker(
+        rsid="rs1229984",
+        gene="ADH1B",
+        reference_allele="C",
+        alleles=["C", "T"],
+        placements=resolved["rs671"].placements,
+        url="https://api.ncbi.nlm.nih.gov/variation/v0/refsnp/1229984",
+    )
+    alleles: dict[str, list[Allele]] = {"rs671": ["G", "A"], "rs1229984": ["C", "T"]}
+    content = fakes.content()
+    content.genotype_meanings += [
+        DraftMeaning(
+            rsid="rs1229984",
+            genotype=g,
+            meaning="Context.",
+            effect="Context",
+            outcome=o,
+        )
+        for g, o in (("CC", "two_copies"), ("CT", "one_copy"), ("TT", "no_copies"))
+    ]
+    plan = plan_entry(seed, resolved, alleles, fakes.findings())
+    with pytest.raises(ValueError, match="rs1229984 has outcome"):
+        draft.guard_plan(content, plan, alleles)
+    for meaning in content.genotype_meanings[3:]:
+        meaning.outcome = None
+    draft.guard_plan(content, plan, alleles)
+    educational = fakes.content()
+    educational.strategy = "educational"
+    educational.primary_marker = None
+    educational.rules = []
+    educational.outcomes = [
+        fakes.outcome("educational", "uncertain", "Educational", "no copy")
+    ]
+    no_support = [f.model_copy(update={"support": "context"}) for f in fakes.findings()]
+    plan = plan_entry(seed, resolved, alleles, no_support)
+    with pytest.raises(ValueError, match="rs671 has outcome"):
+        draft.guard_plan(educational, plan, alleles)

@@ -4,6 +4,7 @@ import json
 import shutil
 from pathlib import Path
 
+from backend.models.api import CatalogName
 from backend.models.trait import TraitEntry, approve
 from backend.services.catalog import (
     CATALOG_ROOT,
@@ -72,10 +73,36 @@ def test_tampering_with_the_stored_hash_does_not_help(tmp_path: Path) -> None:
     assert load_catalog("manual", tmp_path).traits == {}
 
 
+def test_an_entry_in_the_other_method_folder_is_skipped(tmp_path: Path) -> None:
+    """An approved manual entry copied into pipeline/ (or the reverse) is not
+    served as that catalog's own entry, however valid its hash."""
+    copy_manual(tmp_path, "pipeline")
+    manual = TraitEntry.model_validate(json.loads(MANUAL.read_text(encoding="utf-8")))
+    provenance = manual.provenance.model_copy(update={"method": "pipeline"})
+    pipeline_entry = approve(manual.model_copy(update={"provenance": provenance}), "t")
+    (tmp_path / "manual").mkdir()
+    (tmp_path / "manual" / "alcohol_flush.json").write_text(
+        json.dumps(pipeline_entry.model_dump(mode="json")), encoding="utf-8"
+    )
+    catalogs = load_catalogs(tmp_path)
+    pairs: tuple[tuple[CatalogName, CatalogName], ...] = (
+        ("pipeline", "manual"),
+        ("manual", "pipeline"),
+    )
+    for name, method in pairs:
+        assert catalogs[name].traits == {}
+        assert catalogs[name].skipped == {
+            "alcohol_flush.json": f"provenance method {method} in {name} catalog"
+        }
+
+
 def test_reapproval_after_an_edit_loads_again(tmp_path: Path) -> None:
     path = copy_manual(tmp_path, "pipeline")
     entry = TraitEntry.model_validate(json.loads(path.read_text(encoding="utf-8")))
-    edited = entry.model_copy(update={"name": "Alcohol Flush (edited)"})
+    provenance = entry.provenance.model_copy(update={"method": "pipeline"})
+    edited = entry.model_copy(
+        update={"name": "Alcohol Flush (edited)", "provenance": provenance}
+    )
     path.write_text(
         json.dumps(approve(edited, "tester").model_dump(mode="json")), encoding="utf-8"
     )

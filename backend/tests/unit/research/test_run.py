@@ -285,3 +285,32 @@ def test_model_steps_are_skipped_after_the_run_deadline(
     assert skipped == ["llm_findings", "draft_llm"]
     assert sum("passed its deadline" in w for w in record.warnings) == 2
     assert llm.calls == 0
+
+
+def test_model_calls_of_the_findings_step_are_recorded_when_drafting_is_skipped(
+    folders: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review finding: the deadline skipped draft_llm, and run.json said the
+    model was never called although llm_findings had asked it twice."""
+
+    def two_calls(*args: Any, llm: Any, **kwargs: Any) -> list[Finding]:
+        llm.calls += 2
+        return []
+
+    past_deadline = run_module.Run.past_deadline
+
+    def deadline_at_draft(self: Any, name: str) -> bool:
+        if name == "draft_llm":
+            self.deadline = self.clock - 1
+        return past_deadline(self, name)
+
+    monkeypatch.setattr(run_module.findings_module, "llm_findings", two_calls)
+    monkeypatch.setattr(run_module.Run, "past_deadline", deadline_at_draft)
+    llm = fakes.client(fakes.FakeTransport([], 200))
+    record = research(folders, llm=llm)
+    assert record.error is None and record.drafter == "template"
+    assert [s.name for s in record.steps if s.status == "skipped"] == ["draft_llm"]
+    assert record.llm is not None and record.llm.calls == 2
+    assert record.llm.prompt_version is not None
+    saved = json.loads((folders["runs"] / record.run_id / "run.json").read_text())
+    assert saved["llm"]["calls"] == 2

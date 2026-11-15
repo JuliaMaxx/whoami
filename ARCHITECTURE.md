@@ -69,13 +69,18 @@ AG and GA are the same call.
 `review` (sorted keys, no whitespace, fields at their default omitted) and
 stores it in the review block. The loader serves an entry only when the status
 is `approved` and the stored hash equals the hash of the file as it is now.
-Editing an approved file therefore demotes it silently to a draft; the curator
-page shows it as "needs re-approval". Saving through the curator keeps the old
+Editing an approved file therefore demotes it to a draft; the curator page
+shows it as "needs re-approval". Catalogs are read at start and reloaded after
+each curator save or approval, so an edit made outside the curator takes
+effect at the next start. Saving through the curator keeps the old
 review block, so a saved catalog entry reads "edited" and is withdrawn from the
 served catalog at once. Drafts live outside the catalog folders and can never
 load. A manual entry is approved into `manual/` only and a pipeline entry into
-`pipeline/` only; replacing another approved file in the target folder needs an
-explicit overwrite. This is the whole publication mechanism.
+`pipeline/` only, and the loader skips a file whose provenance method does not
+match its folder. Replacing another approved file in the target folder needs
+an explicit overwrite. Save and approve carry the `content_sha256` the curator
+opened and are refused when the file changed on disk since. This is the whole
+publication mechanism.
 
 ## Ingest
 
@@ -91,7 +96,7 @@ and strand assumptions; neither is trusted:
 | FamilyTreeDNA | GRCh37 | forward | `RSID,CHROMOSOME,POSITION,RESULT` |
 | Living DNA | GRCh37 (header) | forward | `--` no-call |
 | GEDmatch | GRCh37 assumed | forward | empty field or `--` no-call |
-| VCF | `##reference` when present | forward (REF/ALT) | one sample, SNVs only, `./.` explicit no-call; an absent site is missing, not reference |
+| VCF | `##reference` when present | forward (REF/ALT) | one sample, SNVs only, `./.` explicit no-call; an absent site is missing, not reference; every ID of a `rs1;rs2` row is read; a REF outside the marker's pair withholds the call |
 
 `observe` gives each marker one status: `found`, `missing`, `no_call`,
 `partial`, `conflicting`, `unsupported` or `build_mismatch`. The genome build
@@ -100,8 +105,11 @@ GRCh38 placements; a declared build that disagrees with the position withholds
 the call. A malformed duplicate row makes its rsID unusable even when a clean
 row exists; reverse-strand files, non-autosomal markers, calls outside the
 studied allele pair and anything that is not a two-letter SNV call are
-withheld with a specific reason. Uploads are limited to 64 MB, decoded as
-strict UTF-8 and never stored.
+withheld with a specific reason. Only a file that declares the reverse (minus)
+strand is withheld for its strand; a header that names no strand, or an
+unknown one, falls back to the provider's documented forward strand, which the
+pages state. Uploads are limited to 64 MB, decoded as strict UTF-8 and never
+stored.
 
 ## Evaluator
 
@@ -169,8 +177,11 @@ where it can:
    every paragraph and outcome cites a finding, the primary marker has a
    supporting finding with an allele, outcome wording says "in the included
    research", no numbers or number words, percentages, odds or risk scores in
-   outcomes, length targets, verbatim quotes; reverse-strand and palindromic
-   pairs warn.
+   outcomes, summaries or genotype meanings and effects, length targets,
+   verbatim quotes, and supporting findings that point to different alleles
+   (`effect_allele_conflict`); reverse-strand and palindromic pairs, section
+   numbers no cited finding states, a counted allele that rests only on model
+   findings (`direction_from_model`) or is the reference allele warn.
 
 Model steps are skipped after nine minutes (`RUN_DEADLINE_SECONDS`) with a
 warning. Each run folder also holds `inputs.json`: the seed, the limit and

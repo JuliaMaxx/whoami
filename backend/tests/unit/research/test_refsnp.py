@@ -216,3 +216,21 @@ def test_unexpected_record_shapes_are_resolve_errors(tmp_path: Path) -> None:
     broken = {"671": (200, b'{"primary_snapshot_data":{"placements_with_allele":[1]}}')}
     with pytest.raises(ResolveError, match="unexpected RefSNP record"):
         resolve("rs671", cache_dir=tmp_path, fetch=FakeFetch(broken))
+
+
+def test_alleles_that_differ_between_builds_warn(tmp_path: Path) -> None:
+    def grch37_with_c(record: dict[str, Any]) -> None:
+        for placement in record["primary_snapshot_data"]["placements_with_allele"]:
+            if placement["seq_id"] == "NC_000012.11":
+                spdi = dict(placement["alleles"][0]["allele"]["spdi"])
+                spdi["inserted_sequence"] = "C"
+                placement["alleles"].append({"allele": {"spdi": spdi}, "hgvs": "x"})
+
+    fetch = FakeFetch({"671": (200, altered("671", grch37_with_c))})
+    marker = resolve("rs671", cache_dir=tmp_path, fetch=fetch)
+    assert marker.alleles == ["G", "A"], "the GRCh38 alleles are used"
+    assert marker.warnings == [
+        "rs671: the single-nucleotide alleles differ between builds (GRCh37 A/C/G, "
+        "GRCh38 A/G); the GRCh38 alleles are used, check the GRCh37 orientation "
+        "by hand"
+    ]

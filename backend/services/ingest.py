@@ -129,6 +129,7 @@ class Row:
     chromosome: str
     position: int
     genotype: str | None  # the raw text of the call, never cleaned
+    reference: str | None = None  # the file's REF base, when the format has one
 
 
 @dataclass(frozen=True)
@@ -302,7 +303,13 @@ def read_upload(lines: list[str]) -> Upload:
         raw = variant.raw_genotype
         if raw is None and variant.genotype is not None:
             raw = "".join(variant.genotype)  # parser without raw calls yet
-        row = Row(variant.rsid.lower(), variant.chromosome, variant.position, raw)
+        row = Row(
+            variant.rsid.lower(),
+            variant.chromosome,
+            variant.position,
+            raw,
+            variant.reference_allele,
+        )
         rows.setdefault(row.rsid, []).append(row)
     return Upload(
         provider=profile.key,
@@ -383,6 +390,14 @@ def observe(upload: Upload, marker: Marker) -> MarkerObservation:
             "build_mismatch",
             f"The file declares {upload.genome_build} but this position belongs to "
             f"{matched[0]}.",
+        )
+    reference = rows[0].reference
+    if reference is not None and reference not in marker.alleles:
+        return MarkerObservation(
+            "unsupported",
+            f"The file's reference allele {reference} at this position is not one "
+            f"of the studied {'/'.join(marker.alleles)} alleles; the file may use "
+            "another reference or strand.",
         )
     if not set(genotype) <= set(marker.alleles):
         return MarkerObservation(

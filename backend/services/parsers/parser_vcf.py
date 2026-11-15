@@ -108,10 +108,10 @@ def parse_vcf(lines: list[str]) -> ParseResult:
             errors.append(f"Line {line_number}: invalid position")
             continue
 
-        # "rs671;rs999": the first ID names the row.
-        ids = parts[2].lstrip("\ufeff").split(";")
-        rsid = next((name for name in ids if name), ".")
-        if not is_standard_rsid(rsid):
+        # "rs999;rs671": every ID names the same call.
+        rsids = [name for name in parts[2].lstrip("\ufeff").split(";") if name]
+        rsids = rsids or ["."]
+        if not all(is_standard_rsid(rsid) for rsid in rsids):
             errors.append(f"Line {line_number}: invalid rsid")
 
         ref = parts[3]
@@ -124,14 +124,16 @@ def parse_vcf(lines: list[str]) -> ParseResult:
         if genotype is None:
             errors.append(f"Line {line_number}: invalid genotype")
 
-        variants.append(
+        variants.extend(
             Variant(
                 rsid=rsid,
                 chromosome=chromosome,
                 position=position,
                 genotype=genotype,
                 raw_genotype=raw_genotype,
+                reference_allele=ref.upper(),
             )
+            for rsid in rsids
         )
 
     if errors:

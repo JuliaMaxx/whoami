@@ -13,9 +13,16 @@ Educational only, not medical advice.
 
 ## Run it in five commands
 
+The API and the app each keep a terminal open. In the first terminal:
+
 ```powershell
 py -3.12 -m pip install -r requirements.txt
 py -3.12 -m uvicorn backend.main:app --reload            # API on http://127.0.0.1:8000
+```
+
+In a second terminal, from the repository root:
+
+```powershell
 cd frontend; npm ci
 npm run dev                                              # app on http://127.0.0.1:5173
 start http://127.0.0.1:5173
@@ -23,7 +30,9 @@ start http://127.0.0.1:5173
 
 Upload a DNA file on the landing page. The header switch chooses the catalog
 (`Pipeline` by default, `Manual` for the hand-written entries); the choice is
-sent as `?catalog=` on every request and remembered in the browser.
+sent as `?catalog=` on every request and remembered in the browser. A catalog
+serves only approved entries, so the pipeline catalog stays empty until a
+curator approves a draft; switch to `Manual` to see the hand-written ones.
 
 ## Curator mode
 
@@ -37,8 +46,9 @@ The app then shows a `Curator` link: list drafts and catalog entries, preview
 an entry exactly as the public pages render it, edit every text slot, read the
 findings and the automatic checks, run the research pipeline for a trait, and
 approve into a catalog. Approval writes a SHA-256 of the content into the
-entry; an approved file edited afterwards no longer loads and is shown as
-"needs re-approval".
+entry. An approved file saved through the curator is withdrawn at once and
+shown as "needs re-approval"; a file edited elsewhere (an editor, a script)
+stops being served at the next start of the API.
 
 The same operations from the terminal:
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CuratorApiError,
   fetchCuratorEntry,
+  isEntryChangedError,
   saveCuratorEntry,
 } from '../services/curatorApi';
 import type { EntryDetail, EntryLocation, TraitEntry } from '../types/api';
@@ -19,7 +20,9 @@ function refKey(location: EntryLocation | null, traitId: string | null) {
 // The detail, draft and dirty flag belong to the entry they were loaded for:
 // while another entry is selected and loading, the hook reports none of them,
 // so a save or an approval can never reach the newly selected location with
-// the previous entry's text.
+// the previous entry's text. A save sends the content hash of the loaded
+// detail; when the file changed on disk since, the backend refuses it and
+// `isStale` asks the page to offer a reload.
 function useCuratorEntry(selected: EntryRef | null) {
   const location = selected?.location ?? null;
   const traitId = selected?.traitId ?? null;
@@ -32,6 +35,7 @@ function useCuratorEntry(selected: EntryRef | null) {
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveErrors, setSaveErrors] = useState<string[]>([]);
+  const [isStale, setIsStale] = useState(false);
 
   const controllerRef = useRef<AbortController | null>(null);
   const selectionRef = useRef<string | null>(null);
@@ -41,6 +45,7 @@ function useCuratorEntry(selected: EntryRef | null) {
     setDraft(next ? next.entry : null);
     setIsDirty(false);
     setSaveErrors([]);
+    setIsStale(false);
   }, []);
 
   const loadEntry = useCallback(async () => {
@@ -124,9 +129,15 @@ function useCuratorEntry(selected: EntryRef | null) {
     const target = refKey(savedLocation, savedId);
     setIsSaving(true);
     setSaveErrors([]);
+    setIsStale(false);
 
     try {
-      const data = await saveCuratorEntry(savedLocation, savedId, draft);
+      const data = await saveCuratorEntry(
+        savedLocation,
+        savedId,
+        draft,
+        current.content_sha256,
+      );
 
       // The curator may have picked another entry while the save was running.
       if (selectionRef.current === target) {
@@ -135,6 +146,7 @@ function useCuratorEntry(selected: EntryRef | null) {
       return data;
     } catch (error) {
       if (selectionRef.current === target) {
+        setIsStale(isEntryChangedError(error));
         setSaveErrors(
           error instanceof CuratorApiError && error.details.length > 0
             ? error.details
@@ -159,6 +171,7 @@ function useCuratorEntry(selected: EntryRef | null) {
     isLoading,
     isSaving,
     saveErrors,
+    isStale: current ? isStale : false,
     updateDraft,
     save,
     reload: loadEntry,

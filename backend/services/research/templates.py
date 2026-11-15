@@ -14,8 +14,9 @@ allele whose copies are counted, decision table or educational). The model
 drafter puts the same plan in its prompt, so both drafters agree on the table.
 
 A supporting finding sets the direction ("more copies, more likely") only when
-its phenotype is the trait itself: it shares a word with the trait name or a
-synonym of the same polarity. "Lactose intolerance" is the opposite of
+its phenotype is the trait itself: the trait name or a synonym of the same
+polarity occurs in it as a phrase (``phenotype.names_trait``); one shared word
+("alcohol consumption") is not enough. "Lactose intolerance" is the opposite of
 "lactose digestion ability", so a finding about it never decides that table."""
 
 import re
@@ -36,6 +37,7 @@ from backend.models.trait import (
 
 from .assemble import COMPLEMENT, assemble_entry
 from .checks import LENGTH_TARGETS, strip_identifiers, word_count
+from .phenotype import names_trait
 from .types import (
     DraftContent,
     DraftMeaning,
@@ -62,19 +64,11 @@ FORWARD_STRAND = (
     "and alleles are reported on the forward strand."
 )
 NOT_ADVICE = "Educational, not medical advice."
-WORD = re.compile(r"[a-z0-9]+")
-# Words that name no phenotype of their own ("alcohol flush reaction" and
-# "allergic reaction" are not the same trait).
-GENERIC_WORDS = frozenset(
-    "the and with for from of to in on by ability reaction response trait traits "
-    "type adult level levels related associated measurement phenotype".split()
-)
-# Words that turn a phenotype into its absence or opposite.
-NEGATIVE_WORDS = frozenset(
-    "intolerance intolerant deficiency deficient non nonpersistence hypolactasia "
-    "malabsorption maldigestion inability unable insensitivity insensitive "
-    "nontaster nontasters absence absent loss lack lacking impaired impairment "
-    "resistance resistant".split()
+# "dominant" or "dominantly" as a word of its own: not "codominant",
+# "co-dominant", "semi-dominant" or "predominantly".
+DOMINANT = re.compile(r"(?<![\w-])dominant(?:ly)?\b")
+NOT_DOMINANT = re.compile(
+    r"\b(?:not|non|never|neither|nor|incompletely|partially)\s+dominant|recessive"
 )
 
 
@@ -133,29 +127,21 @@ def plan_entry(
         primary=primary,
         effect=effect,
         support=support,
-        dominant=any("dominant" in f.statement.lower() for f in support[primary]),
+        dominant=any(says_dominant(f.statement) for f in support[primary]),
     )
 
 
-def _phenotype_words(text: str) -> tuple[set[str], bool]:
-    """The phenotype's own words, and whether it names an absence or opposite."""
-    words = {w for w in WORD.findall(text.casefold()) if w not in GENERIC_WORDS}
-    return words - NEGATIVE_WORDS, bool(words & NEGATIVE_WORDS)
+def says_dominant(statement: str) -> bool:
+    """The statement calls the effect dominant: the whole word, not negated and
+    not next to "recessive"."""
+    text = statement.casefold()
+    return bool(DOMINANT.search(text)) and not NOT_DOMINANT.search(text)
 
 
 def phenotype_matches(phenotype: str | None, seed: Seed) -> bool:
-    """The phenotype is the trait: same polarity as the trait name, and a word
-    in common with the name or with a synonym of that same polarity."""
-    if not phenotype:
-        return False
-    words, negative = _phenotype_words(phenotype)
-    if negative != _phenotype_words(seed.name)[1]:
-        return False
-    for term in (seed.name, *seed.synonyms):
-        term_words, term_negative = _phenotype_words(term)
-        if term_negative == negative and words & term_words:
-            return True
-    return False
+    """The phenotype is the trait: same polarity as the trait name, and the
+    name or a synonym of that same polarity occurs in it as a phrase."""
+    return names_trait(phenotype, seed.name, seed.synonyms)
 
 
 def sets_direction(finding: Finding, seed: Seed) -> bool:
@@ -291,7 +277,7 @@ def draft_content(
         )
 
     others = len(resolved) - 1
-    further = f" plus {NUMBERS[others]} further marker{'s' if others > 1 else ''}"
+    further = f" plus {_few(others)} further marker{'s' if others > 1 else ''}"
     short = f"This trait reads {plan.primary} {_gene(primary)} (alleles {pair})"
     reads = [f"{short}{further if others else ''};", f"{short};"]
     extras = [
@@ -339,7 +325,7 @@ def draft_content(
             "included research."
         )
         model_limit = (
-            f"This entry explains {NUMBERS[len(resolved)]} marker"
+            f"This entry explains {_few(len(resolved))} marker"
             f"{'s' if len(resolved) > 1 else ''} from the included research and "
             "derives no personal outcome; it does not model other genes, "
             "non-genetic factors, severity or risk."
@@ -401,6 +387,11 @@ def _trait_phrase(seed: Seed) -> str:
     if any(char.isdigit() for char in strip_identifiers(name)):
         return "this trait"
     return name.lower()
+
+
+def _few(number: int) -> str:
+    """A count for the summaries, which allow no quantity beyond "two"."""
+    return NUMBERS[number] if number <= 2 else "several"
 
 
 def _gene(marker: ResolvedMarker) -> str:

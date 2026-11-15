@@ -57,11 +57,20 @@ def test_vcf_malformed_duplicate_withholds_the_clean_row(
     assert upload.lines_skipped == 1
 
 
-def test_vcf_semicolon_ids_name_the_first_rsid(rs671: Marker) -> None:
+@pytest.mark.parametrize("ids", ["rs671;rs999", "rs999;rs671"])
+def test_vcf_semicolon_ids_name_every_rsid(rs671: Marker, ids: str) -> None:
     lines = lines_of("vcf/vcf_traits.vcf")
-    lines[lines.index(VCF_ROW)] = VCF_ROW.replace("\trs671\t", "\trs671;rs999\t")
+    lines[lines.index(VCF_ROW)] = VCF_ROW.replace("\trs671\t", f"\t{ids}\t")
     upload = read_upload(lines)
     assert observe(upload, rs671).status == "found"
+    assert "rs999" in upload.rows and not upload.invalid_rsids
+
+
+def test_vcf_reference_outside_the_studied_pair_is_withheld(rs671: Marker) -> None:
+    lines = lines_of("vcf/vcf_traits.vcf")
+    lines[lines.index(VCF_ROW)] = VCF_ROW.replace("\tG\tA\t", "\tC\tA\t")
+    seen = observe(read_upload(lines), rs671)
+    assert seen.status == "unsupported" and "reference allele C" in seen.note
 
 
 def test_vcf_gatk_reference_name_declares_the_build() -> None:

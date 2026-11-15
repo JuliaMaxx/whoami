@@ -9,6 +9,9 @@ import Button from '../Button';
 
 const REVIEWER_KEY = 'whoami.reviewer';
 
+// The page adds the content hash of the entry it shows (`expected_sha256`).
+export type ApproveChoice = Omit<ApproveRequest, 'expected_sha256'>;
+
 function storedReviewer() {
   try {
     return window.localStorage.getItem(REVIEWER_KEY) ?? '';
@@ -35,7 +38,7 @@ type Props = {
   isApproving: boolean;
   result: ApproveResponse | null;
   errorMessage: string;
-  onApprove: (request: ApproveRequest) => void;
+  onApprove: (request: ApproveChoice) => void;
 };
 
 function ApproveBar({
@@ -132,7 +135,8 @@ function ApproveBar({
 
       {isDirty ? (
         <p className="ui-detail-note mt-sm">
-          Save the edits first: approval reads the file on disk.
+          Save the edits first: approval reads the file on disk and is refused
+          if it differs from the version shown here.
         </p>
       ) : null}
 

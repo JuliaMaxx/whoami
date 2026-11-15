@@ -340,6 +340,13 @@ def research(
                 fatal=False,
             )
             findings = [*findings, *(extra or [])]
+            # The calls are recorded now: the draft step may be skipped later.
+            run.record.llm = LLMRecord(
+                base_url=client.config.base_url,
+                model=client.config.model,
+                prompt_version=draft_module.prompt_version(prompts_dir),
+                calls=client.calls,
+            )
             # Dropped quotes and model errors are appended during that step.
             record.warnings.extend(
                 warning

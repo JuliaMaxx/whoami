@@ -261,7 +261,11 @@ def test_catalog_root_override_and_skipped_entries(
     (tmp_path / "pipeline").mkdir()
     (tmp_path / "manual").mkdir()
     entry = TraitEntry.model_validate(json.loads(MANUAL.read_text(encoding="utf-8")))
-    renamed = approve(entry.model_copy(update={"name": "Pipeline copy"}), "tester")
+    provenance = entry.provenance.model_copy(update={"method": "pipeline"})
+    renamed = approve(
+        entry.model_copy(update={"name": "Pipeline copy", "provenance": provenance}),
+        "tester",
+    )
     (tmp_path / "pipeline" / "alcohol_flush.json").write_text(
         json.dumps(renamed.model_dump(mode="json")), encoding="utf-8"
     )

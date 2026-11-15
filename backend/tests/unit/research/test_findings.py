@@ -9,7 +9,9 @@ from backend.models.trait import Evidence
 from backend.services.research.findings import (
     citation_name,
     llm_findings,
+    model_finding,
     paper_source,
+    quote_names,
     structured_findings,
 )
 from backend.services.research.types import Acquisition, Document, GwasAssociation
@@ -70,7 +72,7 @@ def acquisition() -> Acquisition:
         doi="10.1172/jci113875",
         abstract="We found that the inactive ALDH2 allele is dominant in liver "
         "samples from Japanese subjects. Carriers of the rs671 A allele had low "
-        "enzyme activity in every liver sample tested.",
+        "enzyme activity and alcohol flushing in every liver sample tested.",
         full_text="Methods. Liver samples were genotyped by allele-specific "
         "oligonucleotide hybridization in the laboratory of the authors.",
     )
@@ -177,11 +179,11 @@ def test_model_findings_keep_verbatim_quotes_only() -> None:
                         {
                             "statement": "Carriers of the A allele had low activity.",
                             "quote": "Carriers of the  rs671 A allele had low enzyme "
-                            "activity",
+                            "activity and alcohol flushing",
                             "support": "supports",
                             "rsid": "RS671",
                             "allele": "a",
-                            "phenotype": "alcohol sensitivity",
+                            "phenotype": "alcohol flushing",
                             "population": "Japanese subjects",
                             "locator": "Table 2",
                         },
@@ -245,7 +247,9 @@ def test_model_findings_keep_verbatim_quotes_only() -> None:
     kept, foreign, unnamed, methods = extra
     assert kept.source_id == "pmid_2562960" and kept.support == "supports"
     assert (kept.rsid, kept.allele) == ("rs671", "A")
-    assert kept.quote == "Carriers of the rs671 A allele had low enzyme activity"
+    assert kept.quote == (
+        "Carriers of the rs671 A allele had low enzyme activity and alcohol flushing"
+    )
     assert kept.population == "Japanese subjects"
     assert kept.locator == "Abstract", "where the quote is, not the model's claim"
     assert (foreign.rsid, foreign.allele) == (None, None), "foreign marker, no allele"
@@ -375,3 +379,83 @@ def test_the_run_deadline_stops_model_findings() -> None:
     )
     assert extra == [] and transport.requests == []
     assert any("run deadline passed" in w for w in acquired.warnings)
+
+
+def test_the_quote_must_tie_the_allele_to_an_effect() -> None:
+    """Review probe: "rs671 G>A" names A as the change, not G; a bare genotype
+    or an allele pair names no effect allele; a complement is reported as such."""
+    resolved = fakes.resolved()
+
+    def named(quote: str, allele: str) -> str | None:
+        return quote_names(quote, "rs671", allele, resolved)
+
+    substitution = "carriers of the rs671 G>A variant drank less alcohol per week"
+    assert named(substitution, "G") is None
+    assert named(substitution, "A") == "A"
+    assert named(substitution, "C") is None, "C is the complement of G, the old side"
+    assert named(substitution, "T") == "A", "the complement of the changed side"
+    assert named("rs671 G to A change in ALDH2 carriers", "A") == "A"
+    assert named("the rs671 AG genotype was common in the cohort", "A") is None
+    assert named("the rs671 AG genotype was common in the cohort", "G") is None
+    assert named("rs671 G/A was typed in every sample", "A") is None
+    assert named("the rs671 A allele was linked to flushing", "A") == "A"
+    assert named("allele A of rs671 was linked to flushing", "A") == "A"
+    assert named("ALDH2 A carriers flushed after alcohol", "A") == "A"
+    assert named("flushing was common in carriers of A at rs671", "A") == "A"
+    assert named("ALDH2 -1510A was linked to flushing", "A") == "A"
+    assert named("ALDH2 1510G>A was linked to flushing", "G") is None
+    assert named("ALDH2 1510G/A was linked to flushing", "G") is None
+    assert named("the A allele was linked to flushing", "A") is None, "no marker"
+
+
+def model_item(quote: str, **extra: Any) -> dict[str, Any]:
+    return {
+        "statement": "The allele went with flushing.",
+        "quote": quote,
+        "support": "supports",
+        "rsid": "rs671",
+        **extra,
+    }
+
+
+def test_a_supporting_quote_must_state_its_phenotype() -> None:
+    text = (
+        "In this cohort the rs671 A allele was linked to higher alcohol consumption "
+        "in men. The rs671 A allele was linked to alcohol flushing in every adult. "
+        "The rs671 T allele was linked to alcohol flushing reported by every adult."
+    )
+    document = paper("9", "search", "A B.", "2000", abstract=text)
+    acquired = Acquisition()
+
+    def read(item: dict[str, Any]) -> Any:
+        return model_finding(
+            item,
+            "f9",
+            "pmid_9",
+            document,
+            text,
+            fakes.resolved(),
+            acquired,
+            seed=fakes.seed(),
+        )
+
+    consumption = "the rs671 A allele was linked to higher alcohol consumption in men"
+    # the phenotype the model claims is not what the quote says
+    claimed = read(model_item(consumption, allele="A", phenotype="alcohol flushing"))
+    assert (claimed.support, claimed.allele) == ("context", None)
+    assert claimed.phenotype == "alcohol flushing"
+    # the quote states it, but it is not the trait: kept as "supports"
+    other = read(model_item(consumption, allele="A", phenotype="alcohol consumption"))
+    assert (other.support, other.allele) == ("supports", "A")
+    flushing = "The rs671 A allele was linked to alcohol flushing in every adult."
+    kept = read(model_item(flushing, allele="A", phenotype="alcohol flush reaction"))
+    assert (kept.support, kept.allele) == ("supports", "A"), "the synonym is quoted"
+    missing = read(model_item(flushing, allele="A"))
+    assert missing.support == "context", "no phenotype given"
+    assert sum("does not state its phenotype" in w for w in acquired.warnings) == 2
+    reverse = (
+        "The rs671 T allele was linked to alcohol flushing reported by every adult"
+    )
+    flipped = read(model_item(reverse, allele="A", phenotype="alcohol flushing"))
+    assert (flipped.support, flipped.allele) == ("supports", "A")
+    assert any("names T, the complement of allele A" in w for w in acquired.warnings)

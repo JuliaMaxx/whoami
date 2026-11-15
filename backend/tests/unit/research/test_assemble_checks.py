@@ -2,13 +2,14 @@
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 
-from backend.models.trait import Placement, TraitEntry
+from backend.models.trait import Finding, Placement, TraitEntry
 from backend.services.research.assemble import assemble_entry, studied_alleles
 from backend.services.research.checks import check_entry, has_errors
-from backend.services.research.types import ResolvedMarker
+from backend.services.research.types import CheckResult, ResolvedMarker
 
 from . import fakes
 
@@ -157,6 +158,142 @@ def test_checks_reject_quantities_in_words_and_odd_allele_pairs() -> None:
     palindromic = names(["C", "G"], ["C", "G"], reference="C")
     assert "palindromic_site:warning" in palindromic
     assert not {"allele_orientation:error", "reference_not_studied:error"} & palindromic
+
+
+def entry_from(
+    content: Any = None, findings: list[Finding] | None = None
+) -> TraitEntry:
+    return assemble_entry(
+        fakes.seed(),
+        fakes.resolved(),
+        {"rs671": ["G", "A"]},
+        fakes.sources(),
+        findings or fakes.findings(),
+        content or fakes.content(),
+        fakes.provenance(),
+    )
+
+
+def results_by_name(entry: TraitEntry) -> dict[str, list[CheckResult]]:
+    found: dict[str, list[CheckResult]] = {}
+    for result in check_entry(entry, fakes.resolved(), fakes.documents()):
+        found.setdefault(result.name, []).append(result)
+    return found
+
+
+def test_numbers_are_checked_in_summaries_meanings_and_sections() -> None:
+    """Review probe: numbers outside the outcome texts went unflagged."""
+    content = fakes.content()
+    content.genotype_meanings[1].effect = "80% chance of flushing, odds ratio 7.5"
+    content.genotype_meanings[1].meaning = "One copy raises your risk score fourfold."
+    content.simple_summary = "Carriers have a 90% probability of flushing."
+    content.technical_summary = "Three studies of rs671 in ALDH2 agree on GRCh38."
+    content.model_limit_summary = "Severity is not predicted; half of it is unknown."
+    extra = " Carriers have about a 70% probability of flushing, odds ratio 7."
+    content.simple[0].body += extra
+    found = results_by_name(entry_from(content))
+    numbers = [r.message for r in found["number_in_text"]]
+    assert all(r.level == "error" for r in found["number_in_text"])
+    assert any(m.startswith("marker rs671 AG.effect") for m in numbers)
+    assert any(m.startswith("texts.simple_summary") for m in numbers)
+    quantities = {r.message.split(":")[0] for r in found["quantity_in_text"]}
+    assert quantities == {
+        "marker rs671 AG.effect",
+        "marker rs671 AG.meaning",
+        "texts.simple_summary",
+        "texts.technical_summary",
+        "texts.model_limit_summary",
+    }
+    assert "fourfold" in " ".join(r.message for r in found["quantity_in_text"])
+    [unsupported] = found["unsupported_number"]
+    assert unsupported.level == "warning" and "layers.simple[0]" in unsupported.message
+    assert "7, 70 is not in" in unsupported.message
+
+
+def test_a_number_a_cited_finding_states_is_allowed_in_a_section() -> None:
+    content = fakes.content()
+    content.technical[0].body += " Crabb et al. reported it in 1989 for rs671."
+    findings = fakes.findings()
+    findings[1] = findings[1].model_copy(
+        update={"statement": "rs671 is a G to A change seen in 41.5% of samples."}
+    )
+    content.genetic[0].body += " The change is seen in 41.5% of samples."
+    content.genetic[0].finding_ids = ["f2"]
+    found = results_by_name(entry_from(content, findings))
+    assert "unsupported_number" not in found, found.get("unsupported_number")
+    content.genetic[0].finding_ids = ["f1"]  # the number's finding is not cited
+    found = results_by_name(entry_from(content, findings))
+    assert "41.5" in found["unsupported_number"][0].message
+
+
+def test_supporting_findings_naming_different_alleles_conflict() -> None:
+    """Review probe: a model finding naming G for the trait itself next to f1
+    naming A; strand-flipped letters count as the same allele."""
+    flushing_g = Finding(
+        id="f3",
+        source_id="pmid_2562960",
+        statement="The rs671 G allele went with alcohol flushing.",
+        locator="Abstract",
+        support="supports",
+        rsid="rs671",
+        allele="G",
+        phenotype="alcohol flushing",
+        quote="the inactive ALDH2 allele is dominant",
+    )
+    conflict = results_by_name(entry_from(findings=[*fakes.findings(), flushing_g]))
+    [error] = conflict["effect_allele_conflict"]
+    assert error.level == "error" and "A (f1); G (f3)" in error.message
+    flipped = flushing_g.model_copy(update={"allele": "T"})  # reverse strand of A
+    assert "effect_allele_conflict" not in results_by_name(
+        entry_from(findings=[*fakes.findings(), flipped])
+    )
+    # "supports" about another phenotype is mislabeled: flagged for the curator
+    other = flushing_g.model_copy(update={"phenotype": "alcohol consumption"})
+    assert "effect_allele_conflict" in results_by_name(
+        entry_from(findings=[*fakes.findings(), other])
+    )
+    # a phenotype of the other polarity may name the other allele
+    opposite = flushing_g.model_copy(update={"phenotype": "alcohol flush resistance"})
+    assert "effect_allele_conflict" not in results_by_name(
+        entry_from(findings=[*fakes.findings(), opposite])
+    )
+    context = flushing_g.model_copy(update={"support": "context"})
+    assert "effect_allele_conflict" not in results_by_name(
+        entry_from(findings=[*fakes.findings(), context])
+    )
+
+
+def test_a_counted_allele_from_the_model_alone_or_the_reference_warns() -> None:
+    found = results_by_name(entry_from())
+    [warning] = found["direction_from_model"]
+    assert warning.level == "warning" and "f1" in warning.message
+    assert "counted_reference_allele" not in found
+    gwas = fakes.findings()[0].model_copy(update={"id": "f3", "quote": None})
+    found = results_by_name(entry_from(findings=[*fakes.findings(), gwas]))
+    assert "direction_from_model" not in found, "a structured finding backs it"
+    # a table that counts the reference allele G
+    content = fakes.content()
+    for rule in content.rules:
+        rule.outcome = {"AA": "no_copies", "AG": "one_copy", "GG": "two_copies"}[
+            rule.genotype
+        ]
+    for meaning in content.genotype_meanings:
+        meaning.outcome = None
+    found = results_by_name(entry_from(content))
+    [reference] = found["counted_reference_allele"]
+    assert reference.level == "warning" and "allele G" in reference.message
+
+
+def test_committed_drafts_pass_the_checks() -> None:
+    for path in sorted((ROOT / "curation" / "drafts").glob("*.json")):
+        entry = TraitEntry.model_validate(json.loads(path.read_text(encoding="utf-8")))
+        results = check_entry(entry, {}, [])
+        errors = [
+            r.message
+            for r in results
+            if r.level == "error" and r.name != "marker_unresolved"
+        ]
+        assert not errors, (path.name, errors)
 
 
 def test_manual_entry_passes_the_fact_checks() -> None:

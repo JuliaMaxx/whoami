@@ -10,6 +10,7 @@ import argparse
 import json
 import os
 import sys
+import tempfile
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -53,6 +54,29 @@ class EntryInvalid(CuratorError):
 class ApprovalConflict(CuratorError):
     """Approval refused by the current state: check errors, or an approved file
     of the same id that the request did not ask to overwrite."""
+
+
+class EntryChanged(CuratorError):
+    """The file on disk no longer has the content hash the curator opened, so a
+    save or an approval would act on text nobody reviewed."""
+
+
+STALE_MESSAGE = (
+    "the file changed on disk since you opened it (content sha256 {actual}, "
+    "you opened {expected}); reload it and review it again"
+)
+
+
+def require_unchanged(entry: TraitEntry, expected_sha256: str | None) -> None:
+    """Refuse when ``expected_sha256`` is given and differs from the entry's
+    content hash (the ``content_sha256`` an entry detail reports)."""
+    if expected_sha256 is None:
+        return
+    actual = content_sha256(entry)
+    if actual != expected_sha256.strip().lower():
+        raise EntryChanged(
+            STALE_MESSAGE.format(actual=actual[:12], expected=expected_sha256[:12])
+        )
 
 
 def _env_folder(name: str, default: Path) -> Path:
@@ -111,11 +135,35 @@ def entry_state(entry: TraitEntry) -> str:
     return "approved" if review.approved_sha256 == content_sha256(entry) else "edited"
 
 
-def cached_markers(entry: TraitEntry, cache_dir: Path) -> dict[str, ResolvedMarker]:
-    """RefSNP records from the local cache only; never a network call here."""
+def run_folder(entry: TraitEntry, runs_dir: Path) -> Path | None:
+    """``runs/<provenance.run_id>`` when the id is a plain folder name."""
+    run_id = entry.provenance.run_id
+    if not run_id or Path(run_id).name != run_id or run_id in {".", ".."}:
+        return None
+    return runs_dir / run_id
+
+
+def cached_markers(
+    entry: TraitEntry, cache_dir: Path, run_dir: Path | None = None
+) -> dict[str, ResolvedMarker]:
+    """RefSNP records from the local cache, else from the copies the entry's run
+    saved (``<run_dir>/responses/refsnp-<rsid>.json``); never a network call.
+
+    The run copies are read through a throwaway cache, so a check never writes
+    into the shared cache."""
 
     def offline(url: str) -> tuple[int, bytes]:
         raise OSError("no network access from the curator")
+
+    def from_cache_or_run(url: str) -> tuple[int, bytes]:
+        name = "rs" + url.rstrip("/").rsplit("/", 1)[-1]
+        for path in (
+            cache_dir / f"{name}.json",
+            *([run_dir / "responses" / f"refsnp-{name}.json"] if run_dir else []),
+        ):
+            if path.is_file():
+                return 200, path.read_bytes()
+        raise OSError(f"no RefSNP record for {name} in the cache or the run folder")
 
     resolved: dict[str, ResolvedMarker] = {}
     for marker in entry.markers:
@@ -123,20 +171,35 @@ def cached_markers(entry: TraitEntry, cache_dir: Path) -> dict[str, ResolvedMark
             resolved[marker.rsid] = refsnp.resolve(
                 marker.rsid, cache_dir=cache_dir, fetch=offline
             )
+            continue
+        except (OSError, ValueError, NotImplementedError):
+            if run_dir is None or not (run_dir / "responses").is_dir():
+                continue
+        try:
+            with tempfile.TemporaryDirectory() as scratch:
+                resolved[marker.rsid] = refsnp.resolve(
+                    marker.rsid, cache_dir=Path(scratch), fetch=from_cache_or_run
+                )
         except (OSError, ValueError, NotImplementedError):
             continue
     return resolved
 
 
 def checks_for(entry: TraitEntry, paths: CuratorPaths) -> list[CheckItem]:
-    """The automatic checks; an uncached marker is a warning, not an error."""
+    """The automatic checks. A marker with no RefSNP record in the cache or the
+    entry's run folder is a warning, not an error; a record that is there but
+    does not support the marker stays an error."""
+    run_dir = run_folder(entry, paths.runs_dir)
     items = []
-    for result in check_entry(entry, cached_markers(entry, paths.cache_dir)):
+    for result in check_entry(entry, cached_markers(entry, paths.cache_dir, run_dir)):
         level = result.level
         message = result.message
         if result.name == "marker_unresolved":
             level = "warning"
-            message += " (no cached RefSNP record; run the pipeline to fetch it)"
+            message += (
+                " (no RefSNP record in the cache or the entry's run folder; run "
+                "the pipeline to fetch it)"
+            )
         items.append(CheckItem(name=result.name, level=level, message=message))
     return items
 
@@ -219,22 +282,32 @@ def get_entry(
 
 
 def save_entry(
-    paths: CuratorPaths, location: EntryLocation, trait_id: str, entry: TraitEntry
+    paths: CuratorPaths,
+    location: EntryLocation,
+    trait_id: str,
+    entry: TraitEntry,
+    expected_sha256: str | None = None,
 ) -> EntryDetail:
     """Write an edited entry; approval is a separate, explicit step.
 
     The file's previous review block is kept (whatever the request sent), so an
     approved entry whose content changed reads as "edited" (needs re-approval)
-    and the catalog stops serving it; a draft stays a draft."""
+    and the catalog stops serving it; a draft stays a draft. With
+    ``expected_sha256`` (the hash of the version the curator opened) the save
+    is refused when the file on disk has changed since; a file that does not
+    parse has no hash to compare and is simply repaired."""
     if entry.id != trait_id:
         raise EntryInvalid(f"the entry id {entry.id!r} must match {trait_id!r}")
     path = paths.path(location, trait_id)
     if not path.is_file():
         raise EntryNotFound(f"no {location} entry {trait_id}")
     try:
-        review = read_entry(path).review
+        on_disk = read_entry(path)
     except EntryInvalid:
         review = Review()  # the file on disk was broken; the save repairs it
+    else:
+        require_unchanged(on_disk, expected_sha256)
+        review = on_disk.review
     write_entry(path, entry.model_copy(update={"review": review}))
     return get_entry(paths, location, trait_id)
 
@@ -263,12 +336,15 @@ def approve_entry(
     catalog: CatalogName | None = None,
     force: bool = False,
     overwrite: bool = False,
+    expected_sha256: str | None = None,
 ) -> tuple[EntrySummary, Path, str]:
     """Bind the entry to its content hash and place it in the catalog folder.
 
     A draft file is removed after approval; the run folder keeps the first pass.
     An existing file of the same id in another folder is replaced only with
-    ``overwrite``; approving a catalog entry in place needs no flag.
+    ``overwrite``; approving a catalog entry in place needs no flag. With
+    ``expected_sha256`` (the hash the curator reviewed) approval is refused when
+    the file on disk no longer has it; the HTTP route always sends one.
     Returns the summary, the written path and the approved content hash."""
     reviewer = reviewer.strip()
     if not reviewer:
@@ -277,6 +353,7 @@ def approve_entry(
     if not source.is_file():
         raise EntryNotFound(f"no {location} entry {trait_id}")
     entry = read_entry(source)
+    require_unchanged(entry, expected_sha256)
     chosen = target_catalog(location, entry, catalog)
     target = paths.path(chosen, trait_id)
     if target.exists() and target.resolve() != source.resolve() and not overwrite:
@@ -386,6 +463,12 @@ def main(argv: list[str] | None = None) -> int:
     approve_cmd.add_argument(
         "--overwrite", action="store_true", help="replace an approved file"
     )
+    approve_cmd.add_argument(
+        "--expected-sha256",
+        default=None,
+        help="the content sha256 you reviewed (as `check` prints it); refuse "
+        "if the file has changed since",
+    )
     args = parser.parse_args(argv)
     paths = CuratorPaths.from_env()
     try:
@@ -414,6 +497,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.catalog,
                 args.force,
                 args.overwrite,
+                args.expected_sha256,
             )
             print(f"approved {summary.trait_id} -> {target} ({digest[:12]})")
     except CuratorError as error:

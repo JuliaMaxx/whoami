@@ -52,7 +52,8 @@ def read_entry(path: Path) -> TraitEntry:
 
 
 def load_catalog(name: CatalogName, root: Path = CATALOG_ROOT) -> Catalog:
-    """Read ``<root>/<name>/<trait_id>.json``; drafts and edited files are skipped."""
+    """Read ``<root>/<name>/<trait_id>.json``; drafts, edited files and entries
+    whose provenance method names the other catalog are skipped."""
     catalog = Catalog(name)
     folder = root / name
     if not folder.is_dir():
@@ -65,6 +66,12 @@ def load_catalog(name: CatalogName, root: Path = CATALOG_ROOT) -> Catalog:
             continue
         if path.stem != entry.id:
             catalog.skipped[path.name] = f"file name must be {entry.id}.json"
+        elif entry.provenance.method != name:
+            # An approved entry copied into the other folder by hand must not be
+            # served as that catalog's own entry.
+            catalog.skipped[path.name] = (
+                f"provenance method {entry.provenance.method} in {name} catalog"
+            )
         elif not is_approved(entry):
             catalog.skipped[path.name] = "not approved, or edited since approval"
         else:

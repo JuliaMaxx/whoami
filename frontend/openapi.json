@@ -801,6 +801,11 @@
             "minLength": 1,
             "title": "Reviewer"
           },
+          "expected_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Expected Sha256"
+          },
           "catalog": {
             "anyOf": [
               {
@@ -830,7 +835,8 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "reviewer"
+          "reviewer",
+          "expected_sha256"
         ],
         "title": "ApproveRequest"
       },
@@ -2427,12 +2433,18 @@
         "properties": {
           "entry": {
             "$ref": "#/components/schemas/TraitEntry-Input"
+          },
+          "expected_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Expected Sha256"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "entry"
+          "entry",
+          "expected_sha256"
         ],
         "title": "SaveEntryRequest"
       },

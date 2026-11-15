@@ -66,7 +66,7 @@ async def list_entries() -> list[EntrySummary]:
 def _http_error(error: curator.CuratorError) -> HTTPException:
     if isinstance(error, curator.EntryNotFound):
         return HTTPException(404, str(error))
-    if isinstance(error, curator.ApprovalConflict):
+    if isinstance(error, (curator.ApprovalConflict, curator.EntryChanged)):
         return HTTPException(409, str(error))
     return HTTPException(422, str(error))
 
@@ -92,7 +92,12 @@ async def save_entry(
     paths = _paths()
     try:
         detail = await run_in_threadpool(
-            curator.save_entry, paths, location, trait_id, body.entry
+            curator.save_entry,
+            paths,
+            location,
+            trait_id,
+            body.entry,
+            body.expected_sha256,
         )
     except curator.CuratorError as error:
         raise _http_error(error) from error
@@ -117,6 +122,7 @@ async def approve_entry(
             body.catalog,
             body.force,
             body.overwrite,
+            body.expected_sha256,
         )
     except curator.CuratorError as error:
         raise _http_error(error) from error

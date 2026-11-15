@@ -166,13 +166,23 @@ def guard_plan(
     content: DraftContent, plan: Plan, alleles: dict[str, list[Allele]]
 ) -> None:
     """The model writes the words of the table, never its logic: strategy,
-    primary marker, every rule and every outcome tone must be the plan's.
+    primary marker, every rule and every outcome tone must be the plan's, and
+    only the primary marker's genotype meanings may name an outcome (a context
+    marker's outcome would be shown as agreeing or disagreeing).
     Raises ``ValueError``."""
     if content.strategy != plan.strategy:
         raise ValueError(
             f'strategy is "{content.strategy}"; the plan says "{plan.strategy}"'
         )
     rules, tones = expected_table(plan, alleles)
+    deciding = plan.primary if plan.strategy == "decision_table" else None
+    for meaning in content.genotype_meanings:
+        if meaning.rsid != deciding and meaning.outcome is not None:
+            raise ValueError(
+                f"genotype meaning {meaning.genotype} of {meaning.rsid} has outcome "
+                f'"{meaning.outcome}"; only the primary marker\'s meanings carry an '
+                'outcome, every other meaning has "outcome": null'
+            )
     if plan.strategy == "decision_table":
         if content.primary_marker != plan.primary:
             raise ValueError(

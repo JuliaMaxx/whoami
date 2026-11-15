@@ -18,8 +18,11 @@ Contract used by ``run.py``::
   every finding carries a verbatim ``quote`` of at least eight words that must
   be found in the document text, otherwise it is dropped with a warning. A
   "supports" finding with an allele keeps them only when its quote names the
-  marker (rsID or gene) and the allele letter or its complement; otherwise it
-  becomes "context" without an allele. The locator is where the quote was
+  marker (rsID or gene) and ties the allele letter to an effect ("A allele",
+  "-13910T", the changed side of "G>A"; a complement only with a reverse-strand
+  warning), and a "supports" finding stays one only when its quote states its
+  phenotype; otherwise it becomes "context" without an allele. The locator is
+  where the quote was
   found ("Abstract" or "Full text"). Finding ids continue the ``f<n>``
   sequence."""
 
@@ -32,6 +35,7 @@ from backend.models.trait import Allele, Finding, Source, Support
 
 from .checks import normalize_text
 from .llm import LLMClient, LLMError, LLMUnavailable
+from .phenotype import quote_states_phenotype
 from .types import Acquisition, Document, GwasAssociation, ResolvedMarker, Seed
 
 MAX_DOCUMENT_CHARS = 12_000  # abstract plus full text shown to the model
@@ -310,7 +314,14 @@ def llm_findings(
         items = reply.get("findings")
         for item in (items if isinstance(items, list) else [])[:MAX_MODEL_FINDINGS]:
             finding = model_finding(
-                item, f"f{next_id}", source_id, document, text, resolved, acquisition
+                item,
+                f"f{next_id}",
+                source_id,
+                document,
+                text,
+                resolved,
+                acquisition,
+                seed=seed,
             )
             if finding is not None:
                 found.append(finding)
@@ -350,8 +361,14 @@ def model_finding(
     text: str,
     resolved: dict[str, ResolvedMarker],
     acquisition: Acquisition,
+    *,
+    seed: Seed,
 ) -> Finding | None:
-    """One reply item, validated; None (with a warning) when it cannot be trusted."""
+    """One reply item, validated; None (with a warning) when it cannot be trusted.
+
+    A "supports" finding stays one only when its quote ties the allele to the
+    marker (``quote_names``) and states its phenotype (or, for the trait itself,
+    the trait name or a synonym); otherwise it becomes context without allele."""
     if not isinstance(item, dict):
         return None
     statement, quote = _clean(item.get("statement")), _clean(item.get("quote"))
@@ -380,14 +397,28 @@ def model_finding(
     support = _clean(item.get("support")).lower()
     if support not in SUPPORTS:
         support = "context"
-    if (
-        support == "supports"
-        and allele
-        and not quote_names(quote, rsid, allele, resolved)
+    phenotype = _clean(item.get("phenotype"))
+    if support == "supports" and allele:
+        named = quote_names(quote, rsid, allele, resolved)
+        if named is None:
+            acquisition.warnings.append(
+                f"{document.id}: a supporting model finding became context because "
+                f"its quote does not name {rsid or 'the marker'} with allele "
+                f"{allele} as an effect allele: {quote[:80]!r}"
+            )
+            support, allele = "context", ""
+        elif named != allele:
+            acquisition.warnings.append(
+                f"{document.id}: the quote of a supporting model finding names "
+                f"{named}, the complement of allele {allele} at {rsid}; check that "
+                f"the paper reports the reverse strand: {quote[:80]!r}"
+            )
+    if support == "supports" and not (
+        phenotype and quote_states_phenotype(quote, phenotype, seed.name, seed.synonyms)
     ):
         acquisition.warnings.append(
             f"{document.id}: a supporting model finding became context because its "
-            f"quote does not name {rsid or 'the marker'} and allele {allele}: "
+            f"quote does not state its phenotype {phenotype or '(none given)'!r}: "
             f"{quote[:80]!r}"
         )
         support, allele = "context", ""
@@ -401,7 +432,7 @@ def model_finding(
         support=cast(Support, support),
         rsid=rsid or None,
         allele=cast(Allele, allele) if allele else None,
-        phenotype=_clean(item.get("phenotype")) or None,
+        phenotype=phenotype or None,
         population=_clean(item.get("population")) or None,
         quote=quote,
     )
@@ -409,38 +440,40 @@ def model_finding(
 
 def quote_names(
     quote: str, rsid: str, allele: str, resolved: dict[str, ResolvedMarker]
-) -> bool:
-    """The quote names the marker (rsID or gene) and the allele (or its
-    complement) in allele notation: "A allele", "allele A", "G>A", "-13910T",
-    "AG genotype"."""
+) -> str | None:
+    """The letter the quote ties to an effect for the marker: the allele itself,
+    else its complement (a reverse-strand report), else None.
+
+    The quote must name the marker (rsID or gene) and the letter in effect
+    notation: "A allele", "allele A", "-13910T", "A carriers", "carriers of A",
+    or the changed (right-hand) side of "G>A". A bare genotype ("AG genotype")
+    or the left-hand side of a substitution names no effect allele."""
     marker = resolved.get(rsid)
     if marker is None:
-        return False
+        return None
     names = [rsid, *([marker.gene] if marker.gene else [])]
     if not any(
         re.search(rf"(?<![A-Za-z0-9]){re.escape(name)}(?![0-9])", quote, re.IGNORECASE)
         for name in names
     ):
-        return False
-    letters = (allele, COMPLEMENT[allele])
-    return any(
-        pattern.search(quote)
-        for letter in letters
-        for pattern in _allele_patterns(letter)
-    )
+        return None
+    for letter in (allele, COMPLEMENT[allele]):
+        if any(pattern.search(quote) for pattern in _allele_patterns(letter)):
+            return letter
+    return None
 
 
 def _allele_patterns(letter: str) -> list[re.Pattern[str]]:
-    arrow = r"(?:>|/|->|→|to)"
+    arrow = r"(?:>|->|→|\bto\b)"
+    alone = r"(?![A-Za-z0-9])"
     return [
         re.compile(rf"(?<![A-Za-z]){letter}[- ]?alleles?\b"),  # "A allele", "T-allele"
-        re.compile(rf"\balleles? {letter}(?![A-Za-z])"),  # "allele A"
-        re.compile(rf"(?<![A-Za-z])[ACGT]\s*{arrow}\s*{letter}(?![A-Za-z])"),  # G>A
-        re.compile(rf"(?<![A-Za-z]){letter}\s*{arrow}\s*[ACGT](?![A-Za-z])"),
-        re.compile(rf"\d{{3,}}\*?{letter}(?![A-Za-z])"),  # "-13910T", not "Fig. 2A"
-        re.compile(
-            rf"(?<![A-Za-z])(?:{letter}[ACGT]|[ACGT]{letter})[- ]genotypes?\b"
-        ),  # "AG genotype"
+        re.compile(rf"\balleles? {letter}{alone}"),  # "allele A"
+        re.compile(rf"(?<![A-Za-z])[ACGT]\s*{arrow}\s*{letter}{alone}"),  # G>A: A only
+        # "-13910T", not "Fig. 2A", and not the left side of "13910C>T"
+        re.compile(rf"\d{{3,}}\*?{letter}{alone}(?!\s*(?:>|->|→|/))"),
+        re.compile(rf"(?<![A-Za-z]){letter}[- ]?carriers?\b"),  # "A carriers"
+        re.compile(rf"\bcarriers? of (?:the )?{letter}{alone}"),  # "carriers of A"
     ]
 
 

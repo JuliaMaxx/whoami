@@ -37,7 +37,7 @@ thesis and treat the runs before and after as different conditions.
 One row per sitting, written at the end of the sitting, not from memory the
 next day. Columns:
 
-- `trait_id`, the entry id, for example `lactose_digestion`.
+- `trait_id`, the entry id, for example `lactose_intolerance`.
 - `method`, `manual` or `pipeline`.
 - `phase`, one of `research` (finding and reading sources), `drafting`
   (writing the entry by hand; for the pipeline, preparing the seed, running the
@@ -49,7 +49,7 @@ next day. Columns:
   run record keeps it and the report shows it next to your minutes.
 - `date`, as `YYYY-MM-DD`.
 - `run_id`, pipeline rows only: the run folder name, such as
-  `lactose_digestion-20261120T093000Z`.
+  `lactose_intolerance-20261120T093000Z`.
 - `notes`, anything a reader of the numbers should know ("second run after a
   timeout", "re-read the Crabb paper").
 

@@ -1,9 +1,12 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { useBlocker } from 'react-router-dom';
 
 import Button from '../components/Button';
 import StatPill from '../components/StatPill';
 import TraitDetailView from '../components/TraitDetailView';
-import ApproveBar from '../components/curator/ApproveBar';
+import ApproveBar, {
+  type ApproveChoice,
+} from '../components/curator/ApproveBar';
 import EntryEditor from '../components/curator/EntryEditor';
 import EntryEvidencePanel from '../components/curator/EntryEvidence';
 import EntryList from '../components/curator/EntryList';
@@ -13,9 +16,11 @@ import useCuratorEntries from '../hooks/useCuratorEntries';
 import useCuratorEntry, { type EntryRef } from '../hooks/useCuratorEntry';
 import useCuratorResearch from '../hooks/useCuratorResearch';
 import useCuratorStatus from '../hooks/useCuratorStatus';
-import { approveCuratorEntry } from '../services/curatorApi';
+import {
+  approveCuratorEntry,
+  isEntryChangedError,
+} from '../services/curatorApi';
 import type {
-  ApproveRequest,
   ApproveResponse,
   CatalogName,
   CuratorStatus,
@@ -36,13 +41,51 @@ type Approval = {
   isApproving: boolean;
   result: ApproveResponse | null;
   errorMessage: string;
+  // Refused because the file on disk is not the version on the page.
+  isStale: boolean;
 };
 
 const idleApproval: Approval = {
   isApproving: false,
   result: null,
   errorMessage: '',
+  isStale: false,
 };
+
+const DISCARD_PROMPT = 'Discard the unsaved edits?';
+
+// Unsaved edits survive neither a reload or closed tab (beforeunload) nor a
+// link to another page of the app (the router blocker); both ask first.
+function useLeaveGuard(isDirty: boolean) {
+  useEffect(() => {
+    if (!isDirty) {
+      return undefined;
+    }
+
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [isDirty]);
+
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      isDirty && currentLocation.pathname !== nextLocation.pathname,
+  );
+
+  useEffect(() => {
+    if (blocker.state !== 'blocked') {
+      return;
+    }
+
+    if (window.confirm(`You are leaving the curator. ${DISCARD_PROMPT}`)) {
+      blocker.proceed();
+    } else {
+      blocker.reset();
+    }
+  }, [blocker]);
+}
 
 function catalogOf(summary: EntrySummary): CatalogName {
   if (summary.location !== 'drafts') {
@@ -66,16 +109,33 @@ function CuratorWorkbench({
   const entry = useCuratorEntry(selected);
   const detail = entry.detail;
   const tabIdPrefix = useId();
+  useLeaveGuard(entry.isDirty);
 
   // Every way of leaving the open entry asks first when it has unsaved edits.
   function selectEntry(summary: EntrySummary) {
-    if (entry.isDirty && !window.confirm('Discard the unsaved edits?')) {
+    if (entry.isDirty && !window.confirm(DISCARD_PROMPT)) {
       return false;
     }
 
     setApproval(idleApproval);
     setSelected({ location: summary.location, traitId: summary.trait_id });
     return true;
+  }
+
+  // After a refused save or approval: show the version now on disk.
+  function reloadEntry() {
+    if (
+      entry.isDirty &&
+      !window.confirm(
+        `Reloading shows the file as it is now. ${DISCARD_PROMPT}`,
+      )
+    ) {
+      return;
+    }
+
+    setApproval(idleApproval);
+    void entry.reload();
+    void entries.reload();
   }
 
   function refreshLists() {
@@ -90,7 +150,7 @@ function CuratorWorkbench({
     }
   }
 
-  async function handleApprove(request: ApproveRequest) {
+  async function handleApprove(request: ApproveChoice) {
     if (!detail) {
       return;
     }
@@ -116,10 +176,16 @@ function CuratorWorkbench({
     setApproval({ ...idleApproval, isApproving: true });
 
     try {
+      // The hash of the version on the page: the backend refuses the approval
+      // when the file on disk is no longer that version.
       const result = await approveCuratorEntry(
         source.location,
         source.trait_id,
-        { ...request, overwrite: replaces },
+        {
+          ...request,
+          overwrite: replaces,
+          expected_sha256: detail.content_sha256,
+        },
       );
       refreshLists();
       // A draft moves into the catalog folder on approval, so follow it there;
@@ -128,10 +194,10 @@ function CuratorWorkbench({
         result.summary.location === source.location &&
         result.summary.trait_id === source.trait_id
       ) {
-        setApproval({ isApproving: false, result, errorMessage: '' });
+        setApproval({ ...idleApproval, result });
         void entry.reload();
       } else if (selectEntry(result.summary)) {
-        setApproval({ isApproving: false, result, errorMessage: '' });
+        setApproval({ ...idleApproval, result });
       } else {
         setApproval(idleApproval);
       }
@@ -143,6 +209,7 @@ function CuratorWorkbench({
           error instanceof Error
             ? error.message
             : 'The entry could not be approved.',
+        isStale: isEntryChangedError(error),
       });
     }
   }
@@ -281,6 +348,21 @@ function CuratorWorkbench({
                   </p>
                 ) : null}
               </section>
+
+              {entry.isStale || approval.isStale ? (
+                <div
+                  className="ui-panel-error flex flex-wrap items-center justify-between gap-sm"
+                  role="alert"
+                >
+                  <p>
+                    The file changed on disk since you opened it, so it was not{' '}
+                    {entry.isStale ? 'saved' : 'approved'}. Reload it to review
+                    the version on disk
+                    {entry.isDirty ? '; your unsaved edits will be lost' : ''}.
+                  </p>
+                  <Button onClick={reloadEntry}>Reload entry</Button>
+                </div>
+              ) : null}
 
               <ApproveBar
                 key={`${detail.summary.location}/${detail.summary.trait_id}`}

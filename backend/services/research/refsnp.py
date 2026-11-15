@@ -127,6 +127,18 @@ def _marker(
     for build in BUILDS:
         if build not in sites:
             warnings.append(f"{rsid}: no {build} placement in the RefSNP record")
+    if len(sites) == len(BUILDS):
+        by_build = {build: _snv_alleles(sites[build].spdis) for build in BUILDS}
+        if len(set(by_build.values())) > 1:
+            listed = ", ".join(
+                f"{build} {'/'.join(sorted(letters))}"
+                for build, letters in by_build.items()
+            )
+            warnings.append(
+                f"{rsid}: the single-nucleotide alleles differ between builds "
+                f"({listed}); the GRCh38 alleles are used, check the GRCh37 "
+                "orientation by hand"
+            )
     primary = sites.get("GRCh38") or sites["GRCh37"]
     reference, alternates = _alleles(rsid, primary.spdis, snapshot, warnings)
     return ResolvedMarker(
@@ -180,6 +192,16 @@ def _chromosome(seq_id: str) -> str | None:
         return None
     number = int(match.group(1))
     return OTHER_CHROMOSOMES.get(number, str(number))
+
+
+def _snv_alleles(spdis: list[dict[str, Any]]) -> frozenset[str]:
+    """Every base of the single-nucleotide changes at one placement."""
+    return frozenset(
+        str(spdi[key])
+        for spdi in spdis
+        if _is_snv(spdi)
+        for key in ("deleted_sequence", "inserted_sequence")
+    )
 
 
 def _is_snv(spdi: dict[str, Any]) -> bool:

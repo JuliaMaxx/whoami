@@ -229,6 +229,8 @@ export interface components {
         ApproveRequest: {
             /** Reviewer */
             reviewer: string;
+            /** Expected Sha256 */
+            expected_sha256: string;
             /** Catalog */
             catalog?: ("manual" | "pipeline") | null;
             /**
@@ -760,6 +762,8 @@ export interface components {
         /** SaveEntryRequest */
         SaveEntryRequest: {
             entry: components["schemas"]["TraitEntry-Input"];
+            /** Expected Sha256 */
+            expected_sha256: string;
         };
         /** SearchResponse */
         SearchResponse: {

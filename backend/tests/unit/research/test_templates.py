@@ -20,6 +20,7 @@ LACTOSE_ALLELES: dict[str, list[Allele]] = {
     "rs4988235": ["G", "A"],
     "rs182549": ["C", "T"],
 }
+ALDH2_ALLELES: dict[str, list[Allele]] = {"rs671": ["G", "A"]}
 
 
 def drafted(
@@ -347,8 +348,59 @@ def test_phenotype_must_be_the_trait_to_set_the_direction() -> None:
     assert not templates.phenotype_matches("adult-type hypolactasia", lactose)
     assert not templates.phenotype_matches("milk consumption", lactose)
     assert not templates.phenotype_matches(None, lactose)
-    assert templates.phenotype_matches("alcohol sensitivity", fakes.seed())
+    assert templates.phenotype_matches("Alcohol flushing", fakes.seed())
+    assert templates.phenotype_matches("alcohol flush reaction in adults", fakes.seed())
     assert not templates.phenotype_matches("allergic reaction", fakes.seed())
+    # review probe: one shared word ("alcohol") is not the trait
+    assert not templates.phenotype_matches("alcohol consumption", fakes.seed())
+    assert not templates.phenotype_matches("alcohol dependence", fakes.seed())
+    assert not templates.phenotype_matches("alcohol sensitivity", fakes.seed())
+
+
+def test_a_finding_about_another_alcohol_phenotype_cannot_invert_the_table() -> None:
+    """Review probe: "G allele, higher alcohol consumption" must not make G the
+    counted allele of the alcohol flush reaction table."""
+    consumption = Finding(
+        id="f9",
+        source_id="pmid_2562960",
+        statement="The rs671 G allele was associated with higher alcohol consumption.",
+        locator="Abstract",
+        support="supports",
+        rsid="rs671",
+        allele="G",
+        phenotype="alcohol consumption",
+        quote="carriers of the rs671 G>A variant drank less alcohol per week",
+    )
+    plan = templates.plan_entry(
+        fakes.seed(), fakes.resolved(), ALDH2_ALLELES, [consumption]
+    )
+    assert plan.strategy == "educational"
+    both = [consumption, *fakes.findings()]
+    plan = templates.plan_entry(fakes.seed(), fakes.resolved(), ALDH2_ALLELES, both)
+    assert plan.effect["rs671"] == "A"
+    assert [f.id for f in plan.support["rs671"]] == ["f1"]
+
+
+def test_only_the_word_dominant_makes_one_copy_count() -> None:
+    assert templates.says_dominant("The inactive allele behaves dominantly.")
+    assert templates.says_dominant("The A allele is dominant for flushing.")
+    for statement in (
+        "The A allele is predominantly found in East Asians.",
+        "The A allele acts in a codominant manner for flushing.",
+        "The A allele acts in a co-dominant manner for flushing.",
+        "The effect is semi-dominant.",
+        "The A allele is not dominant for flushing.",
+        "The effect is incompletely dominant.",
+        "The allele is recessive, not dominant.",
+    ):
+        assert not templates.says_dominant(statement), statement
+    flushing = fakes.findings()[0].model_copy(
+        update={"statement": "The A allele is predominantly found in East Asians."}
+    )
+    plan = templates.plan_entry(
+        fakes.seed(), fakes.resolved(), ALDH2_ALLELES, [flushing]
+    )
+    assert plan.strategy == "decision_table" and not plan.dominant
 
 
 def test_a_finding_about_the_opposite_phenotype_keeps_the_entry_educational() -> None:
@@ -408,3 +460,22 @@ def test_only_supporting_findings_choose_the_studied_allele() -> None:
     )
     assert literature_allele("rs182549", [other, trait], lactose_seed()) == "T"
     assert literature_allele("rs182549", [other], lactose_seed()) == "C"
+
+
+def test_template_summaries_name_no_quantity_beyond_two() -> None:
+    """The summaries follow the outcome rule now: three markers are "several"."""
+    resolved = {**lactose_resolved(), **fakes.resolved()}
+    alleles: dict[str, list[Allele]] = {**LACTOSE_ALLELES, **ALDH2_ALLELES}
+    context = [f.model_copy(update={"support": "context"}) for f in lactose_findings()]
+    for findings in (lactose_findings(), context):
+        entry = templates.draft_entry(
+            lactose_seed(),
+            resolved,
+            alleles,
+            [*lactose_sources(), *fakes.sources()],
+            findings,
+            provenance=fakes.provenance(),
+        )
+        results = check_entry(entry, resolved)
+        assert not has_errors(results), [r.message for r in results]
+    assert "explains several markers" in entry.texts.model_limit_summary

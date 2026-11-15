@@ -77,7 +77,7 @@ def findings() -> list[Finding]:
             support="supports",
             rsid="rs671",
             allele="A",
-            phenotype="alcohol sensitivity",
+            phenotype="alcohol flushing",
             quote="the inactive ALDH2 allele is dominant",
         ),
         Finding(

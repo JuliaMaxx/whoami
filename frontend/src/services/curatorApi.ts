@@ -29,6 +29,16 @@ export class CuratorApiError extends Error {
   }
 }
 
+// The backend answers 409 with this wording when the file on disk no longer
+// has the content hash the page opened; other 409s are approval conflicts.
+export function isEntryChangedError(error: unknown) {
+  return (
+    error instanceof CuratorApiError &&
+    error.status === 409 &&
+    error.details.some((detail) => detail.includes('changed on disk'))
+  );
+}
+
 function isValidationError(item: unknown): item is ValidationError {
   return typeof item === 'object' && item !== null && 'msg' in item;
 }
@@ -111,9 +121,12 @@ export function saveCuratorEntry(
   location: EntryLocation,
   traitId: string,
   entry: TraitEntry,
+  // The content_sha256 of the version the page opened; the backend refuses
+  // the save (409) when the file on disk has changed since.
+  expectedSha256: string,
   signal?: AbortSignal,
 ) {
-  const body: SaveEntryRequest = { entry };
+  const body: SaveEntryRequest = { entry, expected_sha256: expectedSha256 };
   return request<EntryDetail>(
     entryPath(location, traitId),
     jsonInit('PUT', body),
