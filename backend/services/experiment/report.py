@@ -1,9 +1,10 @@
 """Tabulate the thesis measures from what the experiment leaves on disk.
 
 Every input is optional: ``curation/effort.csv``, ``curation/readability.csv``,
-``curation/runs/*/run.json``, the pipeline drafts, the two catalogs and the
-DNA fixtures. A missing input gives an empty table; a malformed row or file is
-listed under problems and skipped, never raised."""
+``curation/runs/*/run.json``, the pipeline drafts, the manual first passes in
+``curation/first-pass/manual``, the two catalogs and the DNA fixtures. A
+missing input gives an empty table; a malformed row or file is listed under
+problems and skipped, never raised."""
 
 import csv
 from pathlib import Path
@@ -12,13 +13,14 @@ from typing import Literal, TypeVar
 from pydantic import Field, ValidationError
 
 from backend.models.api import CatalogName, TraitAnalysisMetrics
-from backend.models.trait import TraitEntry
+from backend.models.trait import EDUCATIONAL, UNAVAILABLE, TraitEntry
 from backend.services.catalog import Catalog, load_catalogs, read_entry
 from backend.services.evaluator import evaluate
 from backend.services.ingest import decode_upload, read_upload
 from backend.services.research.types import RunRecord
 
-from .diff import DiffResult, ExperimentModel, diff_entries
+from .diff import AlleleCheck, DiffResult, ExperimentModel, diff_entries
+from .slots import slots
 
 Method = Literal["manual", "pipeline"]
 Phase = Literal["research", "drafting", "review", "approval"]
@@ -105,17 +107,26 @@ class RunSummary(ExperimentModel):
 
 class DraftDiff(ExperimentModel):
     trait_id: str
+    method: Method
     first_pass: str  # the draft file, relative to the root
     diff: DiffResult
 
 
 class Agreement(ExperimentModel):
-    """One fixture through both catalogs' entry for one trait."""
+    """One fixture through both catalogs' entry for one trait, compared by
+    meaning. The two entries name their outcome keys independently, so the keys
+    are shown but never compared: the entries agree when the result (the
+    outcome's tone, or ``unavailable`` / ``educational``) and the reading of
+    the primary marker are the same."""
 
     fixture: str
     trait_id: str
     manual_outcome: str
     pipeline_outcome: str
+    manual_result: str
+    pipeline_result: str
+    manual_primary: str  # "rs671 found AG"; "" for an educational entry
+    pipeline_primary: str
     agree: bool
     # rsid -> status (and genotype when found); filled only when they disagree.
     manual_markers: dict[str, str] = Field(default_factory=dict)
@@ -149,13 +160,14 @@ def build_report(root: Path) -> Report:
     for name, catalog in catalogs.items():
         for file_name, reason in catalog.skipped.items():
             problems.append(f"{name} catalog: {file_name} skipped ({reason})")
-    effort, totals = _effort(effort_rows)
+    effort, totals = _effort([row for _, row in effort_rows])
+    ratings = _known_slots(readability_rows, catalogs, problems)
     return Report(
         effort=effort,
         effort_totals=totals,
-        readability=_readability(readability_rows),
+        readability=_readability(ratings),
         runs=[_run_summary(record) for _, record in runs],
-        diffs=_draft_diffs(root, catalogs["pipeline"], runs, problems),
+        diffs=_draft_diffs(root, catalogs, runs, problems),
         agreement=_agreement(root, catalogs, problems),
         problems=problems,
     )
@@ -166,10 +178,11 @@ def build_report(root: Path) -> Report:
 
 def _read_csv(
     path: Path, columns: tuple[str, ...], model: type[Row], problems: list[str]
-) -> list[Row]:
+) -> list[tuple[int, Row]]:
+    """Valid rows with their line numbers; invalid ones become problems."""
     if not path.is_file():
         return []
-    rows: list[Row] = []
+    rows: list[tuple[int, Row]] = []
     with path.open(encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         missing = [name for name in columns if name not in (reader.fieldnames or [])]
@@ -184,7 +197,7 @@ def _read_csv(
                 if name in values:
                     values[name] = values[name].lower()
             try:
-                rows.append(model.model_validate(values))
+                rows.append((number, model.model_validate(values)))
             except ValidationError as error:
                 problems.append(f"{path.name} line {number}: {_describe(error)}")
     return rows
@@ -254,6 +267,32 @@ def _effort(rows: list[EffortRow]) -> tuple[list[Effort], list[EffortTotal]]:
     return effort, totals
 
 
+def _known_slots(
+    rows: list[tuple[int, ReadabilityRow]],
+    catalogs: dict[CatalogName, Catalog],
+    problems: list[str],
+) -> list[ReadabilityRow]:
+    """Ratings whose slot is a text of the approved entry they rate; the rest
+    are listed as problems and left out of the means."""
+    known: dict[tuple[str, Method], set[str]] = {}
+    kept: list[ReadabilityRow] = []
+    for number, row in rows:
+        entry = catalogs[row.method].traits.get(row.trait_id)
+        where = f"readability.csv line {number}"
+        if entry is None:
+            problems.append(f"{where}: no approved {row.method} entry {row.trait_id!r}")
+            continue
+        names = known.setdefault((row.trait_id, row.method), set(slots(entry)))
+        if row.slot not in names:
+            problems.append(
+                f"{where}: unknown slot {row.slot!r} for the {row.method} entry "
+                f"{row.trait_id!r}"
+            )
+            continue
+        kept.append(row)
+    return kept
+
+
 def _readability(rows: list[ReadabilityRow]) -> list[Readability]:
     grouped: dict[tuple[str, Method], list[ReadabilityRow]] = {}
     for row in rows:
@@ -285,15 +324,19 @@ def _run_summary(record: RunRecord) -> RunSummary:
 
 def _draft_diffs(
     root: Path,
-    pipeline: Catalog,
+    catalogs: dict[CatalogName, Catalog],
     runs: list[tuple[Path, RunRecord]],
     problems: list[str],
 ) -> list[DraftDiff]:
+    """Every approved entry of either method that has a first pass on disk."""
+    found: list[tuple[str, Method, Path, TraitEntry]] = []
+    for method in METHODS:
+        for trait_id, approved in catalogs[method].traits.items():
+            path = _first_pass(root, method, approved, runs)
+            if path is not None:
+                found.append((trait_id, method, path, approved))
     diffs: list[DraftDiff] = []
-    for trait_id, approved in sorted(pipeline.traits.items()):
-        path = _first_pass(root, approved, runs)
-        if path is None:
-            continue
+    for trait_id, method, path, approved in sorted(found, key=lambda x: x[:2]):
         try:
             draft = read_entry(path)
         except (OSError, ValueError) as error:
@@ -302,6 +345,7 @@ def _draft_diffs(
         diffs.append(
             DraftDiff(
                 trait_id=trait_id,
+                method=method,
                 first_pass=_relative(path, root),
                 diff=diff_entries(draft, approved),
             )
@@ -310,10 +354,18 @@ def _draft_diffs(
 
 
 def _first_pass(
-    root: Path, approved: TraitEntry, runs: list[tuple[Path, RunRecord]]
+    root: Path,
+    method: Method,
+    approved: TraitEntry,
+    runs: list[tuple[Path, RunRecord]],
 ) -> Path | None:
-    """The untouched pipeline output: the draft of the run the entry names, else
-    the newest run of the trait, else the working draft in curation/drafts."""
+    """A manual entry's first pass is the copy in curation/first-pass/manual.
+    A pipeline entry's is its untouched output: the draft of the run the entry
+    names, else the newest run of the trait, else the working draft in
+    curation/drafts."""
+    if method == "manual":
+        copy = root / "curation" / "first-pass" / "manual" / f"{approved.id}.json"
+        return copy if copy.is_file() else None
     candidates = [
         run_dir / "draft.json"
         for run_dir, record in runs
@@ -344,13 +396,18 @@ def _agreement(
         for trait_id in shared:
             first = evaluate(manual[trait_id], upload)
             second = evaluate(pipeline[trait_id], upload)
-            agree = first.outcome == second.outcome
+            reading = (_result(first), _primary(first))
+            agree = reading == (_result(second), _primary(second))
             rows.append(
                 Agreement(
                     fixture=_relative(path, root),
                     trait_id=trait_id,
                     manual_outcome=first.outcome,
                     pipeline_outcome=second.outcome,
+                    manual_result=_result(first),
+                    pipeline_result=_result(second),
+                    manual_primary=_primary(first),
+                    pipeline_primary=_primary(second),
                     agree=agree,
                     manual_markers={} if agree else _statuses(first),
                     pipeline_markers={} if agree else _statuses(second),
@@ -359,11 +416,27 @@ def _agreement(
     return rows
 
 
+def _result(metrics: TraitAnalysisMetrics) -> str:
+    """What the outcome means to a reader, independent of its key."""
+    if metrics.outcome in (UNAVAILABLE, EDUCATIONAL):
+        return metrics.outcome
+    return metrics.tone
+
+
+def _primary(metrics: TraitAnalysisMetrics) -> str:
+    """The primary marker as the entry read it from the file."""
+    primary = [item for item in metrics.markers if item.role == "primary"]
+    return ", ".join(
+        f"{item.rsid} {_status(item.status, item.genotype)}" for item in primary
+    )
+
+
+def _status(status: str, genotype: str | None) -> str:
+    return status + (f" {genotype}" if genotype else "")
+
+
 def _statuses(metrics: TraitAnalysisMetrics) -> dict[str, str]:
-    return {
-        item.rsid: item.status + (f" {item.genotype}" if item.genotype else "")
-        for item in metrics.markers
-    }
+    return {item.rsid: _status(item.status, item.genotype) for item in metrics.markers}
 
 
 # --- markdown ------------------------------------------------------------------
@@ -436,6 +509,7 @@ def render_markdown(report: Report) -> str:
         "First pass versus approved entry (slots by path)",
         [
             "trait",
+            "method",
             "first pass",
             "texts changed",
             "texts added",
@@ -447,20 +521,38 @@ def render_markdown(report: Report) -> str:
             "facts unchanged",
             "findings rejected",
             "findings added",
-            "alleles changed",
+            "citations accurate",
+            "citations corrected",
+            "paragraphs citing a finding",
+            "alleles",
             "outcomes changed",
         ],
         [_diff_row(item) for item in report.diffs],
     )
     lines += _table(
-        "Outcome agreement on the DNA fixtures",
-        ["fixture", "trait", "manual", "pipeline", "agree", "marker statuses"],
+        "Outcome agreement on the DNA fixtures (by result and primary reading)",
+        [
+            "fixture",
+            "trait",
+            "manual outcome",
+            "pipeline outcome",
+            "manual result",
+            "pipeline result",
+            "manual primary",
+            "pipeline primary",
+            "agree",
+            "marker statuses",
+        ],
         [
             [
                 row.fixture,
                 row.trait_id,
                 row.manual_outcome,
                 row.pipeline_outcome,
+                row.manual_result,
+                row.pipeline_result,
+                row.manual_primary,
+                row.pipeline_primary,
                 _yes(row.agree),
                 _disagreement(row),
             ]
@@ -481,6 +573,7 @@ def _diff_row(item: DraftDiff) -> list[str]:
     diff = item.diff
     return [
         item.trait_id,
+        item.method,
         item.first_pass,
         *(
             str(value)
@@ -494,9 +587,41 @@ def _diff_row(item: DraftDiff) -> list[str]:
         ),
         _listing(diff.findings_rejected),
         _listing(diff.findings_added),
-        _listing(diff.alleles_changed),
+        citation_accuracy(diff),
+        _listing(diff.citations.corrected),
+        paragraphs_cited(diff),
+        "; ".join(allele_check(check) for check in diff.alleles),
         _listing(diff.outcomes_changed),
     ]
+
+
+def citation_accuracy(diff: DiffResult) -> str:
+    """First-pass findings kept with source, locator and quote unchanged."""
+    citations = diff.citations
+    accuracy = citations.accuracy
+    share = "" if accuracy is None else f" ({_number(accuracy * 100)}%)"
+    return f"{citations.accurate} of {citations.findings}{share}"
+
+
+def paragraphs_cited(diff: DiffResult) -> str:
+    citations = diff.citations
+    return (
+        f"{citations.cited_first_pass} of {citations.paragraphs_first_pass} -> "
+        f"{citations.cited_approved} of {citations.paragraphs_approved}"
+    )
+
+
+def allele_check(check: AlleleCheck) -> str:
+    if check.verdict in ("added", "removed"):
+        return f"{check.rsid} {check.verdict}"
+    if check.verdict == "unchanged":
+        effect = f", effect {check.effect_after}" if check.effect_after else ""
+        return f"{check.rsid} unchanged ({check.studied_after}{effect})"
+    return (
+        f"{check.rsid} {check.verdict}: studied {check.studied_before} -> "
+        f"{check.studied_after}, effect {check.effect_before or 'none'} -> "
+        f"{check.effect_after or 'none'}"
+    )
 
 
 def _disagreement(row: Agreement) -> str:

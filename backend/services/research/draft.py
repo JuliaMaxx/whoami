@@ -15,7 +15,10 @@ Contract used by ``run.py``::
 - The model sees the markers, alleles, sources, findings and short paper
   excerpts but writes none of them: a reply that names a marker outside
   ``resolved`` or cites a finding id that does not exist is rejected. It only
-  ever cites finding ids."""
+  ever cites finding ids.
+- The decision logic is ``templates.plan_entry``'s: a reply whose strategy,
+  primary marker, rules or outcome tones differ from the plan is rejected (and
+  retried once), so the model cannot invert the table."""
 
 import hashlib
 import json
@@ -25,7 +28,16 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from backend.models.trait import Allele, Finding, Provenance, Source, TraitEntry
+from backend.models.trait import (
+    EDUCATIONAL,
+    UNAVAILABLE,
+    Allele,
+    Finding,
+    Provenance,
+    Source,
+    Tone,
+    TraitEntry,
+)
 
 from .assemble import assemble_entry
 from .llm import LLMClient
@@ -84,6 +96,7 @@ def draft_entry(
         documents,
         schema=_read(prompts_dir / SCHEMA),
     )
+    plan = plan_entry(seed, resolved, alleles, findings)
     attempt, reason = user, ""
     for _ in range(2):
         reply = llm.complete_json(system, attempt)
@@ -91,6 +104,7 @@ def draft_entry(
         try:
             content = DraftContent.model_validate(reply)
             guard_content(content, resolved, findings)
+            guard_plan(content, plan, alleles)
             return assemble_entry(
                 seed, resolved, alleles, sources, findings, content, provenance
             )
@@ -130,6 +144,74 @@ def guard_content(
                 f"{slot} cites unknown finding ids {unknown}; cite only the ids "
                 "listed under Findings"
             )
+
+
+def expected_table(
+    plan: Plan, alleles: dict[str, list[Allele]]
+) -> tuple[dict[str, str], dict[str, Tone]]:
+    """The rules (genotype -> outcome key) and outcome tones the plan allows."""
+    if plan.strategy == "educational":
+        return {}, {EDUCATIONAL: "uncertain"}
+    allele = plan.effect[plan.primary]
+    rules: dict[str, str] = {}
+    tones: dict[str, Tone] = {}
+    for genotype in plan.genotypes(plan.primary, alleles):
+        copies = genotype.count(allele)
+        rules[_genotype(genotype)] = OUTCOME_KEYS[copies]
+        tones[OUTCOME_KEYS[copies]] = plan.tone(copies)
+    return rules, tones
+
+
+def guard_plan(
+    content: DraftContent, plan: Plan, alleles: dict[str, list[Allele]]
+) -> None:
+    """The model writes the words of the table, never its logic: strategy,
+    primary marker, every rule and every outcome tone must be the plan's.
+    Raises ``ValueError``."""
+    if content.strategy != plan.strategy:
+        raise ValueError(
+            f'strategy is "{content.strategy}"; the plan says "{plan.strategy}"'
+        )
+    rules, tones = expected_table(plan, alleles)
+    if plan.strategy == "decision_table":
+        if content.primary_marker != plan.primary:
+            raise ValueError(
+                f"primary_marker is {content.primary_marker}; the plan says "
+                f"{plan.primary}"
+            )
+        written: dict[str, str] = {}
+        for rule in content.rules:
+            written[_genotype(rule.genotype)] = rule.outcome
+        if written != rules:
+            raise ValueError(
+                f"rules are {written}; the plan says exactly {rules} (genotype -> "
+                "outcome key)"
+            )
+        for meaning in content.genotype_meanings:
+            if meaning.rsid != plan.primary or meaning.outcome is None:
+                continue
+            expected = rules.get(_genotype(meaning.genotype))
+            if meaning.outcome != expected:
+                raise ValueError(
+                    f"genotype meaning {meaning.genotype} of {meaning.rsid} has "
+                    f'outcome "{meaning.outcome}"; its rule says "{expected}"'
+                )
+    elif content.rules:
+        raise ValueError("an educational entry has no rules; return rules: []")
+    written_tones = {
+        outcome.key: outcome.tone
+        for outcome in content.outcomes
+        if outcome.key != UNAVAILABLE  # added by assemble_entry when missing
+    }
+    if written_tones != tones:
+        raise ValueError(
+            f"outcomes are {written_tones} (key: tone); the plan says exactly "
+            f"{tones}"
+        )
+
+
+def _genotype(genotype: str) -> str:
+    return "".join(sorted(genotype.strip().upper()))
 
 
 def citations(content: DraftContent) -> Iterator[tuple[str, list[str]]]:
@@ -238,8 +320,8 @@ def _plan_lines(
 ) -> list[str]:
     if plan.strategy == "educational":
         return [
-            '- strategy: "educational" (no supporting finding names an allele for '
-            "any marker); primary_marker: null; rules: []",
+            '- strategy: "educational" (no supporting finding names an allele of '
+            "any marker for the trait itself); primary_marker: null; rules: []",
             '- outcomes: exactly one, with key "educational" and tone "uncertain", '
             "citing the findings it rests on",
             '- every genotype meaning has "outcome": null',

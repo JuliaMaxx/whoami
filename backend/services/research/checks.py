@@ -21,6 +21,19 @@ LENGTH_TARGETS: dict[str, tuple[int, int]] = {
 }
 IDENTIFIER = re.compile(r"\b(?:rs\d+|GRCh3[78]|[A-Z][A-Z0-9]*\d[A-Z0-9]*)\b")
 INCLUDED_WORDING = re.compile(r"\bincluded (?:research|stud(?:y|ies))\b", re.IGNORECASE)
+# Quantities in words. "no", "one" and "two" stay allowed: they count allele
+# copies, which is how outcome texts must say it.
+NUMBER_WORDS = re.compile(
+    r"%|\b(?:percent(?:age)?s?|per cent|probabilit(?:y|ies)|odds(?: ratios?)?"
+    r"|risk scores?|chances?|hazard ratios?|relative risks?|fold"
+    r"|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen"
+    r"|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty"
+    r"|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?"
+    r"|half|halves|quarters?|third|thirds|dozens?|twice|thrice|zero)\b",
+    re.IGNORECASE,
+)
+COMPLEMENT = {"A": "T", "T": "A", "C": "G", "G": "C"}
+PALINDROMIC = ({"A", "T"}, {"C", "G"})
 
 
 def word_count(text: str) -> int:
@@ -83,12 +96,38 @@ def _check_markers(
                 _error("marker_unresolved", f"{marker.rsid}: not resolved in RefSNP")
             )
             continue
+        pair = "/".join(marker.alleles)
         if not set(marker.alleles) <= set(reference.alleles):
             results.append(
                 _error(
                     "allele_orientation",
-                    f"{marker.rsid}: alleles {'/'.join(marker.alleles)} are not "
-                    f"among the RefSNP alleles {'/'.join(reference.alleles)}",
+                    f"{marker.rsid}: alleles {pair} are not among the RefSNP "
+                    f"alleles {'/'.join(reference.alleles)}",
+                )
+            )
+            flipped = {COMPLEMENT.get(allele, allele) for allele in marker.alleles}
+            if flipped <= set(reference.alleles):
+                results.append(
+                    _warning(
+                        "allele_reverse_strand",
+                        f"{marker.rsid}: {pair} is the complement of alleles at "
+                        "this site; the pair looks like a reverse-strand report",
+                    )
+                )
+        if reference.reference_allele not in marker.alleles:
+            results.append(
+                _error(
+                    "reference_not_studied",
+                    f"{marker.rsid}: the reference allele "
+                    f"{reference.reference_allele} is not in the studied pair {pair}",
+                )
+            )
+        if set(marker.alleles) in PALINDROMIC:
+            results.append(
+                _warning(
+                    "palindromic_site",
+                    f"{marker.rsid}: {pair} is an A/T or C/G site; the strand cannot "
+                    "be told from the alleles, so check the orientation by hand",
                 )
             )
         for placement in reference.placements:
@@ -164,6 +203,20 @@ def _check_outcomes(entry: TraitEntry, results: list[CheckResult]) -> None:
                         "number_in_outcome",
                         f"outcome {key}.{field}: no numbers in outcome texts; spell "
                         "out allele copy counts",
+                    )
+                )
+            words = sorted(
+                {
+                    m.group(0).lower()
+                    for m in NUMBER_WORDS.finditer(strip_identifiers(text))
+                }
+            )
+            if words:
+                results.append(
+                    _error(
+                        "quantity_in_outcome",
+                        f"outcome {key}.{field}: no quantities or probabilities in "
+                        f"outcome texts (found {', '.join(words)})",
                     )
                 )
 

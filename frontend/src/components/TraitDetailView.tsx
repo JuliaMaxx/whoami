@@ -21,12 +21,14 @@ const explanationModes: {
 
 type Props = {
   traitDetail: TraitCatalogDetail;
+  // The curator preview sits under the page's own h1, so it asks for an h2.
+  titleAs?: 'h1' | 'h2';
 };
 
 // The public rendering of one catalog trait. TraitDetailPage shows it for a
 // served trait and the curator page shows it for an entry's preview, so what
 // the curator approves is literally what visitors will see.
-function TraitDetailView({ traitDetail }: Props) {
+function TraitDetailView({ traitDetail, titleAs: Title = 'h1' }: Props) {
   const [explanationMode, setExplanationMode] =
     useState<ExplanationMode>('simple');
 
@@ -45,7 +47,7 @@ function TraitDetailView({ traitDetail }: Props) {
         <div className="ui-detail-hero-layout">
           <div>
             <p className="ui-eyebrow">{traitDetail.category}</p>
-            <h1 className="ui-detail-title">{traitDetail.name}</h1>
+            <Title className="ui-detail-title">{traitDetail.name}</Title>
             <p className="ui-detail-lede-lg">{traitDetail.description}</p>
             <p className="ui-detail-note">
               Educational catalog entry. Not medical advice; every outcome is an

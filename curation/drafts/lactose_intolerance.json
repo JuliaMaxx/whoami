@@ -24,7 +24,7 @@
   "texts": {
     "description": "This trait describes what the included research reports about lactose digestion ability and its MCM6 markers.",
     "simple_summary": "No personal outcome is derived; the markers are explained from the included research.",
-    "technical_summary": "This trait reads rs4988235 in MCM6 (alleles G/A) plus one further marker; no included study supports an allele of it for lactose digestion ability; nothing is derived.",
+    "technical_summary": "This trait reads rs4988235 in MCM6 (alleles G/A) plus one further marker; no included study supports an allele of it; nothing is derived.",
     "model_limit_summary": "This entry explains two markers from the included research and derives no personal outcome; it does not model other genes, non-genetic factors, severity or risk.",
     "layers": {
       "simple": [
@@ -306,10 +306,10 @@
   ],
   "provenance": {
     "method": "pipeline",
-    "run_id": "lactose_intolerance-20261115T015744Z",
+    "run_id": "lactose_intolerance-20261115T085308Z",
     "generator": "whoami-research/2",
     "prompt_version": null,
-    "drafted_at": "2026-11-15T01:57:50.049894Z",
+    "drafted_at": "2026-11-15T08:53:15.138323Z",
     "notes": null
   },
   "review": {

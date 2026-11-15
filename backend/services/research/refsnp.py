@@ -33,6 +33,7 @@ RSID = re.compile(r"^rs\d+$")
 CHROMOSOME_SEQ_ID = re.compile(r"^NC_(\d{6})\.\d+$")  # NC_000012.12: chromosome 12
 AUTOSOMES = {str(number) for number in range(1, 23)}
 OTHER_CHROMOSOMES = {23: "X", 24: "Y", 12920: "MT"}
+USABLE_KEYS = ("primary_snapshot_data", "merged_snapshot_data", "merged_into")
 
 
 class ResolveError(ValueError):
@@ -79,6 +80,11 @@ def _record(rsid: str, cache_dir: Path, fetch: Fetch) -> dict[str, Any]:
     if status != 200:
         raise ResolveError(f"{rsid}: RefSNP answered HTTP {status} for {url}")
     record = _parse(rsid, body, url)
+    if not any(key in record for key in USABLE_KEYS):
+        # A 200 can still carry an error record; caching it would hide the
+        # marker until someone deletes the file.
+        detail = record.get("error") or record.get("message") or "no snapshot data"
+        raise ResolveError(f"{rsid}: RefSNP returned an unusable record ({detail})")
     cache_dir.mkdir(parents=True, exist_ok=True)
     path.write_bytes(body)
     return record

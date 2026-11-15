@@ -45,7 +45,9 @@ function EntryList({
       ) : null}
 
       {isLoading && entries.length === 0 ? (
-        <p className="ui-item-body">Loading entries...</p>
+        <p className="ui-item-body" role="status">
+          Loading entries...
+        </p>
       ) : null}
 
       <div
@@ -87,9 +89,15 @@ function EntryList({
                             <EntryStateBadge state={entry.state} />
                           </div>
                           <p className="ui-detail-note mt-2xs">
-                            {entry.trait_id} · {entry.method} · errors{' '}
+                            {entry.trait_id}
+                            {entry.method ? ` · ${entry.method}` : ''} · errors{' '}
                             {entry.errors} · warnings {entry.warnings}
                           </p>
+                          {entry.error ? (
+                            <p className="mt-2xs text-xs leading-regular text-warning-content break-words">
+                              {entry.error}
+                            </p>
+                          ) : null}
                           {entry.state === 'edited' ? (
                             <p className="mt-2xs text-xs leading-regular text-warning-content">
                               Changed on disk since it was approved; the catalog

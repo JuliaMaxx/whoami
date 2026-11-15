@@ -2,8 +2,13 @@
 
 Every step is timed and recorded in ``curation/runs/<run_id>/run.json``;
 failures are recorded there, never hidden. The model drafter is used when an
-endpoint answers, otherwise the template drafter; the draft always validates."""
+endpoint answers, otherwise the template drafter; the draft always validates.
 
+``inputs.json`` next to it keeps the seed, the limit and every saved response
+(acquisition and RefSNP) with its URL and SHA-256: the input of ``replay``.
+Model steps are skipped once the run is older than ``RUN_DEADLINE_SECONDS``."""
+
+import hashlib
 import json
 import time
 from collections.abc import Callable
@@ -22,7 +27,7 @@ from . import draft as draft_module
 from . import findings as findings_module
 from . import refsnp as refsnp_module
 from . import templates as templates_module
-from .assemble import studied_alleles
+from .assemble import default_alleles, palindromic_warning, studied_alleles
 from .checks import check_entry
 from .llm import LLMClient, LLMConfig
 from .seeds import SEEDS_PATH, load_seeds, seed_for
@@ -31,7 +36,9 @@ from .types import (
     Fetch,
     LLMRecord,
     ResolvedMarker,
+    RunInputs,
     RunRecord,
+    SavedResponse,
     Seed,
     StepRecord,
 )
@@ -44,6 +51,8 @@ PROMPTS_DIR = ROOT / "curation" / "prompts"
 GENERATOR = "whoami-research/2"
 MAX_MARKERS = 4
 USER_AGENT = "whoami-research/2 (educational trait catalog)"
+RUN_DEADLINE_SECONDS = 540.0  # model steps are skipped after nine minutes
+INPUTS_FILE = "inputs.json"
 
 T = TypeVar("T")
 
@@ -82,12 +91,32 @@ class Run:
         run_dir: Path,
         record: RunRecord,
         now: Callable[[], datetime],
+        *,
+        limit: int = 10,
+        deadline_seconds: float = RUN_DEADLINE_SECONDS,
     ) -> None:
         self.seed = seed
         self.run_dir = run_dir
         self.record = record
         self.now = now
         self.clock = time.perf_counter()
+        self.deadline = self.clock + deadline_seconds
+        self.inputs = RunInputs(seed=seed, limit=limit)
+
+    def past_deadline(self, name: str) -> bool:
+        """True (with a skipped step and a warning) once the run deadline passed."""
+        if time.perf_counter() <= self.deadline:
+            return False
+        self.record.steps.append(
+            StepRecord(
+                name=name, status="skipped", seconds=0, detail="run deadline passed"
+            )
+        )
+        self.record.warnings.append(
+            f"{name} was skipped: the run passed its deadline of "
+            f"{round(self.deadline - self.clock)} s"
+        )
+        return True
 
     def step(self, name: str, work: Callable[[], T], *, fatal: bool = True) -> T | None:
         tick = time.perf_counter()
@@ -116,22 +145,101 @@ class Run:
 
     def save(self) -> None:
         self.record.seconds = round(time.perf_counter() - self.clock, 3)
-        (self.run_dir / "run.json").write_text(
-            json.dumps(
-                self.record.model_dump(mode="json"), indent=2, ensure_ascii=False
+        for name, model in (("run.json", self.record), (INPUTS_FILE, self.inputs)):
+            (self.run_dir / name).write_text(
+                json.dumps(model.model_dump(mode="json"), indent=2, ensure_ascii=False)
+                + "\n",
+                encoding="utf-8",
             )
-            + "\n",
-            encoding="utf-8",
-        )
+
+    def recording(self, fetch: Fetch, prefix: str) -> Fetch:
+        """``fetch`` that saves every response (or failure) into the run folder
+        and ``inputs.json``, like the acquisition does."""
+
+        def get(url: str) -> tuple[int, bytes]:
+            number = sum(r.id.startswith(f"{prefix}-") for r in self.inputs.responses)
+            saved = SavedResponse(
+                id=f"{prefix}-{number + 1:03d}",
+                url=url,
+                reason=f"{prefix} request",
+                elapsed_seconds=0,
+            )
+            self.inputs.responses.append(saved)
+            tick = time.perf_counter()
+            try:
+                status, body = fetch(url)
+            except Exception as error:
+                saved.elapsed_seconds = round(time.perf_counter() - tick, 3)
+                saved.error = f"{type(error).__name__}: {error}"[:500]
+                raise
+            saved.elapsed_seconds = round(time.perf_counter() - tick, 3)
+            saved.status = status
+            saved.path = f"responses/{saved.id}.json"
+            saved.sha256 = hashlib.sha256(body).hexdigest()
+            if status != 200:
+                saved.error = f"HTTP {status}"
+            (self.run_dir / "responses").mkdir(parents=True, exist_ok=True)
+            (self.run_dir / saved.path).write_bytes(body)
+            return status, body
+
+        return get
+
+    def keep_refsnp(self, rsid: str, marker: ResolvedMarker, cache_dir: Path) -> None:
+        """Copy the cached RefSNP record(s) a marker was resolved from into the
+        run folder, so a replay needs neither the cache nor the network."""
+        current = "rs" + marker.url.rstrip("/").rsplit("/", 1)[-1].removeprefix("rs")
+        saved = {response.url for response in self.inputs.responses}
+        for name in dict.fromkeys([rsid, current]):
+            cached = cache_dir / f"{name}.json"
+            url = refsnp_module.REFSNP_URL.format(number=name[2:])
+            if url in saved or not cached.is_file():
+                continue
+            body = cached.read_bytes()
+            path = f"responses/refsnp-{name}.json"
+            (self.run_dir / "responses").mkdir(parents=True, exist_ok=True)
+            (self.run_dir / path).write_bytes(body)
+            self.inputs.responses.append(
+                SavedResponse(
+                    id=f"refsnp-{name}",
+                    url=url,
+                    reason=f"RefSNP record {name}",
+                    path=path,
+                    sha256=hashlib.sha256(body).hexdigest(),
+                    status=200,
+                    elapsed_seconds=0,
+                )
+            )
 
 
-def literature_allele(rsid: str, findings: list[Finding]) -> str | None:
-    """The allele the supporting literature names for a marker, if any."""
-    for support in ("supports", "contradicts", "context"):
-        for finding in findings:
-            if finding.rsid == rsid and finding.allele and finding.support == support:
-                return finding.allele
-    return None
+def literature_allele(rsid: str, findings: list[Finding], seed: Seed) -> str | None:
+    """The allele a supporting finding names for a marker, if any; a finding
+    about the trait itself (its phenotype matches) comes first. Context and
+    contradicting findings never choose the allele."""
+    supporting = [
+        finding
+        for finding in findings
+        if finding.rsid == rsid and finding.allele and finding.support == "supports"
+    ]
+    matching = [
+        f for f in supporting if templates_module.phenotype_matches(f.phenotype, seed)
+    ]
+    first = next(iter([*matching, *supporting]), None)
+    return first.allele if first is not None else None
+
+
+def make_run_dir(runs_dir: Path, base: str) -> tuple[str, Path]:
+    """``runs_dir/base``, or ``base-2``, ``base-3`` ... when a run of the same
+    trait started in the same second."""
+    run_id, number = base, 1
+    while True:
+        run_dir = runs_dir / run_id
+        try:
+            run_dir.mkdir(parents=True, exist_ok=False)
+        except FileExistsError:
+            number += 1
+            run_id = f"{base}-{number}"
+            continue
+        return run_id, run_dir
 
 
 def candidate_rsids(seed: Seed, acquisition: Acquisition) -> list[str]:
@@ -157,12 +265,19 @@ def research(
     limit: int = 10,
     overwrite: bool = False,
     now: Callable[[], datetime] = utc_now,
+    seed: Seed | None = None,
+    deadline_seconds: float = RUN_DEADLINE_SECONDS,
 ) -> RunRecord:
+    """One run. ``seed`` replaces the lookup in ``seeds_path`` (a replay passes
+    the seed the original run used); model steps are skipped once
+    ``deadline_seconds`` have passed."""
     started = now()
-    seed, warnings = seed_for(trait_name, load_seeds(seeds_path))
-    run_id = f"{seed.trait_id}-{started:%Y%m%dT%H%M%SZ}"
-    run_dir = runs_dir / run_id
-    run_dir.mkdir(parents=True, exist_ok=False)
+    warnings: list[str] = []
+    if seed is None:
+        seed, warnings = seed_for(trait_name, load_seeds(seeds_path))
+    run_id, run_dir = make_run_dir(
+        runs_dir, f"{seed.trait_id}-{started:%Y%m%dT%H%M%SZ}"
+    )
     record = RunRecord(
         run_id=run_id,
         trait_id=seed.trait_id,
@@ -170,7 +285,9 @@ def research(
         started_at=started,
         warnings=warnings,
     )
-    run = Run(seed, run_dir, record, now)
+    run = Run(
+        seed, run_dir, record, now, limit=limit, deadline_seconds=deadline_seconds
+    )
     get = fetch or default_fetch
     try:
         client = _client(llm, use_llm, run)
@@ -182,17 +299,22 @@ def research(
             fatal=False,
         ) or Acquisition(warnings=["acquisition produced nothing"])
         record.warnings.extend(acquisition.warnings)
+        run.inputs.responses.extend(acquisition.responses)
 
         resolved: dict[str, ResolvedMarker] = {}
+        refsnp_fetch = run.recording(get, "refsnp")
         for rsid in candidate_rsids(seed, acquisition):
             marker = run.step(
                 f"resolve {rsid}",
-                partial(refsnp_module.resolve, rsid, cache_dir=cache_dir, fetch=get),
+                partial(
+                    refsnp_module.resolve, rsid, cache_dir=cache_dir, fetch=refsnp_fetch
+                ),
                 fatal=False,
             )
             if marker is not None:
                 resolved[marker.rsid] = marker
                 record.warnings.extend(marker.warnings)
+                run.keep_refsnp(rsid, marker, cache_dir)
         if not resolved:
             raise RuntimeError("no marker could be resolved; nothing to draft")
 
@@ -202,7 +324,7 @@ def research(
         )
         assert structured is not None
         sources, findings = structured
-        if client is not None:
+        if client is not None and not run.past_deadline("llm_findings"):
             extra = run.step(
                 "llm_findings",
                 lambda: findings_module.llm_findings(
@@ -213,6 +335,7 @@ def research(
                     findings,
                     llm=client,
                     prompts_dir=prompts_dir,
+                    deadline=run.deadline,
                 ),
                 fatal=False,
             )
@@ -231,7 +354,22 @@ def research(
 
         alleles: dict[str, list[Allele]] = {}
         for rsid, marker in resolved.items():
-            pair, warning = studied_alleles(marker, literature_allele(rsid, findings))
+            chosen = run.step(
+                f"studied_alleles {rsid}",
+                partial(
+                    studied_alleles, marker, literature_allele(rsid, findings, seed)
+                ),
+                fatal=False,
+            )
+            if chosen is None:  # the reported allele is not at this site
+                pair = default_alleles(marker)
+                warning = palindromic_warning(rsid, pair)
+                record.warnings.append(
+                    f"{rsid}: the reference and the most frequent alternate "
+                    f"({'/'.join(pair)}) are studied instead"
+                )
+            else:
+                pair, warning = chosen
             alleles[rsid] = pair
             if warning:
                 record.warnings.append(warning)
@@ -297,7 +435,7 @@ def _draft(
     prompts_dir: Path,
 ) -> TraitEntry:
     entry: TraitEntry | None = None
-    if client is not None:
+    if client is not None and not run.past_deadline("draft_llm"):
         entry = run.step(
             "draft_llm",
             lambda: draft_module.draft_entry(

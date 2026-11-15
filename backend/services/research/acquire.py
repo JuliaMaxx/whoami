@@ -163,7 +163,14 @@ class _Session:
             if response_id not in known.response_ids:
                 known.response_ids.append(response_id)
             return known
-        document = document_from_row(row, origin, response_id)
+        try:
+            document = document_from_row(row, origin, response_id)
+        except Exception as error:  # one odd row is a warning, never a crash
+            self.warn(
+                f"{response_id}: PMID {pmid} was skipped, its record could not be "
+                f"read ({type(error).__name__}: {error})"[:500]
+            )
+            return None
         self.documents[pmid] = document
         self.acquisition.documents.append(document)
         return document
@@ -230,7 +237,14 @@ class _Session:
             if not rows:
                 self.warn(f"{response_id}: no associations for {efo_id} ({label})")
             for row in rows[:remaining]:
-                association = association_from_row(row, efo_id, response_id)
+                try:
+                    association = association_from_row(row, efo_id, response_id)
+                except Exception as error:  # one odd row is a warning, never a crash
+                    self.warn(
+                        f"{response_id}: an association row was skipped "
+                        f"({type(error).__name__}: {error})"[:500]
+                    )
+                    continue
                 if association is not None:
                     associations.setdefault(association.association_id, association)
         self.acquisition.associations.extend(associations.values())
@@ -329,8 +343,11 @@ def document_from_row(
 ) -> Document:
     pmid = _text(row.get("pmid"))
     info = row.get("journalInfo")
-    journal = info.get("journal", {}).get("title") if isinstance(info, dict) else None
-    volume = _text(info.get("volume")) if isinstance(info, dict) else ""
+    if not isinstance(info, dict):
+        info = {}
+    journal_info = info.get("journal")  # null in some records
+    journal = journal_info.get("title") if isinstance(journal_info, dict) else None
+    volume = _text(info.get("volume"))
     return Document(
         id=f"pmid-{pmid}",
         pmid=pmid,

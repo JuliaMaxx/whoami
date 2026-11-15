@@ -229,17 +229,18 @@ export interface components {
         ApproveRequest: {
             /** Reviewer */
             reviewer: string;
-            /**
-             * Catalog
-             * @default pipeline
-             * @enum {string}
-             */
-            catalog: "manual" | "pipeline";
+            /** Catalog */
+            catalog?: ("manual" | "pipeline") | null;
             /**
              * Force
              * @default false
              */
             force: boolean;
+            /**
+             * Overwrite
+             * @default false
+             */
+            overwrite: boolean;
         };
         /** ApproveResponse */
         ApproveResponse: {
@@ -355,17 +356,17 @@ export interface components {
         /**
          * EntrySummary
          * @description One entry file as the curator sees it: where it is and whether it loads.
+         *
+         *     An unreadable file is listed with state "invalid", its file name as the
+         *     name and the parse error in ``error``; category and method are then None.
          */
         EntrySummary: {
             /** Trait Id */
             trait_id: string;
             /** Name */
             name: string;
-            /**
-             * Category
-             * @enum {string}
-             */
-            category: "nutrition" | "appearance" | "health" | "behavior";
+            /** Category */
+            category: ("nutrition" | "appearance" | "health" | "behavior") | null;
             /**
              * Location
              * @enum {string}
@@ -375,12 +376,9 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "draft" | "approved" | "edited";
-            /**
-             * Method
-             * @enum {string}
-             */
-            method: "manual" | "pipeline";
+            state: "draft" | "approved" | "edited" | "invalid";
+            /** Method */
+            method: ("manual" | "pipeline") | null;
             /** Run Id */
             run_id: string | null;
             /** Drafted At */
@@ -398,6 +396,8 @@ export interface components {
              * Format: date-time
              */
             modified_at: string;
+            /** Error */
+            error?: string | null;
         };
         /** Evidence */
         Evidence: {
@@ -631,6 +631,8 @@ export interface components {
         ResearchResponse: {
             run: components["schemas"]["RunRecord"];
             draft: components["schemas"]["EntrySummary"] | null;
+            /** Message */
+            message?: string | null;
         };
         /** Review */
         Review: {

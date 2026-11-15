@@ -12,8 +12,14 @@ sentence names what the findings report, with "in the included research"), then
 
 ``plan_entry`` decides what the findings allow (the marker that decides, the
 allele whose copies are counted, decision table or educational). The model
-drafter puts the same plan in its prompt, so both drafters agree on the table."""
+drafter puts the same plan in its prompt, so both drafters agree on the table.
 
+A supporting finding sets the direction ("more copies, more likely") only when
+its phenotype is the trait itself: it shares a word with the trait name or a
+synonym of the same polarity. "Lactose intolerance" is the opposite of
+"lactose digestion ability", so a finding about it never decides that table."""
+
+import re
 from dataclasses import dataclass
 from typing import Literal, cast
 
@@ -57,6 +63,20 @@ FORWARD_STRAND = (
     "and alleles are reported on the forward strand."
 )
 NOT_ADVICE = "Educational, not medical advice."
+WORD = re.compile(r"[a-z0-9]+")
+# Words that name no phenotype of their own ("alcohol flush reaction" and
+# "allergic reaction" are not the same trait).
+GENERIC_WORDS = frozenset(
+    "the and with for from of to in on by ability reaction response trait traits "
+    "type adult level levels related associated measurement phenotype".split()
+)
+# Words that turn a phenotype into its absence or opposite.
+NEGATIVE_WORDS = frozenset(
+    "intolerance intolerant deficiency deficient non nonpersistence hypolactasia "
+    "malabsorption maldigestion inability unable insensitivity insensitive "
+    "nontaster nontasters absence absent loss lack lacking impaired impairment "
+    "resistance resistant".split()
+)
 
 
 @dataclass(frozen=True)
@@ -90,16 +110,18 @@ def plan_entry(
     findings: list[Finding],
 ) -> Plan:
     """The primary marker is the first seed marker that is resolved and has a
-    supporting finding naming an allele (then any resolved marker with one);
-    without such a finding anywhere the entry is educational."""
+    supporting finding naming an allele for the trait itself (then any resolved
+    marker with one); without such a finding anywhere the entry is educational."""
     if not resolved:
         raise ValueError("nothing to draft: no marker was resolved")
     support = {
         rsid: [
             finding
             for finding in findings
-            if finding.support == "supports" and finding.rsid == rsid
-            if finding.allele is not None
+            if finding.rsid == rsid and sets_direction(finding, seed)
+            # an allele that is not on the studied pair cannot be counted
+            if finding.allele in alleles[rsid]
+            or COMPLEMENT[str(finding.allele)] in alleles[rsid]
         ]
         for rsid in resolved
     }
@@ -113,6 +135,36 @@ def plan_entry(
         effect=effect,
         support=support,
         dominant=any("dominant" in f.statement.lower() for f in support[primary]),
+    )
+
+
+def _phenotype_words(text: str) -> tuple[set[str], bool]:
+    """The phenotype's own words, and whether it names an absence or opposite."""
+    words = {w for w in WORD.findall(text.casefold()) if w not in GENERIC_WORDS}
+    return words - NEGATIVE_WORDS, bool(words & NEGATIVE_WORDS)
+
+
+def phenotype_matches(phenotype: str | None, seed: Seed) -> bool:
+    """The phenotype is the trait: same polarity as the trait name, and a word
+    in common with the name or with a synonym of that same polarity."""
+    if not phenotype:
+        return False
+    words, negative = _phenotype_words(phenotype)
+    if negative != _phenotype_words(seed.name)[1]:
+        return False
+    for term in (seed.name, *seed.synonyms):
+        term_words, term_negative = _phenotype_words(term)
+        if term_negative == negative and words & term_words:
+            return True
+    return False
+
+
+def sets_direction(finding: Finding, seed: Seed) -> bool:
+    """A supporting finding that names an allele for the trait itself."""
+    return (
+        finding.support == "supports"
+        and finding.allele is not None
+        and phenotype_matches(finding.phenotype, seed)
     )
 
 
@@ -188,11 +240,18 @@ def draft_content(
             )
             for rsid, marker in resolved.items()
         ],
-        [
-            "If the primary marker cannot be read, the result stays unavailable.",
-            "Genotypes are read on the forward strand of the reference genome.",
-            "Nothing is scored; the table only counts copies of one allele.",
-        ],
+        (
+            [
+                "If the primary marker cannot be read, the result stays unavailable.",
+                "Genotypes are read on the forward strand of the reference genome.",
+                "Nothing is scored; the table only counts copies of one allele.",
+            ]
+            if decides
+            else [
+                "Genotypes are read on the forward strand of the reference genome.",
+                "Nothing is scored, and no genotype is turned into a result.",
+            ]
+        ),
     )
     technical = _sections(
         "Evidence in detail",
@@ -234,14 +293,24 @@ def draft_content(
 
     others = len(resolved) - 1
     further = f" plus {NUMBERS[others]} further marker{'s' if others > 1 else ''}"
-    reads = (
-        f"This trait reads {plan.primary} {_gene(primary)} (alleles {pair})"
-        f"{further if others else ''};"
-    )
-    extras = [NOT_ADVICE, "Nothing is scored.", "Severity is not predicted."]
+    short = f"This trait reads {plan.primary} {_gene(primary)} (alleles {pair})"
+    reads = [f"{short}{further if others else ''};", f"{short};"]
+    extras = [
+        NOT_ADVICE,
+        "Nothing is scored.",
+        "Severity is not predicted.",
+        "Other genes are not modelled.",
+    ]
     if decides:
         technical_summary = _fit(
-            f"{reads} the included research reports the {allele} allele for {trait}.",
+            [
+                f"{head} the included research reports {tail}"
+                for head in reads
+                for tail in (
+                    f"the {allele} allele for {trait}.",
+                    f"its {allele} allele.",
+                )
+            ],
             extras,
             "technical_summary",
         )
@@ -258,8 +327,11 @@ def draft_content(
         outcomes = _outcomes(seed, plan, supporting)
     else:
         technical_summary = _fit(
-            f"{reads} no included study supports an allele of it for {trait}; "
-            "nothing is derived.",
+            [
+                f"{head} no included study supports {tail}; nothing is derived."
+                for head in reads
+                for tail in (f"an allele of it for {trait}", "an allele of it")
+            ],
             extras,
             "technical_summary",
         )
@@ -336,16 +408,25 @@ def _gene(marker: ResolvedMarker) -> str:
     return f"in {marker.gene}" if marker.gene else "in an intergenic region"
 
 
-def _fit(text: str, extras: list[str], target: str) -> str:
-    """Append optional sentences, in order, until the text reaches its length
-    target without overshooting it."""
+def _fit(candidates: list[str], extras: list[str], target: str) -> str:
+    """The first candidate (longest wording first) that lands within its length
+    target once optional sentences are appended, in order, without
+    overshooting; when none does, the one closest to the target."""
     low, high = LENGTH_TARGETS[target]
-    for extra in extras:
-        if word_count(text) >= low:
-            break
-        if word_count(text) + word_count(extra) <= high:
-            text = f"{text} {extra}"
-    return text
+    best, best_gap = candidates[0], -1
+    for text in candidates:
+        for extra in extras:
+            if word_count(text) >= low:
+                break
+            if word_count(text) + word_count(extra) <= high:
+                text = f"{text} {extra}"
+        count = word_count(text)
+        gap = max(low - count, count - high, 0)
+        if gap == 0:
+            return text
+        if best_gap < 0 or gap < best_gap:
+            best, best_gap = text, gap
+    return best
 
 
 def _sections(
@@ -375,7 +456,7 @@ def _sections(
     return [
         DraftSection(
             title=title if index == 0 else f"{title} (continued)",
-            body=_fit(body, extras, "section"),
+            body=_fit([body], extras, "section"),
             finding_ids=ids,
         )
         for index, (body, ids) in enumerate(bodies)

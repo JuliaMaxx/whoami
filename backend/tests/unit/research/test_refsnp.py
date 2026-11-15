@@ -150,8 +150,18 @@ def test_merge_chains_and_empty_records_are_errors(tmp_path: Path) -> None:
     }
     with pytest.raises(ResolveError, match="merged into rs456, which has no"):
         resolve("rs123", cache_dir=tmp_path, fetch=FakeFetch(chain))
-    with pytest.raises(ResolveError, match="neither placements nor a merge target"):
+    with pytest.raises(ResolveError, match="unusable record"):
         resolve("rs789", cache_dir=tmp_path, fetch=FakeFetch(chain))
+    assert not (tmp_path / "rs789.json").exists()
+
+
+def test_a_json_error_record_with_status_200_is_not_cached(tmp_path: Path) -> None:
+    error = (200, b'{"error": {"code": 500, "message": "backend unavailable"}}')
+    with pytest.raises(ResolveError, match="unusable record"):
+        resolve("rs671", cache_dir=tmp_path, fetch=FakeFetch({"671": error}))
+    assert list(tmp_path.iterdir()) == [], "the error record is not cached"
+    marker = resolve("rs671", cache_dir=tmp_path, fetch=FakeFetch())
+    assert marker.gene == "ALDH2", "the next run fetches the record again"
 
 
 def test_markers_outside_the_autosomes_are_refused(tmp_path: Path) -> None:

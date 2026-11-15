@@ -52,11 +52,23 @@ function useCuratorStatus() {
     setAttempt((count) => count + 1);
   }, []);
 
+  // Updates the counts after a save, an approval or a research run. A failed
+  // refresh keeps the last status: the workbench (and its unsaved edits) must
+  // not be swapped for an error panel because one background request failed.
+  const refresh = useCallback(async () => {
+    try {
+      setStatus(await fetchCuratorStatus());
+    } catch {
+      // The next refresh or a page reload tries again.
+    }
+  }, []);
+
   return {
     status,
     availability,
     errorMessage,
     retry,
+    refresh,
   };
 }
 

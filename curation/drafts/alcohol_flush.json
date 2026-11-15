@@ -37,7 +37,7 @@
       "genetic": [
         {
           "title": "The markers",
-          "body": "rs671 in ALDH2 is read with the alleles G and A; it is explained from the included research, and no outcome is derived from it. If the primary marker cannot be read, the result stays unavailable.",
+          "body": "rs671 in ALDH2 is read with the alleles G and A; it is explained from the included research, and no outcome is derived from it. Genotypes are read on the forward strand of the reference genome.",
           "finding_ids": [
             "f1"
           ]
@@ -225,10 +225,10 @@
   ],
   "provenance": {
     "method": "pipeline",
-    "run_id": "alcohol_flush-20261115T015735Z",
+    "run_id": "alcohol_flush-20261115T085236Z",
     "generator": "whoami-research/2",
     "prompt_version": null,
-    "drafted_at": "2026-11-15T01:57:43.286461Z",
+    "drafted_at": "2026-11-15T08:52:42.679706Z",
     "notes": null
   },
   "review": {

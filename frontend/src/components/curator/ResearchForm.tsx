@@ -29,9 +29,11 @@ const stepTones: Record<StepRecord['status'], string> = {
 function RunRecordView({
   run,
   draft,
+  message,
 }: {
   run: RunRecord;
   draft: ResearchResponse['draft'];
+  message: ResearchResponse['message'];
 }) {
   const steps = run.steps ?? [];
   const checks = run.checks ?? [];
@@ -52,10 +54,10 @@ function RunRecordView({
         </p>
       ) : null}
 
-      <p className="ui-item-body">
+      <p className="ui-item-body" role="status">
         {draft
-          ? `Draft written: ${draft.name} (${draft.trait_id}); it is selected on the right.`
-          : 'No draft was written.'}
+          ? `Draft written: ${draft.name} (${draft.trait_id}) in the drafts folder.`
+          : (message ?? 'No draft was written.')}
       </p>
 
       {steps.length > 0 ? (
@@ -218,7 +220,13 @@ function ResearchForm({
         </p>
       ) : null}
 
-      {result ? <RunRecordView run={result.run} draft={result.draft} /> : null}
+      {result ? (
+        <RunRecordView
+          run={result.run}
+          draft={result.draft}
+          message={result.message}
+        />
+      ) : null}
     </form>
   );
 }

@@ -112,14 +112,20 @@ def test_report_tabulates_every_measure(root: Path) -> None:
     assert (run.seconds, run.check_errors, run.check_warnings) == (12.5, 1, 2)
     assert (run.warnings, run.error) == (1, None)
     [diff] = report.diffs
-    assert diff.trait_id == "alcohol_flush"
+    assert (diff.trait_id, diff.method) == ("alcohol_flush", "pipeline")
     assert diff.first_pass == f"curation/runs/{RUN_ID}/draft.json"
     assert (diff.diff.texts.changed, diff.diff.texts.removed) == (1, 2)
     assert (diff.diff.facts.changed, diff.diff.facts.removed) == (0, 4)
     assert diff.diff.findings_rejected == ["f5"] and diff.diff.alleles_changed == []
+    assert (diff.diff.citations.findings, diff.diff.citations.accurate) == (5, 4)
     [row] = report.agreement
     assert row.fixture == FIXTURE and row.trait_id == "alcohol_flush"
     assert (row.manual_outcome, row.pipeline_outcome) == ("one_copy", "unavailable")
+    assert (row.manual_result, row.pipeline_result) == ("likely", "unavailable")
+    assert (row.manual_primary, row.pipeline_primary) == (
+        "rs671 found AG",
+        "rs671 unsupported",
+    )
     assert row.agree is False
     assert row.manual_markers == {"rs671": "found AG"}
     assert row.pipeline_markers == {"rs671": "unsupported"}
@@ -136,12 +142,17 @@ def test_report_tabulates_every_measure(root: Path) -> None:
         f"| {RUN_ID} | alcohol_flush | template | 12.5 | 1 | 2 | 1 | no |" in markdown
     )
     assert (
-        f"| alcohol_flush | curation/runs/{RUN_ID}/draft.json | 1 | 0 | 2 | "
-        in markdown
+        f"| alcohol_flush | pipeline | curation/runs/{RUN_ID}/draft.json "
+        "| 1 | 0 | 2 | " in markdown
     )
-    assert "| 0 | 0 | 4 | " in markdown and "| 1 (f5) | 0 | 0 | 0 |" in markdown
+    assert "| 0 | 0 | 4 | " in markdown
     assert (
-        f"| {FIXTURE} | alcohol_flush | one_copy | unavailable | no | "
+        "| 1 (f5) | 0 | 4 of 5 (80%) | 0 | 17 of 17 -> 17 of 17 "
+        "| rs671 changed: studied C/T -> C/T, effect A/T -> A | 0 |"
+    ) in markdown
+    assert (
+        f"| {FIXTURE} | alcohol_flush | one_copy | unavailable | likely "
+        "| unavailable | rs671 found AG | rs671 unsupported | no | "
         "manual: rs671 found AG; pipeline: rs671 unsupported |"
     ) in markdown
     assert "## Problems" not in markdown
@@ -155,6 +166,88 @@ def test_the_working_draft_is_the_fallback_first_pass(root: Path) -> None:
     [diff] = build_report(root).diffs
     assert diff.first_pass == "curation/drafts/alcohol_flush.json"
     assert diff.diff.findings_rejected == ["f5"]
+
+
+def test_the_manual_first_pass_is_diffed_too(root: Path) -> None:
+    data = json.loads(MANUAL.read_text(encoding="utf-8"))
+    data["texts"]["simple_summary"] = "Fictional first wording."
+    first_pass = root / "curation/first-pass/manual/alcohol_flush.json"
+    write(first_pass, TraitEntry.model_validate(data))
+    report = build_report(root)
+    assert [(d.trait_id, d.method, d.first_pass) for d in report.diffs] == [
+        ("alcohol_flush", "manual", "curation/first-pass/manual/alcohol_flush.json"),
+        ("alcohol_flush", "pipeline", f"curation/runs/{RUN_ID}/draft.json"),
+    ]
+    manual = report.diffs[0].diff
+    assert [(c.change, c.path) for c in manual.changes] == [
+        ("changed", "texts.simple_summary")
+    ]
+    assert manual.citations.accurate == manual.citations.findings == 4
+    markdown = render_markdown(report)
+    assert (
+        "| alcohol_flush | manual | curation/first-pass/manual/alcohol_flush.json "
+        "| 1 | 0 | 0 | " in markdown
+    )
+
+
+def renamed(data: dict[str, Any], names: dict[str, str]) -> None:
+    """Rename outcome keys the way an independent author would."""
+    interpretation = data["interpretation"]
+    interpretation["outcomes"] = {
+        names.get(key, key): value for key, value in interpretation["outcomes"].items()
+    }
+    for rule in interpretation["rules"]:
+        rule["outcome"] = names.get(rule["outcome"], rule["outcome"])
+    for meaning in data["markers"][0]["genotype_meanings"]:
+        if meaning.get("outcome"):
+            meaning["outcome"] = names.get(meaning["outcome"], meaning["outcome"])
+
+
+def test_agreement_compares_meaning_not_outcome_keys(root: Path) -> None:
+    data = json.loads(MANUAL.read_text(encoding="utf-8"))
+    renamed(data, {"one_copy": "carrier", "two_copies": "double", "no_copies": "none"})
+    data["provenance"] = {"method": "pipeline", "run_id": RUN_ID}
+    pipeline = root / "data/catalog/pipeline/alcohol_flush.json"
+    write(pipeline, approve(TraitEntry.model_validate(data), "tester", NOW))
+    [row] = build_report(root).agreement
+    assert (row.manual_outcome, row.pipeline_outcome) == ("one_copy", "carrier")
+    assert row.manual_result == row.pipeline_result == "likely"
+    assert row.manual_primary == row.pipeline_primary == "rs671 found AG"
+    assert row.agree is True and row.manual_markers == row.pipeline_markers == {}
+    # Same key names, opposite meaning: the pipeline entry calls AG less likely.
+    data = json.loads(MANUAL.read_text(encoding="utf-8"))
+    data["interpretation"]["outcomes"]["one_copy"]["tone"] = "less_likely"
+    data["provenance"] = {"method": "pipeline", "run_id": RUN_ID}
+    write(pipeline, approve(TraitEntry.model_validate(data), "tester", NOW))
+    [row] = build_report(root).agreement
+    assert row.manual_outcome == row.pipeline_outcome == "one_copy"
+    assert (row.manual_result, row.pipeline_result) == ("likely", "less_likely")
+    assert row.agree is False
+    assert row.manual_markers == row.pipeline_markers == {"rs671": "found AG"}
+
+
+def test_unknown_readability_slots_are_problems(root: Path) -> None:
+    ratings = root / "curation/readability.csv"
+    with ratings.open("a", encoding="utf-8") as handle:
+        handle.write(
+            "alcohol_flush,manual,texts.layers.simple[0].body,1,yes,rater-a,\n"
+            "alcohol_flush,pipeline,outcomes[carrier].headline,1,yes,rater-a,\n"
+            "lactose,manual,texts.simple_summary,1,yes,rater-a,\n"
+            "alcohol_flush,manual,"
+            "texts.layers.simple[What the trait actually describes].body,"
+            "3,no,rater-a,\n"
+        )
+    report = build_report(root)
+    assert report.problems == [
+        "readability.csv line 6: unknown slot 'texts.layers.simple[0].body' "
+        "for the manual entry 'alcohol_flush'",
+        "readability.csv line 7: unknown slot 'outcomes[carrier].headline' "
+        "for the pipeline entry 'alcohol_flush'",
+        "readability.csv line 8: no approved manual entry 'lactose'",
+    ]
+    assert [
+        (r.method, r.ratings, r.mean_score, r.all_blind) for r in report.readability
+    ] == [("manual", 3, 4.0, False), ("pipeline", 2, 2.5, True)]
 
 
 def test_missing_inputs_give_empty_tables(tmp_path: Path) -> None:
@@ -231,6 +324,9 @@ def test_cli_diff_prints_counts_and_paths(
     assert "  facts: 0 changed, 0 added, 4 removed, " in printed
     assert "  findings rejected: f5\n" in printed
     assert "  alleles changed: none\n" in printed
+    assert "  citations: 4 of 5 (80%)\n  citations corrected: none\n" in printed
+    assert "  paragraphs citing a finding: 17 of 17 -> 17 of 17\n" in printed
+    assert "  alleles rs671 changed: studied C/T -> C/T, effect A/T -> A\n" in printed
     assert "  changed text outcomes[one_copy].headline\n" in printed
     assert "    - You will flush.\n" in printed
     assert (

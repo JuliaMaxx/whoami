@@ -1,12 +1,15 @@
 """Curator routes, mounted only when ``WHOAMI_CURATOR=1``: list, read, save and
 approve entries, and run the research pipeline for one trait."""
 
+from pathlib import Path
+
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 
 from backend.models.api import (
     ApproveRequest,
     ApproveResponse,
+    CatalogName,
     CatalogStatus,
     CuratorStatus,
     EntryDetail,
@@ -60,24 +63,43 @@ async def list_entries() -> list[EntrySummary]:
     return await run_in_threadpool(curator.list_entries, _paths())
 
 
+def _http_error(error: curator.CuratorError) -> HTTPException:
+    if isinstance(error, curator.EntryNotFound):
+        return HTTPException(404, str(error))
+    if isinstance(error, curator.ApprovalConflict):
+        return HTTPException(409, str(error))
+    return HTTPException(422, str(error))
+
+
+def _reload_catalog(request: Request, name: CatalogName, root: Path) -> None:
+    """The served catalog picks up a written file without a restart."""
+    _catalogs(request)  # 503 when the app has not started
+    request.state.catalogs[name] = load_catalog(name, root)
+
+
 @router.get("/entries/{location}/{trait_id}", response_model=EntryDetail)
 async def read_entry(location: EntryLocation, trait_id: str) -> EntryDetail:
     try:
         return await run_in_threadpool(curator.get_entry, _paths(), location, trait_id)
     except curator.CuratorError as error:
-        raise HTTPException(404, str(error)) from error
+        raise _http_error(error) from error
 
 
 @router.put("/entries/{location}/{trait_id}", response_model=EntryDetail)
 async def save_entry(
-    location: EntryLocation, trait_id: str, body: SaveEntryRequest
+    location: EntryLocation, trait_id: str, body: SaveEntryRequest, request: Request
 ) -> EntryDetail:
+    paths = _paths()
     try:
-        return await run_in_threadpool(
-            curator.save_entry, _paths(), location, trait_id, body.entry
+        detail = await run_in_threadpool(
+            curator.save_entry, paths, location, trait_id, body.entry
         )
     except curator.CuratorError as error:
-        raise HTTPException(404, str(error)) from error
+        raise _http_error(error) from error
+    if location != "drafts":
+        # An edited catalog file stops being served; the old text must not linger.
+        _reload_catalog(request, location, paths.catalog_root)
+    return detail
 
 
 @router.post("/entries/{location}/{trait_id}/approve", response_model=ApproveResponse)
@@ -94,16 +116,18 @@ async def approve_entry(
             body.reviewer,
             body.catalog,
             body.force,
+            body.overwrite,
         )
     except curator.CuratorError as error:
-        status = 409 if "automatic checks" in str(error) else 404
-        raise HTTPException(status, str(error)) from error
-    # The served catalog picks the entry up without a restart.
-    _catalogs(request)  # 503 when the app has not started
-    request.state.catalogs[body.catalog] = load_catalog(
-        body.catalog, paths.catalog_root
-    )
+        raise _http_error(error) from error
+    catalog = summary.location
+    if catalog != "drafts":  # always a catalog; the check narrows the type
+        _reload_catalog(request, catalog, paths.catalog_root)
     return ApproveResponse(summary=summary, path=str(path), approved_sha256=digest)
+
+
+def _inside(path: Path, folder: Path) -> bool:
+    return path.resolve().parent == folder.resolve()
 
 
 @router.post("/research", response_model=ResearchResponse)
@@ -111,20 +135,38 @@ async def run_research(body: ResearchRequest) -> ResearchResponse:
     """Synchronous on purpose: a curator starts it and waits for the draft."""
     paths = _paths()
     llm = LLMClient(LLMConfig.from_env()) if body.use_llm else None
-    record = await run_in_threadpool(
-        research,
-        body.trait,
-        drafts_dir=paths.drafts_dir,
-        cache_dir=paths.cache_dir,
-        llm=llm,
-        use_llm=body.use_llm,
-        limit=body.limit,
-        overwrite=body.overwrite,
-    )
-    draft = None
-    if record.draft_path and not record.error:
-        try:
-            draft = curator.get_entry(paths, "drafts", record.trait_id).summary
-        except curator.CuratorError:
-            draft = None
+    try:
+        record = await run_in_threadpool(
+            research,
+            body.trait,
+            runs_dir=paths.runs_dir,
+            drafts_dir=paths.drafts_dir,
+            cache_dir=paths.cache_dir,
+            llm=llm,
+            use_llm=body.use_llm,
+            limit=body.limit,
+            overwrite=body.overwrite,
+        )
+    except FileExistsError as error:
+        raise HTTPException(
+            409, f"a run folder of that name already exists; try again ({error})"
+        ) from error
+    if record.error or not record.draft_path:
+        return ResearchResponse(run=record, draft=None, message="No draft was written.")
+    written = Path(record.draft_path)
+    if not _inside(written, paths.drafts_dir):
+        # The drafts folder already had this trait and overwrite was off: the
+        # new draft only exists in the run folder.
+        return ResearchResponse(
+            run=record,
+            draft=None,
+            message=(
+                f"drafts/{record.trait_id}.json already existed and was kept; the "
+                f"new draft is {written}"
+            ),
+        )
+    try:
+        draft = curator.get_entry(paths, "drafts", record.trait_id).summary
+    except curator.CuratorError as error:
+        return ResearchResponse(run=record, draft=None, message=str(error))
     return ResearchResponse(run=record, draft=draft)

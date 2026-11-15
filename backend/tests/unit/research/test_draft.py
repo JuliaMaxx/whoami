@@ -304,3 +304,34 @@ def test_the_orchestrator_drives_both_real_drafters(
     assert entry.interpretation.outcomes["one_copy"].headline == (
         "You carry one copy of the reported A allele at rs671."
     )
+
+
+def test_a_reply_that_changes_the_decision_logic_is_rejected() -> None:
+    inverted = recorded_reply()
+    for rule in inverted["rules"]:
+        rule["outcome"] = {"GG": "two_copies", "AA": "no_copies"}.get(
+            rule["genotype"], rule["outcome"]
+        )
+    for meaning in inverted["genotype_meanings"]:
+        meaning["outcome"] = {"GG": "two_copies", "AA": "no_copies"}.get(
+            meaning["genotype"], meaning["outcome"]
+        )
+    transport = fakes.FakeTransport([(200, inverted), (200, recorded_reply())])
+    entry = drafted(transport)
+    assert isinstance(entry.interpretation, DecisionTable)
+    assert entry.interpretation.outcome_for("GG") == "no_copies"
+    assert "rules are" in user_prompt(transport, 1)
+
+    tones = recorded_reply()
+    for outcome in tones["outcomes"]:
+        if outcome["key"] == "no_copies":
+            outcome["tone"] = "likely"
+    transport = fakes.FakeTransport([(200, tones), (200, tones)])
+    with pytest.raises(draft.DraftError, match="outcomes are"):
+        drafted(transport)
+
+    educational = recorded_reply()
+    educational["strategy"] = "educational"
+    transport = fakes.FakeTransport([(200, educational), (200, educational)])
+    with pytest.raises(draft.DraftError, match='the plan says "decision_table"'):
+        drafted(transport)

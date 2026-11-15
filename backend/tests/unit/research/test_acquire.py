@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 
+from backend.services.research import acquire as acquire_module
 from backend.services.research.acquire import (
     EPMC_BASE,
     GWAS_BASE,
@@ -18,6 +19,7 @@ from backend.services.research.acquire import (
     MAX_REQUESTS,
     acquire,
     association_from_row,
+    document_from_row,
     epmc_search_url,
     full_text_from_jats,
     plain_text,
@@ -335,3 +337,37 @@ def test_a_transient_503_is_retried_once(
     assert calls.count(paper_url("2562960")) == 2
     assert any("HTTP 503, retried once" in w for w in result.warnings)
     assert result.documents[0].pmid == "2562960"
+
+
+def test_a_null_journal_or_an_odd_row_is_a_warning_not_a_crash(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    row: dict[str, Any] = {
+        "pmid": "123",
+        "title": "A paper",
+        "journalInfo": {"journal": None, "volume": "4"},
+    }
+    document = document_from_row(row, "search", "001")
+    assert document.journal is None and document.volume == "4"
+
+    real = acquire_module.document_from_row
+
+    def fragile(row: dict[str, Any], origin: Any, response_id: str) -> Any:
+        if row.get("pmid") == "5":
+            raise KeyError("pubYear")
+        return real(row, origin, response_id)
+
+    monkeypatch.setattr(acquire_module, "document_from_row", fragile)
+    body = (
+        b'{"resultList": {"result": [{"pmid": "5", "title": "Odd"}, '
+        b'{"pmid": "6", "title": "Fine", "journalInfo": {"journal": null}}]}}'
+    )
+    search = epmc_search_url('TITLE_ABS:"Alcohol Flush Reaction" AND SRC:MED', 6)
+    fetch = FakeFetch({search: (200, body)})
+    bare = seed().model_copy(
+        update={"pmids": [], "rsids": [], "gwas_terms": [], "synonyms": []}
+    )
+    result = acquire(bare, destination=tmp_path, fetch=fetch, limit=6)
+    assert [d.pmid for d in result.documents] == ["6"]
+    assert result.documents[0].journal is None
+    assert any("PMID 5 was skipped" in w for w in result.warnings)

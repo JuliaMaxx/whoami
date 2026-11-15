@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import Button from '../components/Button';
 import StatPill from '../components/StatPill';
@@ -17,6 +17,7 @@ import { approveCuratorEntry } from '../services/curatorApi';
 import type {
   ApproveRequest,
   ApproveResponse,
+  CatalogName,
   CuratorStatus,
   EntrySummary,
   ResearchRequest,
@@ -43,7 +44,20 @@ const idleApproval: Approval = {
   errorMessage: '',
 };
 
-function CuratorWorkbench({ status }: { status: CuratorStatus }) {
+function catalogOf(summary: EntrySummary): CatalogName {
+  if (summary.location !== 'drafts') {
+    return summary.location;
+  }
+  return summary.method ?? 'pipeline';
+}
+
+function CuratorWorkbench({
+  status,
+  onChanged,
+}: {
+  status: CuratorStatus;
+  onChanged: () => void;
+}) {
   const entries = useCuratorEntries();
   const research = useCuratorResearch();
   const [selected, setSelected] = useState<EntryRef | null>(null);
@@ -51,29 +65,51 @@ function CuratorWorkbench({ status }: { status: CuratorStatus }) {
   const [approval, setApproval] = useState<Approval>(idleApproval);
   const entry = useCuratorEntry(selected);
   const detail = entry.detail;
+  const tabIdPrefix = useId();
 
+  // Every way of leaving the open entry asks first when it has unsaved edits.
   function selectEntry(summary: EntrySummary) {
-    setSelected({ location: summary.location, traitId: summary.trait_id });
-  }
-
-  function handleSelect(summary: EntrySummary) {
     if (entry.isDirty && !window.confirm('Discard the unsaved edits?')) {
-      return;
+      return false;
     }
 
     setApproval(idleApproval);
-    selectEntry(summary);
+    setSelected({ location: summary.location, traitId: summary.trait_id });
+    return true;
+  }
+
+  function refreshLists() {
+    void entries.reload();
+    onChanged();
   }
 
   async function handleSave() {
     const saved = await entry.save();
     if (saved) {
-      void entries.reload();
+      refreshLists();
     }
   }
 
   async function handleApprove(request: ApproveRequest) {
-    if (!selected) {
+    if (!detail) {
+      return;
+    }
+
+    // The loaded entry, not the selection: they differ while another loads.
+    const source = detail.summary;
+    const catalog = request.catalog ?? catalogOf(source);
+    const replaces =
+      source.location !== catalog &&
+      entries.entries.some(
+        (item) =>
+          item.location === catalog && item.trait_id === source.trait_id,
+      );
+    if (
+      replaces &&
+      !window.confirm(
+        `The ${catalog} catalog already has ${source.trait_id}. Replace that approved file with this entry?`,
+      )
+    ) {
       return;
     }
 
@@ -81,21 +117,23 @@ function CuratorWorkbench({ status }: { status: CuratorStatus }) {
 
     try {
       const result = await approveCuratorEntry(
-        selected.location,
-        selected.traitId,
-        request,
+        source.location,
+        source.trait_id,
+        { ...request, overwrite: replaces },
       );
-      setApproval({ isApproving: false, result, errorMessage: '' });
-      void entries.reload();
+      refreshLists();
       // A draft moves into the catalog folder on approval, so follow it there;
       // an entry approved in place is reloaded to show its new state.
       if (
-        result.summary.location === selected.location &&
-        result.summary.trait_id === selected.traitId
+        result.summary.location === source.location &&
+        result.summary.trait_id === source.trait_id
       ) {
+        setApproval({ isApproving: false, result, errorMessage: '' });
         void entry.reload();
+      } else if (selectEntry(result.summary)) {
+        setApproval({ isApproving: false, result, errorMessage: '' });
       } else {
-        selectEntry(result.summary);
+        setApproval(idleApproval);
       }
     } catch (error) {
       setApproval({
@@ -111,11 +149,9 @@ function CuratorWorkbench({ status }: { status: CuratorStatus }) {
 
   async function handleResearch(request: ResearchRequest) {
     const result = await research.run(request);
-    void entries.reload();
+    refreshLists();
 
-    if (result?.draft) {
-      setApproval(idleApproval);
-      selectEntry(result.draft);
+    if (result?.draft && selectEntry(result.draft)) {
       setTab('preview');
     }
   }
@@ -182,7 +218,7 @@ function CuratorWorkbench({ status }: { status: CuratorStatus }) {
             selected={selected}
             isLoading={entries.isLoading}
             errorMessage={entries.errorMessage}
-            onSelect={handleSelect}
+            onSelect={selectEntry}
             onReload={() => void entries.reload()}
           />
           <ResearchForm
@@ -205,7 +241,9 @@ function CuratorWorkbench({ status }: { status: CuratorStatus }) {
               <Button onClick={() => void entry.reload()}>Retry</Button>
             </div>
           ) : !detail || !entry.draft ? (
-            <div className="ui-empty-state">Loading entry...</div>
+            <div className="ui-empty-state" role="status">
+              Loading entry...
+            </div>
           ) : (
             <>
               <section className="ui-panel">
@@ -236,14 +274,17 @@ function CuratorWorkbench({ status }: { status: CuratorStatus }) {
                     className="mt-md rounded-sm border border-warning-line bg-warning-soft p-md text-sm leading-regular text-warning-content"
                     role="alert"
                   >
-                    This approved file was changed on disk, so its hash no
-                    longer matches and the catalog does not serve it. Review it
-                    and approve it again.
+                    This approved file was changed after its approval (saved
+                    here or edited on disk), so its hash no longer matches and
+                    the catalog does not serve it. Review it and approve it
+                    again.
                   </p>
                 ) : null}
               </section>
 
               <ApproveBar
+                key={`${detail.summary.location}/${detail.summary.trait_id}`}
+                defaultCatalog={catalogOf(detail.summary)}
                 hasErrors={hasErrors}
                 isDirty={entry.isDirty}
                 isApproving={approval.isApproving}
@@ -260,9 +301,11 @@ function CuratorWorkbench({ status }: { status: CuratorStatus }) {
                 {tabs.map((item) => (
                   <button
                     key={item.value}
+                    id={`${tabIdPrefix}-tab-${item.value}`}
                     type="button"
                     role="tab"
                     aria-selected={tab === item.value}
+                    aria-controls={`${tabIdPrefix}-panel`}
                     onClick={() => setTab(item.value)}
                     className={`ui-segmented-control-option ${
                       tab === item.value
@@ -276,38 +319,46 @@ function CuratorWorkbench({ status }: { status: CuratorStatus }) {
                 ))}
               </div>
 
-              {tab === 'preview' ? (
-                <div className="grid grid-cols-1 gap-xl">
-                  <p className="ui-detail-note">
-                    The public trait page as it will look once this entry is
-                    approved. It shows the saved file; unsaved edits are not in
-                    it yet.
-                  </p>
-                  <TraitDetailView
-                    key={`${detail.summary.location}/${detail.summary.trait_id}`}
-                    traitDetail={detail.preview}
+              <div
+                id={`${tabIdPrefix}-panel`}
+                role="tabpanel"
+                aria-labelledby={`${tabIdPrefix}-tab-${tab}`}
+                className="grid min-w-0 grid-cols-1 gap-xl"
+              >
+                {tab === 'preview' ? (
+                  <>
+                    <p className="ui-detail-note">
+                      The public trait page as it will look once this entry is
+                      approved. It shows the saved file; unsaved edits are not
+                      in it yet.
+                    </p>
+                    <TraitDetailView
+                      key={`${detail.summary.location}/${detail.summary.trait_id}`}
+                      traitDetail={detail.preview}
+                      titleAs="h2"
+                    />
+                  </>
+                ) : null}
+
+                {tab === 'edit' ? (
+                  <EntryEditor
+                    key={`${detail.summary.location}/${detail.summary.trait_id}/${detail.content_sha256}`}
+                    entry={entry.draft}
+                    isDirty={entry.isDirty}
+                    isSaving={entry.isSaving}
+                    saveErrors={entry.saveErrors}
+                    onChange={entry.updateDraft}
+                    onSave={() => void handleSave()}
                   />
-                </div>
-              ) : null}
+                ) : null}
 
-              {tab === 'edit' ? (
-                <EntryEditor
-                  key={`${detail.summary.location}/${detail.summary.trait_id}/${detail.content_sha256}`}
-                  entry={entry.draft}
-                  isDirty={entry.isDirty}
-                  isSaving={entry.isSaving}
-                  saveErrors={entry.saveErrors}
-                  onChange={entry.updateDraft}
-                  onSave={() => void handleSave()}
-                />
-              ) : null}
-
-              {tab === 'evidence' ? (
-                <EntryEvidencePanel
-                  checks={detail.checks}
-                  evidence={detail.entry.evidence}
-                />
-              ) : null}
+                {tab === 'evidence' ? (
+                  <EntryEvidencePanel
+                    checks={detail.checks}
+                    evidence={detail.entry.evidence}
+                  />
+                ) : null}
+              </div>
             </>
           )}
         </div>
@@ -317,7 +368,8 @@ function CuratorWorkbench({ status }: { status: CuratorStatus }) {
 }
 
 function CuratorPage() {
-  const { status, availability, errorMessage, retry } = useCuratorStatus();
+  const { status, availability, errorMessage, retry, refresh } =
+    useCuratorStatus();
 
   if (availability === 'loading') {
     return (
@@ -352,7 +404,7 @@ function CuratorPage() {
     );
   }
 
-  return <CuratorWorkbench status={status} />;
+  return <CuratorWorkbench status={status} onChanged={() => void refresh()} />;
 }
 
 export default CuratorPage;

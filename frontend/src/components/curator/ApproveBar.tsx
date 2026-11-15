@@ -1,6 +1,10 @@
 import { type FormEvent, useId, useState } from 'react';
 
-import type { ApproveRequest, ApproveResponse } from '../../types/api';
+import type {
+  ApproveRequest,
+  ApproveResponse,
+  CatalogName,
+} from '../../types/api';
 import Button from '../Button';
 
 const REVIEWER_KEY = 'whoami.reviewer';
@@ -22,6 +26,10 @@ function rememberReviewer(name: string) {
 }
 
 type Props = {
+  // The entry's own catalog: the folder it sits in, or its provenance method
+  // for a draft. The backend refuses any other catalog. The page remounts the
+  // bar per entry, so this initial choice never carries over to another one.
+  defaultCatalog: CatalogName;
   hasErrors: boolean;
   isDirty: boolean;
   isApproving: boolean;
@@ -31,6 +39,7 @@ type Props = {
 };
 
 function ApproveBar({
+  defaultCatalog,
   hasErrors,
   isDirty,
   isApproving,
@@ -41,7 +50,7 @@ function ApproveBar({
   const reviewerId = useId();
   const catalogId = useId();
   const [reviewer, setReviewer] = useState(storedReviewer);
-  const [catalog, setCatalog] = useState<ApproveRequest['catalog']>('pipeline');
+  const [catalog, setCatalog] = useState<CatalogName>(defaultCatalog);
   const [force, setForce] = useState(false);
   const name = reviewer.trim();
   const canApprove = name.length > 0 && !isApproving && !isDirty;
@@ -53,7 +62,12 @@ function ApproveBar({
     }
 
     rememberReviewer(name);
-    onApprove({ reviewer: name, catalog, force: hasErrors && force });
+    onApprove({
+      reviewer: name,
+      catalog,
+      force: hasErrors && force,
+      overwrite: false,
+    });
   }
 
   return (
@@ -109,9 +123,22 @@ function ApproveBar({
         </Button>
       </div>
 
+      <p className="ui-detail-note mt-sm">
+        A {defaultCatalog} entry is approved into the {defaultCatalog} catalog
+        only. The checks run again on approval but read only the cached RefSNP
+        records; they do not fetch markers or re-verify the quoted passages
+        against the papers, so read the Evidence tab first.
+      </p>
+
       {isDirty ? (
         <p className="ui-detail-note mt-sm">
           Save the edits first: approval reads the file on disk.
+        </p>
+      ) : null}
+
+      {isApproving ? (
+        <p className="ui-detail-note mt-sm" role="status">
+          Approving...
         </p>
       ) : null}
 

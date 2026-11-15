@@ -239,6 +239,7 @@ def test_plan_prefers_a_supported_seed_marker_on_the_forward_strand() -> None:
         support="supports",
         rsid="rs182549",
         allele="T",
+        phenotype="lactase persistence",
     )
     context = lactose_findings()[2]
     plan = templates.plan_entry(seed, resolved, LACTOSE_ALLELES, [context, support])
@@ -281,6 +282,7 @@ def test_evidence_level_counts_the_supporting_sources() -> None:
             support="supports",
             rsid="rs671",
             allele="A",
+            phenotype="Alcohol flushing",
             population="Chinese and Korean men",
         ),
     ]
@@ -333,3 +335,76 @@ def test_outcome_texts_avoid_numbers_even_when_the_trait_name_has_one() -> None:
             assert not any(char.isdigit() for char in strip_identifiers(text)), text
     assert "this trait" in entry.interpretation.outcomes["no_copies"].card_tooltip
     assert not has_errors(check_entry(entry, fakes.resolved()))
+
+
+def test_phenotype_must_be_the_trait_to_set_the_direction() -> None:
+    lactose = lactose_seed().model_copy(
+        update={"synonyms": ["lactose intolerance", "lactase persistence"]}
+    )
+    assert templates.phenotype_matches("Lactase persistence", lactose)
+    assert templates.phenotype_matches("lactose digestion", lactose)
+    assert not templates.phenotype_matches("lactose intolerance", lactose)
+    assert not templates.phenotype_matches("adult-type hypolactasia", lactose)
+    assert not templates.phenotype_matches("milk consumption", lactose)
+    assert not templates.phenotype_matches(None, lactose)
+    assert templates.phenotype_matches("alcohol sensitivity", fakes.seed())
+    assert not templates.phenotype_matches("allergic reaction", fakes.seed())
+
+
+def test_a_finding_about_the_opposite_phenotype_keeps_the_entry_educational() -> None:
+    """ "G allele associated with lactose intolerance" must not make GG "likely"
+    for lactose digestion ability."""
+    lactose = lactose_seed().model_copy(
+        update={"synonyms": ["lactose intolerance", "lactase persistence"]}
+    )
+    findings = lactose_findings()
+    findings[0] = findings[0].model_copy(
+        update={"allele": "G", "phenotype": "lactose intolerance"}
+    )
+    plan = templates.plan_entry(lactose, lactose_resolved(), LACTOSE_ALLELES, findings)
+    assert plan.strategy == "educational" and not any(plan.support.values())
+    entry = templates.draft_entry(
+        lactose,
+        lactose_resolved(),
+        LACTOSE_ALLELES,
+        lactose_sources(),
+        findings,
+        provenance=fakes.provenance(),
+    )
+    assert isinstance(entry.interpretation, Educational)
+    genetic = " ".join(section.body for section in entry.texts.layers.genetic)
+    assert "stays unavailable" not in genetic
+    assert 22 <= len(entry.texts.technical_summary.split()) <= 24
+    results = check_entry(entry, lactose_resolved())
+    assert not problems(results, "length_target"), problems(results, "length_target")
+
+
+def test_technical_summary_meets_its_length_target() -> None:
+    entry = templates.draft_entry(
+        lactose_seed(),
+        lactose_resolved(),
+        LACTOSE_ALLELES,
+        lactose_sources(),
+        lactose_findings(),
+        provenance=fakes.provenance(),
+    )
+    assert isinstance(entry.interpretation, DecisionTable)
+    assert 22 <= len(entry.texts.technical_summary.split()) <= 24
+    assert 22 <= len(drafted().texts.technical_summary.split()) <= 24
+
+
+def test_only_supporting_findings_choose_the_studied_allele() -> None:
+    from backend.services.research.run import literature_allele
+
+    context = lactose_findings()[1].model_copy(update={"allele": "T"})
+    assert literature_allele("rs182549", [context], lactose_seed()) is None
+    against = context.model_copy(update={"support": "contradicts"})
+    assert literature_allele("rs182549", [against], lactose_seed()) is None
+    other = context.model_copy(
+        update={"support": "supports", "allele": "C", "phenotype": "milk intake"}
+    )
+    trait = context.model_copy(
+        update={"support": "supports", "phenotype": "lactase persistence"}
+    )
+    assert literature_allele("rs182549", [other, trait], lactose_seed()) == "T"
+    assert literature_allele("rs182549", [other], lactose_seed()) == "C"

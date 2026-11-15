@@ -182,6 +182,16 @@ class LLMRecord(ResearchModel):
     calls: int = 0
 
 
+class RunInputs(ResearchModel):
+    """``inputs.json``: what a replay needs. The seed and limit the run used and
+    every saved response (Europe PMC, GWAS Catalog, RefSNP) with its URL, file
+    and SHA-256."""
+
+    seed: Seed
+    limit: int
+    responses: list[SavedResponse] = Field(default_factory=list)
+
+
 class RunRecord(ResearchModel):
     """``run.json``: what happened, how long each step took, what went wrong."""
 

@@ -10,11 +10,20 @@ export type EntryRef = { location: EntryLocation; traitId: string };
 
 export type EntryUpdate = (entry: TraitEntry) => TraitEntry;
 
+function refKey(location: EntryLocation | null, traitId: string | null) {
+  return location && traitId ? `${location}/${traitId}` : null;
+}
+
 // Loads the selected entry and keeps a local copy of its `entry` for editing.
 // Save sends that copy and replaces the whole detail with the backend's answer.
+// The detail, draft and dirty flag belong to the entry they were loaded for:
+// while another entry is selected and loading, the hook reports none of them,
+// so a save or an approval can never reach the newly selected location with
+// the previous entry's text.
 function useCuratorEntry(selected: EntryRef | null) {
   const location = selected?.location ?? null;
   const traitId = selected?.traitId ?? null;
+  const selectedKey = refKey(location, traitId);
 
   const [detail, setDetail] = useState<EntryDetail | null>(null);
   const [draft, setDraft] = useState<TraitEntry | null>(null);
@@ -36,12 +45,17 @@ function useCuratorEntry(selected: EntryRef | null) {
 
   const loadEntry = useCallback(async () => {
     controllerRef.current?.abort();
-    selectionRef.current =
-      location && traitId ? `${location}/${traitId}` : null;
+    const key = refKey(location, traitId);
+
+    // A different entry: drop the previous one at once instead of showing
+    // (and saving) it until the new answer arrives.
+    if (selectionRef.current !== key) {
+      replaceDetail(null);
+    }
+    selectionRef.current = key;
 
     if (!location || !traitId) {
       controllerRef.current = null;
-      replaceDetail(null);
       setErrorMessage('');
       setIsLoading(false);
       return;
@@ -87,22 +101,32 @@ function useCuratorEntry(selected: EntryRef | null) {
     };
   }, [loadEntry]);
 
+  // Between a selection change and the effect above, state may still hold
+  // the previous entry; it only counts when it describes the selection.
+  const current =
+    detail &&
+    refKey(detail.summary.location, detail.summary.trait_id) === selectedKey
+      ? detail
+      : null;
+
   const updateDraft = useCallback((update: EntryUpdate) => {
-    setDraft((current) => (current ? update(current) : current));
+    setDraft((value) => (value ? update(value) : value));
     setIsDirty(true);
   }, []);
 
   const save = useCallback(async () => {
-    if (!location || !traitId || !draft) {
+    if (!current || !draft) {
       return null;
     }
 
-    const target = `${location}/${traitId}`;
+    // The location of the loaded detail, never just the current selection.
+    const { location: savedLocation, trait_id: savedId } = current.summary;
+    const target = refKey(savedLocation, savedId);
     setIsSaving(true);
     setSaveErrors([]);
 
     try {
-      const data = await saveCuratorEntry(location, traitId, draft);
+      const data = await saveCuratorEntry(savedLocation, savedId, draft);
 
       // The curator may have picked another entry while the save was running.
       if (selectionRef.current === target) {
@@ -125,12 +149,12 @@ function useCuratorEntry(selected: EntryRef | null) {
     } finally {
       setIsSaving(false);
     }
-  }, [location, traitId, draft, replaceDetail]);
+  }, [current, draft, replaceDetail]);
 
   return {
-    detail,
-    draft,
-    isDirty,
+    detail: current,
+    draft: current ? draft : null,
+    isDirty: current ? isDirty : false,
     errorMessage,
     isLoading,
     isSaving,

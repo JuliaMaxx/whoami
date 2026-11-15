@@ -12,11 +12,19 @@ Contract used by ``run.py``::
 - Structured findings come from GWAS association rows (rsID, effect allele,
   reported trait, p-value, sample) with ``locator`` naming the association id;
   a finding for a marker that is not resolved is kept as ``context``.
-- Model-assisted findings read abstracts and full text; every finding carries a
-  verbatim ``quote`` that must be found in the document text, otherwise it is
-  dropped with a warning. Finding ids continue the ``f<n>`` sequence."""
+  A GWAS row "supports" only when its own reported trait matches the seed name
+  or a synonym; the searched ontology term is shared by every row it returned.
+- Model-assisted findings read the seed papers and at most five other papers;
+  every finding carries a verbatim ``quote`` of at least eight words that must
+  be found in the document text, otherwise it is dropped with a warning. A
+  "supports" finding with an allele keeps them only when its quote names the
+  marker (rsID or gene) and the allele letter or its complement; otherwise it
+  becomes "context" without an allele. The locator is where the quote was
+  found ("Abstract" or "Full text"). Finding ids continue the ``f<n>``
+  sequence."""
 
 import re
+import time
 from pathlib import Path
 from typing import Any, cast
 
@@ -28,8 +36,11 @@ from .types import Acquisition, Document, GwasAssociation, ResolvedMarker, Seed
 
 MAX_DOCUMENT_CHARS = 12_000  # abstract plus full text shown to the model
 MAX_MODEL_FINDINGS = 6  # per document
+MAX_EXTRA_DOCUMENTS = 5  # papers read by the model beyond the seed papers
+MIN_QUOTE_WORDS = 8  # a shorter quote ("ALDH2") proves nothing
 SUPPORTS = ("supports", "contradicts", "context")
 ALLELES = ("A", "C", "G", "T")
+COMPLEMENT = {"A": "T", "T": "A", "C": "G", "G": "C"}
 GWAS_CATALOG = "https://www.ebi.ac.uk/gwas/"
 FINDING_ID = re.compile(r"f(\d+)")
 
@@ -51,15 +62,16 @@ def structured_findings(
     findings: list[Finding] = []
     for marker in resolved.values():
         findings.append(marker_finding(f"f{len(findings) + 1}", marker))
-    terms = [seed.name, *seed.synonyms, *seed.gwas_terms]
+    # Only the study's own trait counts: every row under a searched ontology
+    # term carries that term, so comparing it would make every row "supports".
+    terms = [seed.name, *seed.synonyms]
     for association in acquisition.associations:
         if association.rsid is None:
             continue
-        supports = association.rsid in resolved and any(
-            _overlap(term, trait)
-            for term in terms
-            for trait in (association.reported_trait, association.efo_trait)
-            if trait
+        supports = (
+            association.rsid in resolved
+            and bool(association.reported_trait)
+            and any(_overlap(term, association.reported_trait) for term in terms)
         )
         if association.pmid in fetched:
             source_id = f"pmid_{association.pmid}"
@@ -242,18 +254,37 @@ def llm_findings(
     *,
     llm: LLMClient,
     prompts_dir: Path,
+    deadline: float | None = None,
 ) -> list[Finding]:
-    """Findings the model reads out of each paper, kept only with a verbatim quote."""
+    """Findings the model reads out of each paper, kept only with a verbatim quote.
+
+    The seed papers are read first, then at most ``MAX_EXTRA_DOCUMENTS`` more;
+    ``deadline`` (a ``time.perf_counter()`` value) stops the loop early."""
     system = (prompts_dir / "findings.system.md").read_text(encoding="utf-8")
     template = (prompts_dir / "findings.user.md").read_text(encoding="utf-8")
     source_ids = {source.id for source in sources}
     next_id = next_finding_id(findings)
     found: list[Finding] = []
-    for document in acquisition.documents:
+    readable = [
+        document
+        for document in acquisition.documents
+        if document_text(document) and source_id_of(document) in source_ids
+    ]
+    seeds = [document for document in readable if document.origin == "seed"]
+    others = [document for document in readable if document.origin != "seed"]
+    if len(others) > MAX_EXTRA_DOCUMENTS:
+        acquisition.warnings.append(
+            f"model findings read {len(seeds)} seed paper(s) and the first "
+            f"{MAX_EXTRA_DOCUMENTS} of {len(others)} other papers"
+        )
+    for document in [*seeds, *others[:MAX_EXTRA_DOCUMENTS]]:
+        if deadline is not None and time.perf_counter() > deadline:
+            acquisition.warnings.append(
+                f"model findings stopped at {document.id}: the run deadline passed"
+            )
+            break
         text = document_text(document)
         source_id = source_id_of(document)
-        if not text or source_id not in source_ids:
-            continue
         user = fill(
             template,
             {
@@ -335,24 +366,82 @@ def model_finding(
             f"in the text: {quote[:80]!r}"
         )
         return None
+    if len(quote.split()) < MIN_QUOTE_WORDS:
+        acquisition.warnings.append(
+            f"{document.id}: a model finding was dropped because its quote is "
+            f"shorter than {MIN_QUOTE_WORDS} words: {quote[:80]!r}"
+        )
+        return None
     rsid, allele = _clean(item.get("rsid")).lower(), _clean(item.get("allele")).upper()
+    if rsid not in resolved:
+        rsid, allele = "", ""  # an allele of a foreign marker means nothing here
+    if allele not in ALLELES:
+        allele = ""
     support = _clean(item.get("support")).lower()
+    if support not in SUPPORTS:
+        support = "context"
+    if (
+        support == "supports"
+        and allele
+        and not quote_names(quote, rsid, allele, resolved)
+    ):
+        acquisition.warnings.append(
+            f"{document.id}: a supporting model finding became context because its "
+            f"quote does not name {rsid or 'the marker'} and allele {allele}: "
+            f"{quote[:80]!r}"
+        )
+        support, allele = "context", ""
+    # The locator is where the quote was found, not what the model claims.
     in_abstract = normalize_text(quote) in normalize_text(document.abstract)
-    locator = _clean(item.get("locator")) or (
-        "Abstract" if in_abstract else "Full text"
-    )
     return Finding(
         id=finding_id,
         source_id=source_id,
         statement=statement,
-        locator=locator,
-        support=cast(Support, support if support in SUPPORTS else "context"),
-        rsid=rsid if rsid in resolved else None,
-        allele=cast(Allele, allele) if allele in ALLELES else None,
+        locator="Abstract" if in_abstract else "Full text",
+        support=cast(Support, support),
+        rsid=rsid or None,
+        allele=cast(Allele, allele) if allele else None,
         phenotype=_clean(item.get("phenotype")) or None,
         population=_clean(item.get("population")) or None,
         quote=quote,
     )
+
+
+def quote_names(
+    quote: str, rsid: str, allele: str, resolved: dict[str, ResolvedMarker]
+) -> bool:
+    """The quote names the marker (rsID or gene) and the allele (or its
+    complement) in allele notation: "A allele", "allele A", "G>A", "-13910T",
+    "AG genotype"."""
+    marker = resolved.get(rsid)
+    if marker is None:
+        return False
+    names = [rsid, *([marker.gene] if marker.gene else [])]
+    if not any(
+        re.search(rf"(?<![A-Za-z0-9]){re.escape(name)}(?![0-9])", quote, re.IGNORECASE)
+        for name in names
+    ):
+        return False
+    letters = (allele, COMPLEMENT[allele])
+    return any(
+        pattern.search(quote)
+        for letter in letters
+        for pattern in _allele_patterns(letter)
+    )
+
+
+def _allele_patterns(letter: str) -> list[re.Pattern[str]]:
+    arrow = r"(?:>|/|->|→|to)"
+    return [
+        re.compile(rf"(?<![A-Za-z]){letter}[- ]?alleles?\b"),  # "A allele", "T-allele"
+        re.compile(rf"\balleles? {letter}(?![A-Za-z])"),  # "allele A"
+        re.compile(rf"(?<![A-Za-z])[ACGT]\s*{arrow}\s*{letter}(?![A-Za-z])"),  # G>A
+        re.compile(rf"(?<![A-Za-z]){letter}\s*{arrow}\s*[ACGT](?![A-Za-z])"),
+        re.compile(rf"\d{{3,}}\*?{letter}(?![A-Za-z])"),  # "-13910T", not "Fig. 2A"
+        re.compile(
+            rf"(?<![A-Za-z])(?:{letter}[ACGT]|[ACGT]{letter})[- ]genotypes?\b"
+        ),  # "AG genotype"
+    ]
 
 
 def _clean(value: object) -> str:

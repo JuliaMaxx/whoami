@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from backend.models.trait import TraitEntry
-from backend.services.experiment.slots import facts, slots
+from backend.services.experiment.slots import facts, section_keys, slots
 
 ROOT = Path(__file__).resolve().parents[4]
 MANUAL = ROOT / "data/catalog/manual/alcohol_flush.json"
@@ -52,18 +52,18 @@ def test_known_paths_of_the_manual_entry(entry: TraitEntry) -> None:
     found = slots(entry)
     assert found["name"] == "Alcohol Flush Reaction"
     assert found["texts.description"] == entry.texts.description
-    assert found["texts.layers.simple[0].title"] == "What the trait actually describes"
-    assert found["texts.layers.genetic[3].title"] == "Trait result"
-    assert (
-        found["texts.layers.technical[2].body"] == entry.texts.layers.technical[2].body
-    )
-    assert (
-        found["texts.practical_takeaway[1].title"]
-        == "Do not confuse lower flushing with lower risk"
-    )
-    assert found["texts.research_spotlight[3].body"].startswith(
+    simple = "texts.layers.simple[What the trait actually describes]"
+    assert found[f"{simple}.title"] == "What the trait actually describes"
+    assert found["texts.layers.genetic[Trait result].title"] == "Trait result"
+    technical = "texts.layers.technical[Why the interpretation still has limits]"
+    assert found[f"{technical}.body"] == entry.texts.layers.technical[2].body
+    takeaway = "texts.practical_takeaway[Do not confuse lower flushing with lower risk]"
+    assert found[f"{takeaway}.body"] == entry.texts.practical_takeaway[1].body
+    spotlight = "texts.research_spotlight[A model example in genetics education]"
+    assert found[f"{spotlight}.body"].startswith(
         "Alcohol flushing is often used in teaching"
     )
+    assert "texts.layers.simple[0].title" not in found  # never keyed by position
     assert found["markers[rs671].summary"] == entry.markers[0].summary
     assert found["markers[rs671].meanings[GG].effect"] == "Lower flushing likelihood"
     assert found["markers[rs671].meanings[AG].meaning"].startswith("One copy")
@@ -124,7 +124,8 @@ def test_facts_name_the_checkable_values(entry: TraitEntry) -> None:
     assert found["outcomes[unavailable].tone"] == "uncertain"
     assert found["outcomes[one_copy].finding_ids"] == "f2, f3, f4"
     assert found["outcomes[unavailable].finding_ids"] == ""
-    assert found["texts.layers.simple[0].finding_ids"] == "f2, f3"
+    simple = "texts.layers.simple[What the trait actually describes]"
+    assert found[f"{simple}.finding_ids"] == "f2, f3"
     assert found["findings[f3].allele"] == "A"
     assert found["findings[f3].support"] == "supports"
     assert found["findings[f3].source_id"] == "cho_2023"
@@ -143,3 +144,33 @@ def test_paths_are_stable_and_ignore_meaningless_order(entry: TraitEntry) -> Non
     data["interpretation"]["outcomes"]["one_copy"]["finding_ids"] = ["f4", "f3", "f2"]
     reordered = TraitEntry.model_validate(data)
     assert facts(reordered) == facts(entry)
+
+
+def test_an_inserted_paragraph_does_not_rename_the_others(entry: TraitEntry) -> None:
+    data = entry.model_dump(mode="json")
+    new = {"title": "Inserted first", "body": "Fictional new paragraph."}
+    data["texts"]["layers"]["simple"].insert(0, new)
+    inserted = TraitEntry.model_validate(data)
+    before, after = slots(entry), slots(inserted)
+    assert set(after) - set(before) == {
+        "texts.layers.simple[Inserted first].title",
+        "texts.layers.simple[Inserted first].body",
+    }
+    assert {path: after[path] for path in before} == before
+    assert set(facts(inserted)) - set(facts(entry)) == {
+        "texts.layers.simple[Inserted first].finding_ids"
+    }
+
+
+def test_a_title_used_twice_in_a_block_is_numbered(entry: TraitEntry) -> None:
+    data = entry.model_dump(mode="json")
+    data["texts"]["practical_takeaway"][2]["title"] = "Treat symptoms as real data"
+    keys = section_keys(TraitEntry.model_validate(data))
+    assert keys["practical_takeaway[0]"] == (
+        "practical_takeaway[Treat symptoms as real data]"
+    )
+    assert keys["practical_takeaway[2]"] == (
+        "practical_takeaway[Treat symptoms as real data (2)]"
+    )
+    # The same title in another block is a different paragraph.
+    assert keys["layers.genetic[3]"] == "layers.genetic[Trait result]"

@@ -802,17 +802,28 @@
             "title": "Reviewer"
           },
           "catalog": {
-            "type": "string",
-            "enum": [
-              "manual",
-              "pipeline"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "manual",
+                  "pipeline"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Catalog",
-            "default": "pipeline"
+            "title": "Catalog"
           },
           "force": {
             "type": "boolean",
             "title": "Force",
+            "default": false
+          },
+          "overwrite": {
+            "type": "boolean",
+            "title": "Overwrite",
             "default": false
           }
         },
@@ -1103,12 +1114,19 @@
             "title": "Name"
           },
           "category": {
-            "type": "string",
-            "enum": [
-              "nutrition",
-              "appearance",
-              "health",
-              "behavior"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "nutrition",
+                  "appearance",
+                  "health",
+                  "behavior"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
             "title": "Category"
           },
@@ -1126,15 +1144,23 @@
             "enum": [
               "draft",
               "approved",
-              "edited"
+              "edited",
+              "invalid"
             ],
             "title": "State"
           },
           "method": {
-            "type": "string",
-            "enum": [
-              "manual",
-              "pipeline"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "manual",
+                  "pipeline"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
             "title": "Method"
           },
@@ -1198,6 +1224,17 @@
             "type": "string",
             "format": "date-time",
             "title": "Modified At"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
           }
         },
         "additionalProperties": false,
@@ -1218,7 +1255,7 @@
           "modified_at"
         ],
         "title": "EntrySummary",
-        "description": "One entry file as the curator sees it: where it is and whether it loads."
+        "description": "One entry file as the curator sees it: where it is and whether it loads.\n\nAn unreadable file is listed with state \"invalid\", its file name as the\nname and the parse error in ``error``; category and method are then None."
       },
       "Evidence": {
         "properties": {
@@ -1972,6 +2009,17 @@
                 "type": "null"
               }
             ]
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
           }
         },
         "additionalProperties": false,

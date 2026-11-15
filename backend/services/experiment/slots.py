@@ -3,13 +3,35 @@
 ``slots`` holds the prose a reader sees; ``facts`` holds what can be checked
 against a database or a paper (alleles, placements, rules, citations,
 identifiers). The two are compared separately, and a readability score names
-the slot it rates by the same path."""
+the slot it rates by the same path.
+
+A titled paragraph is named by its block and its title, for example
+``texts.layers.simple[Why it matters].body``, not by its position, so a
+paragraph inserted above it does not rename it. A title used twice in one block
+gets `` (2)``, `` (3)`` and so on after it."""
 
 from backend.models.trait import DecisionTable, TraitEntry
 
+SectionKeys = dict[str, str]  # "layers.simple[0]" -> "layers.simple[<title>]"
 
-def slots(entry: TraitEntry) -> dict[str, str]:
-    """Every human-readable text of an entry, keyed by its path."""
+
+def section_keys(entry: TraitEntry) -> SectionKeys:
+    """The stable name of every titled paragraph, by its position slot."""
+    keys: SectionKeys = {}
+    seen: dict[tuple[str, str], int] = {}
+    for slot, section in entry.sections():
+        block = slot.split("[", 1)[0]
+        count = seen[(block, section.title)] = seen.get((block, section.title), 0) + 1
+        title = section.title if count == 1 else f"{section.title} ({count})"
+        keys[slot] = f"{block}[{title}]"
+    return keys
+
+
+def slots(entry: TraitEntry, keys: SectionKeys | None = None) -> dict[str, str]:
+    """Every human-readable text of an entry, keyed by its path. ``keys``
+    overrides the paragraph names, which the diff uses to pair a retitled
+    paragraph with its approved version."""
+    keys = section_keys(entry) if keys is None else keys
     texts = entry.texts
     found: dict[str, str] = {
         "name": entry.name,
@@ -21,8 +43,8 @@ def slots(entry: TraitEntry) -> dict[str, str]:
         "texts.model_limit_summary": texts.model_limit_summary,
     }
     for slot, section in entry.sections():
-        found[f"texts.{slot}.title"] = section.title
-        found[f"texts.{slot}.body"] = section.body
+        found[f"texts.{keys[slot]}.title"] = section.title
+        found[f"texts.{keys[slot]}.body"] = section.body
     for marker in entry.markers:
         prefix = f"markers[{marker.rsid}]"
         found[f"{prefix}.summary"] = marker.summary
@@ -58,8 +80,9 @@ def slots(entry: TraitEntry) -> dict[str, str]:
     return found
 
 
-def facts(entry: TraitEntry) -> dict[str, str]:
+def facts(entry: TraitEntry, keys: SectionKeys | None = None) -> dict[str, str]:
     """The checkable facts of an entry, keyed by path, kept apart from the prose."""
+    keys = section_keys(entry) if keys is None else keys
     found: dict[str, str] = {
         "id": entry.id,
         "category": entry.category,
@@ -67,7 +90,7 @@ def facts(entry: TraitEntry) -> dict[str, str]:
         "interpretation.strategy": entry.interpretation.strategy,
     }
     for slot, section in entry.sections():
-        found[f"texts.{slot}.finding_ids"] = _ids(section.finding_ids)
+        found[f"texts.{keys[slot]}.finding_ids"] = _ids(section.finding_ids)
     for marker in entry.markers:
         prefix = f"markers[{marker.rsid}]"
         found[f"{prefix}.gene"] = marker.gene

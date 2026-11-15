@@ -69,7 +69,10 @@ def acquisition() -> Acquisition:
         journal="The Journal of clinical investigation",
         doi="10.1172/jci113875",
         abstract="We found that the inactive ALDH2 allele is dominant in liver "
-        "samples from Japanese subjects.",
+        "samples from Japanese subjects. Carriers of the rs671 A allele had low "
+        "enzyme activity in every liver sample tested.",
+        full_text="Methods. Liver samples were genotyped by allele-specific "
+        "oligonucleotide hybridization in the laboratory of the authors.",
     )
     jee = paper("40436827", "gwas", "Jee YH, Wang Y, Kraft P.", "2025")
     lee = paper("31302995", "search", "Lee S, Kim JS.", "2019")
@@ -172,29 +175,54 @@ def test_model_findings_keep_verbatim_quotes_only() -> None:
                 {
                     "findings": [
                         {
-                            "statement": "The inactive ALDH2 allele is dominant.",
-                            "quote": "the inactive  ALDH2 allele IS dominant",
+                            "statement": "Carriers of the A allele had low activity.",
+                            "quote": "Carriers of the  rs671 A allele had low enzyme "
+                            "activity",
                             "support": "supports",
                             "rsid": "RS671",
                             "allele": "a",
                             "phenotype": "alcohol sensitivity",
                             "population": "Japanese subjects",
-                            "locator": "",
+                            "locator": "Table 2",
                         },
                         {
                             "statement": "Acetaldehyde accumulates after drinking.",
-                            "quote": "acetaldehyde accumulates after drinking",
+                            "quote": "acetaldehyde accumulates after drinking in "
+                            "every carrier tested here",
                             "support": "supports",
                             "rsid": "rs671",
                             "allele": "A",
                         },
                         {
                             "statement": "Liver samples came from Japanese subjects.",
-                            "quote": "liver samples from Japanese subjects",
+                            "quote": "the inactive ALDH2 allele is dominant in liver "
+                            "samples from Japanese subjects",
                             "support": "maybe",
                             "rsid": "rs1229984",
-                            "allele": "AG",
+                            "allele": "G",
                             "locator": "Methods",
+                        },
+                        {
+                            "statement": "The inactive allele is dominant.",
+                            "quote": "the inactive ALDH2 allele is dominant in liver "
+                            "samples",
+                            "support": "supports",
+                            "rsid": "rs671",
+                            "allele": "A",
+                        },
+                        {
+                            "statement": "Samples were genotyped by hybridization.",
+                            "quote": "Liver samples were genotyped by allele-specific "
+                            "oligonucleotide hybridization",
+                            "support": "context",
+                            "locator": "Abstract",
+                        },
+                        {
+                            "statement": "ALDH2 matters.",
+                            "quote": "the inactive ALDH2 allele",
+                            "support": "supports",
+                            "rsid": "rs671",
+                            "allele": "A",
                         },
                         "not an object",
                     ]
@@ -213,15 +241,21 @@ def test_model_findings_keep_verbatim_quotes_only() -> None:
         llm=fakes.client(transport),
         prompts_dir=PROMPTS,
     )
-    assert [f.id for f in extra] == ["f6", "f7"]
-    kept, foreign = extra
+    assert [f.id for f in extra] == ["f6", "f7", "f8", "f9"]
+    kept, foreign, unnamed, methods = extra
     assert kept.source_id == "pmid_2562960" and kept.support == "supports"
     assert (kept.rsid, kept.allele) == ("rs671", "A")
-    assert kept.quote == "the inactive ALDH2 allele IS dominant"
-    assert kept.locator == "Abstract" and kept.population == "Japanese subjects"
-    assert (foreign.rsid, foreign.allele) == (None, None)
-    assert foreign.support == "context" and foreign.locator == "Methods"
+    assert kept.quote == "Carriers of the rs671 A allele had low enzyme activity"
+    assert kept.population == "Japanese subjects"
+    assert kept.locator == "Abstract", "where the quote is, not the model's claim"
+    assert (foreign.rsid, foreign.allele) == (None, None), "foreign marker, no allele"
+    assert foreign.support == "context" and foreign.locator == "Abstract"
+    assert unnamed.support == "context", "the quote names no allele letter"
+    assert (unnamed.rsid, unnamed.allele) == ("rs671", None)
+    assert methods.locator == "Full text" and methods.support == "context"
     assert sum("quote is not in the text" in w for w in acquired.warnings) == 1
+    assert sum("shorter than 8 words" in w for w in acquired.warnings) == 1
+    assert sum("became context" in w for w in acquired.warnings) == 1
     assert any("pmid-40436827" in w and "JSON" in w for w in acquired.warnings)
     assert len(transport.requests) == 3
     system, user = (m["content"] for m in transport.requests[0]["messages"])
@@ -238,7 +272,7 @@ def test_model_outage_returns_what_was_found_so_far() -> None:
         "findings": [
             {
                 "statement": "The inactive allele is dominant.",
-                "quote": "the inactive ALDH2 allele is dominant",
+                "quote": "the inactive ALDH2 allele is dominant in liver samples",
                 "support": "supports",
                 "rsid": "rs671",
                 "allele": "A",
@@ -262,10 +296,11 @@ def test_model_outage_returns_what_was_found_so_far() -> None:
 
 def test_papers_without_text_or_source_are_not_sent_to_the_model() -> None:
     silent = paper("1", "seed", "A B.", "2000", abstract="")
-    known = paper("2", "seed", "A B.", "2000")
+    text = "Abstract of paper 2 about flushing after alcohol in many adults."
+    known = paper("2", "seed", "A B.", "2000", abstract=text)
     orphan = paper("3", "seed", "A B.", "2000")
     acquired = Acquisition(documents=[silent, known, orphan])
-    reply = {"findings": [{"statement": "x", "quote": "Abstract of paper 2"}]}
+    reply = {"findings": [{"statement": "x", "quote": text}]}
     transport = fakes.FakeTransport([(200, reply)])
     extra = llm_findings(
         fakes.seed(),
@@ -280,3 +315,63 @@ def test_papers_without_text_or_source_are_not_sent_to_the_model() -> None:
     [finding] = extra
     assert finding.id == "f1" and finding.source_id == "pmid_2"
     assert finding.support == "context" and finding.locator == "Abstract"
+
+
+def test_only_the_reported_trait_decides_support_for_gwas_rows() -> None:
+    """Every row under the searched ontology term carries that term; a row whose
+    own trait is something else is context."""
+    seed = fakes.seed().model_copy(update={"gwas_terms": ["alcohol consumption"]})
+    acquired = Acquisition(
+        associations=[
+            association(
+                "1",
+                "rs671",
+                "A",
+                "Alcohol consumption (drinks per week)",
+                efo_trait="alcohol consumption",
+            ),
+            association("2", "rs671", "A", "Alcohol flushing response"),
+        ]
+    )
+    _, findings = structured_findings(seed, acquired, fakes.resolved())
+    by_locator = {f.locator.split(",")[0]: f.support for f in findings}
+    assert by_locator["GWAS Catalog association 1"] == "context"
+    assert by_locator["GWAS Catalog association 2"] == "supports"
+
+
+def test_the_model_reads_seed_papers_then_at_most_five_more() -> None:
+    papers = [paper(str(number), "search", "A B.", "2000") for number in range(10, 18)]
+    papers.insert(3, paper("2", "seed", "A B.", "2000"))
+    acquired = Acquisition(documents=papers)
+    transport = fakes.FakeTransport([(200, {"findings": []})] * 6)
+    llm_findings(
+        fakes.seed(),
+        acquired,
+        fakes.resolved(),
+        [paper_source(document) for document in papers],
+        [],
+        llm=fakes.client(transport),
+        prompts_dir=PROMPTS,
+    )
+    asked = [request["messages"][1]["content"] for request in transport.requests]
+    assert len(asked) == 6
+    assert "Abstract of paper 2." in asked[0], "the seed paper comes first"
+    assert any("first 5 of 8 other papers" in w for w in acquired.warnings)
+
+
+def test_the_run_deadline_stops_model_findings() -> None:
+    acquired = acquisition()
+    sources, findings = structured_findings(fakes.seed(), acquired, fakes.resolved())
+    transport = fakes.FakeTransport([])
+    extra = llm_findings(
+        fakes.seed(),
+        acquired,
+        fakes.resolved(),
+        sources,
+        findings,
+        llm=fakes.client(transport),
+        prompts_dir=PROMPTS,
+        deadline=0.0,
+    )
+    assert extra == [] and transport.requests == []
+    assert any("run deadline passed" in w for w in acquired.warnings)

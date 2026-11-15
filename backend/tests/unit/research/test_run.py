@@ -16,6 +16,7 @@ from backend.services.research.types import Acquisition, ResolvedMarker, Seed
 from . import fakes
 
 NOW = datetime(2026, 11, 14, 12, 0, tzinfo=timezone.utc)
+TEMPLATE_DRAFTER = run_module.templates_module.draft_entry  # before any patch
 
 
 def fake_acquire(
@@ -108,11 +109,14 @@ def test_template_fallback_when_the_model_endpoint_is_down(
         "acquire",
         "resolve rs671",
         "findings",
+        "studied_alleles rs671",
         "draft_template",
         "checks",
     ]
     assert all(step.status == "ok" for step in record.steps)
     run_dir = folders["runs"] / record.run_id
+    inputs = json.loads((run_dir / "inputs.json").read_text(encoding="utf-8"))
+    assert inputs["seed"]["trait_id"] == "alcohol_flush" and inputs["limit"] == 10
     saved = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
     assert saved["drafter"] == "template" and saved["completed_at"]
     draft = TraitEntry.model_validate(
@@ -226,3 +230,58 @@ def test_sources_nobody_cites_are_dropped_from_the_draft(
         "dbsnp_rs671",
         "pmid_2562960",
     ]
+
+
+def test_an_allele_not_at_the_site_falls_back_without_failing_the_run(
+    folders: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def foreign_allele(
+        seed: Seed, acquisition: Acquisition, resolved: dict[str, ResolvedMarker]
+    ) -> tuple[list[Source], list[Finding]]:
+        findings = fakes.findings()
+        # On an A/T site, C is neither an allele nor the complement of one.
+        findings[0] = findings[0].model_copy(update={"allele": "C"})
+        return fakes.sources(), findings
+
+    def palindromic(rsid: str, *, cache_dir: Path, fetch: Any) -> ResolvedMarker:
+        return fakes.resolved()[rsid].model_copy(
+            update={"reference_allele": "A", "alleles": ["A", "T"]}
+        )
+
+    monkeypatch.setattr(run_module.refsnp_module, "resolve", palindromic)
+    monkeypatch.setattr(
+        run_module.findings_module, "structured_findings", foreign_allele
+    )
+    monkeypatch.setattr(run_module.templates_module, "draft_entry", TEMPLATE_DRAFTER)
+    record = research(folders, use_llm=False)
+    assert record.error is None and record.draft_path
+    step = next(s for s in record.steps if s.name == "studied_alleles rs671")
+    assert step.status == "failed" and "neither at this site" in (step.detail or "")
+    assert any("(A/T) are studied instead" in w for w in record.warnings)
+    assert any("A/T or C/G pair" in w for w in record.warnings)
+
+
+def test_runs_started_in_the_same_second_get_numbered_folders(
+    folders: dict[str, Path],
+) -> None:
+    first = research(folders, use_llm=False)
+    second = research(folders, use_llm=False)
+    third = research(folders, use_llm=False, overwrite=True)
+    assert first.run_id == "alcohol_flush-20261114T120000Z"
+    assert second.run_id == "alcohol_flush-20261114T120000Z-2"
+    assert third.run_id == "alcohol_flush-20261114T120000Z-3"
+    for record in (first, second, third):
+        assert record.error is None
+        assert (folders["runs"] / record.run_id / "run.json").is_file()
+
+
+def test_model_steps_are_skipped_after_the_run_deadline(
+    folders: dict[str, Path],
+) -> None:
+    llm = fakes.client(fakes.FakeTransport([], 200))
+    record = research(folders, llm=llm, deadline_seconds=0)
+    assert record.error is None and record.drafter == "template"
+    skipped = [step.name for step in record.steps if step.status == "skipped"]
+    assert skipped == ["llm_findings", "draft_llm"]
+    assert sum("passed its deadline" in w for w in record.warnings) == 2
+    assert llm.calls == 0

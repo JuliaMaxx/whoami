@@ -31,6 +31,24 @@ from .types import DraftContent, DraftSection, ResolvedMarker, Seed
 COMPLEMENT: dict[str, str] = {"A": "T", "T": "A", "C": "G", "G": "C"}
 
 
+def default_alleles(resolved: ResolvedMarker) -> list[Allele]:
+    """The reference allele and the most frequent alternate."""
+    reference = resolved.reference_allele
+    major = next(allele for allele in resolved.alleles if allele != reference)
+    return [reference, major]
+
+
+def palindromic_warning(rsid: str, pair: list[Allele]) -> str | None:
+    """A/T and C/G pairs read the same on both strands: orientation is unsure."""
+    if set(pair) in ({"A", "T"}, {"C", "G"}):
+        return (
+            f"{rsid}: the studied alleles {'/'.join(pair)} are an A/T or C/G pair, "
+            "so a reverse-strand report cannot be told from the letters; check the "
+            "orientation against the source."
+        )
+    return None
+
+
 def studied_alleles(
     resolved: ResolvedMarker, literature_allele: str | None
 ) -> tuple[list[Allele], str | None]:
@@ -39,7 +57,16 @@ def studied_alleles(
     ``resolved.alleles`` lists the reference first and the alternates by
     frequency. A reported allele that is only a complement of the common
     alternate is a reverse-strand report: the forward letter is used and a
-    warning returned. Anything else that is not at the site is an error."""
+    warning returned. Anything else that is not at the site is an error.
+    An A/T or C/G pair always comes with a warning."""
+    pair, warning = _studied_alleles(resolved, literature_allele)
+    warnings = [w for w in (warning, palindromic_warning(resolved.rsid, pair)) if w]
+    return pair, " ".join(warnings) or None
+
+
+def _studied_alleles(
+    resolved: ResolvedMarker, literature_allele: str | None
+) -> tuple[list[Allele], str | None]:
     alleles = list(resolved.alleles)
     reference = resolved.reference_allele
     major = next(allele for allele in alleles if allele != reference)

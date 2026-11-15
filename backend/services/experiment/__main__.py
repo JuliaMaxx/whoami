@@ -7,7 +7,13 @@ import sys
 from pathlib import Path
 
 from .diff import DiffResult, diff_files
-from .report import build_report, render_markdown
+from .report import (
+    allele_check,
+    build_report,
+    citation_accuracy,
+    paragraphs_cited,
+    render_markdown,
+)
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -76,7 +82,12 @@ def describe(result: DiffResult) -> list[str]:
         )
     lines.append(f"  findings rejected: {_listing(result.findings_rejected)}")
     lines.append(f"  findings added: {_listing(result.findings_added)}")
+    lines.append(f"  citations: {citation_accuracy(result)}")
+    lines.append(f"  citations corrected: {_listing(result.citations.corrected)}")
+    lines.append(f"  paragraphs citing a finding: {paragraphs_cited(result)}")
     lines.append(f"  alleles changed: {_listing(result.alleles_changed)}")
+    for check in result.alleles:
+        lines.append(f"  alleles {allele_check(check)}")
     lines.append(f"  outcomes changed: {_listing(result.outcomes_changed)}")
     for change in result.changes:
         lines.append(f"  {change.change} {change.kind} {change.path}")

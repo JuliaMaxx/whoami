@@ -2,9 +2,9 @@
 meaning survived; replaced numbers (confidence, score, weight, odds ratio) became an
 evidence note, a markers-found count and an outcome tone."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
 from backend.services.research.types import RunRecord
 
@@ -223,7 +223,9 @@ class UploadError(ApiModel):
 # --- curator routes (mounted only with WHOAMI_CURATOR=1) ------------------------
 
 EntryLocation = Literal["drafts", "pipeline", "manual"]
-EntryState = Literal["draft", "approved", "edited"]
+# "invalid": the file does not parse as an entry; the summary carries the error.
+EntryState = Literal["draft", "approved", "edited", "invalid"]
+Reviewer = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 class CheckItem(ApiModel):
@@ -246,14 +248,17 @@ class CuratorStatus(ApiModel):
 
 
 class EntrySummary(ApiModel):
-    """One entry file as the curator sees it: where it is and whether it loads."""
+    """One entry file as the curator sees it: where it is and whether it loads.
+
+    An unreadable file is listed with state "invalid", its file name as the
+    name and the parse error in ``error``; category and method are then None."""
 
     trait_id: str
     name: str
-    category: TraitCategory
+    category: TraitCategory | None
     location: EntryLocation
     state: EntryState  # "edited": approved once, changed since, so it no longer loads
-    method: Literal["manual", "pipeline"]
+    method: Literal["manual", "pipeline"] | None
     run_id: str | None
     drafted_at: AwareDatetime | None
     reviewer: str | None
@@ -261,6 +266,7 @@ class EntrySummary(ApiModel):
     errors: int = Field(ge=0)
     warnings: int = Field(ge=0)
     modified_at: AwareDatetime
+    error: str | None = None
 
 
 class EntryDetail(ApiModel):
@@ -276,9 +282,11 @@ class SaveEntryRequest(ApiModel):
 
 
 class ApproveRequest(ApiModel):
-    reviewer: str = Field(min_length=1)
-    catalog: CatalogName = "pipeline"
+    reviewer: Reviewer
+    # None: the catalog the entry sits in, or the one its provenance names.
+    catalog: CatalogName | None = None
     force: bool = False  # approve although the automatic checks report errors
+    overwrite: bool = False  # replace an approved file of the same id in the catalog
 
 
 class ApproveResponse(ApiModel):
@@ -296,4 +304,5 @@ class ResearchRequest(ApiModel):
 
 class ResearchResponse(ApiModel):
     run: RunRecord
-    draft: EntrySummary | None
+    draft: EntrySummary | None  # only when this run wrote the drafts folder file
+    message: str | None = None  # e.g. the existing draft was kept
