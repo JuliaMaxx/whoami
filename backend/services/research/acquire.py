@@ -28,6 +28,9 @@ EPMC_BASE = "https://www.ebi.ac.uk/europepmc/webservices/rest"
 MAX_REQUESTS = 40
 MAX_TRAITS = 3  # ontology matches followed into associations
 MAX_SYNONYMS = 2  # literature searches beyond the trait name
+MAX_RSID_SEARCHES = 3  # literature searches by seed marker
+TRANSIENT_STATUSES = (429, 502, 503, 504)
+RETRY_DELAY = 2.0  # seconds before the single retry
 MAX_FULL_TEXT = 60_000  # characters of body text kept per paper
 TAGS = re.compile(r"</?[A-Za-z][^<>]*>")  # markup, but not "p<0.05" or "OR>2"
 RSID = re.compile(r"rs\d+", re.IGNORECASE)
@@ -96,6 +99,12 @@ class _Session:
         tick = time.perf_counter()
         try:
             status, raw = self.fetch(url)
+            if status in TRANSIENT_STATUSES:
+                # One retry after a pause: Europe PMC answers 503 to short bursts.
+                time.sleep(RETRY_DELAY)
+                first = status
+                status, raw = self.fetch(url)
+                self.warn(f"{record.id} ({reason}): HTTP {first}, retried once")
         except Exception as error:  # a failed request is a warning, never a crash
             record.elapsed_seconds = round(time.perf_counter() - tick, 3)
             record.error = f"{type(error).__name__}: {error}"[:500]
@@ -248,12 +257,19 @@ class _Session:
     # -- literature search ------------------------------------------------
 
     def search(self, seed: Seed) -> None:
+        """Title/abstract searches for the name and synonyms, then one search per
+        seed marker: the classic single-gene traits are found by rsID, not by an
+        ontology term."""
         terms: dict[str, str] = {}
         for term in [seed.name, *seed.synonyms[:MAX_SYNONYMS]]:
             terms.setdefault(term.casefold(), term)
-        for term in terms.values():
-            quoted = term.replace("\\", "\\\\").replace('"', '\\"')
-            url = epmc_search_url(f'TITLE_ABS:"{quoted}" AND SRC:MED', self.limit)
+        queries = {
+            term: f'TITLE_ABS:"{_quote(term)}" AND SRC:MED' for term in terms.values()
+        }
+        for rsid in seed.rsids[:MAX_RSID_SEARCHES]:
+            queries[rsid] = f'"{rsid}" AND SRC:MED'
+        for term, query in queries.items():
+            url = epmc_search_url(query, self.limit)
             response_id, data = self.get_json(url, f"literature search {term!r}")
             if data is None:
                 continue
@@ -265,6 +281,10 @@ class _Session:
 
 
 # -- parsing ----------------------------------------------------------------
+
+
+def _quote(term: str) -> str:
+    return term.replace("\\", "\\\\").replace('"', '\\"')
 
 
 def _text(value: object) -> str:
@@ -310,6 +330,7 @@ def document_from_row(
     pmid = _text(row.get("pmid"))
     info = row.get("journalInfo")
     journal = info.get("journal", {}).get("title") if isinstance(info, dict) else None
+    volume = _text(info.get("volume")) if isinstance(info, dict) else ""
     return Document(
         id=f"pmid-{pmid}",
         pmid=pmid,
@@ -319,6 +340,8 @@ def document_from_row(
         authors=plain_text(row.get("authorString")),
         year=_text(row.get("pubYear")) or None,
         journal=plain_text(journal) or None,
+        volume=volume or None,
+        pages=_text(row.get("pageInfo")) or None,
         abstract=plain_text(row.get("abstractText")),
         url=f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
         open_access=row.get("isOpenAccess") == "Y",

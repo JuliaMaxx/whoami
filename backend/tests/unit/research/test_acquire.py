@@ -9,6 +9,8 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from backend.services.research.acquire import (
     EPMC_BASE,
     GWAS_BASE,
@@ -101,8 +103,8 @@ class FakeFetch:
 def test_every_response_is_saved_with_its_hash_and_record(tmp_path: Path) -> None:
     fetch = FakeFetch(answers())
     result = acquire(seed(), destination=tmp_path, fetch=fetch, limit=6)
-    assert len(result.responses) == len(fetch.urls) == 18
-    assert [r.id for r in result.responses] == [f"{n:03d}" for n in range(1, 19)]
+    assert len(result.responses) == len(fetch.urls) == 19
+    assert [r.id for r in result.responses] == [f"{n:03d}" for n in range(1, 20)]
     for record in result.responses:
         assert record.url == fetch.urls[int(record.id) - 1]
         assert record.path and record.sha256 and record.elapsed_seconds >= 0
@@ -147,7 +149,12 @@ def test_requests_follow_the_seed_gwas_search_order(tmp_path: Path) -> None:
         "literature search 'Alcohol Flush Reaction'",
         "literature search 'alcohol flushing'",
         "literature search 'alcohol flush'",
+        "literature search 'rs671'",
     ]
+    by_marker = next(
+        r for r in result.responses if r.reason == "literature search 'rs671'"
+    )
+    assert "query=%22rs671%22+AND+SRC%3AMED" in by_marker.url
 
 
 def test_documents_keep_their_first_origin_and_response_ids(tmp_path: Path) -> None:
@@ -290,12 +297,12 @@ def test_network_failures_become_warnings(tmp_path: Path) -> None:
 
     result = acquire(seed(), destination=tmp_path, fetch=fetch, limit=3)
     assert result.documents == [] and result.associations == []
-    assert len(result.responses) == 7, "2 seed papers, 2 trait and 3 term searches"
+    assert len(result.responses) == 8, "2 seed papers, 2 trait, 3 term, 1 marker"
     for record in result.responses:
         assert record.error == "OSError: connection refused"
         assert record.status is None and record.path is None
         assert record.sha256 is None and record.elapsed_seconds >= 0
-    assert len(result.warnings) == 7
+    assert len(result.warnings) == 8
     assert list((tmp_path / "responses").iterdir()) == []
 
 
@@ -305,3 +312,26 @@ def test_plain_text_strips_markup_but_not_comparisons() -> None:
     )
     assert plain_text("P<0.05 and OR>2 were seen") == "P<0.05 and OR>2 were seen"
     assert plain_text(None) == ""
+
+
+def test_a_transient_503_is_retried_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import backend.services.research.acquire as acquire_module
+
+    monkeypatch.setattr(acquire_module, "RETRY_DELAY", 0)
+    calls: list[str] = []
+    scripted = answers()
+
+    def flaky(url: str) -> tuple[int, bytes]:
+        calls.append(url)
+        if calls.count(url) == 1 and url == paper_url("2562960"):
+            return 503, b"busy"
+        return scripted.get(url, NOT_FOUND)
+
+    result = acquire(seed(), destination=tmp_path, fetch=flaky, limit=6)
+    first = result.responses[0]
+    assert first.status == 200 and first.error is None
+    assert calls.count(paper_url("2562960")) == 2
+    assert any("HTTP 503, retried once" in w for w in result.warnings)
+    assert result.documents[0].pmid == "2562960"

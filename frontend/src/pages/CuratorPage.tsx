@@ -86,9 +86,17 @@ function CuratorWorkbench({ status }: { status: CuratorStatus }) {
         request,
       );
       setApproval({ isApproving: false, result, errorMessage: '' });
-      // A draft moves into the catalog folder on approval, so follow it there.
-      selectEntry(result.summary);
       void entries.reload();
+      // A draft moves into the catalog folder on approval, so follow it there;
+      // an entry approved in place is reloaded to show its new state.
+      if (
+        result.summary.location === selected.location &&
+        result.summary.trait_id === selected.traitId
+      ) {
+        void entry.reload();
+      } else {
+        selectEntry(result.summary);
+      }
     } catch (error) {
       setApproval({
         isApproving: false,
@@ -269,7 +277,7 @@ function CuratorWorkbench({ status }: { status: CuratorStatus }) {
               </div>
 
               {tab === 'preview' ? (
-                <div className="grid gap-xl">
+                <div className="grid grid-cols-1 gap-xl">
                   <p className="ui-detail-note">
                     The public trait page as it will look once this entry is
                     approved. It shows the saved file; unsaved edits are not in

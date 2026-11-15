@@ -48,7 +48,11 @@ function EntryList({
         <p className="ui-item-body">Loading entries...</p>
       ) : null}
 
-      <div className="mt-lg grid gap-lg">
+      <div
+        className={
+          isLoading && entries.length === 0 ? 'hidden' : 'mt-lg grid gap-lg'
+        }
+      >
         {groups.map((group) => {
           const items = entries.filter(
             (entry) => entry.location === group.location,

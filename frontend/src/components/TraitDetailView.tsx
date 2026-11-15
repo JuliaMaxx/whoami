@@ -89,7 +89,7 @@ function TraitDetailView({ traitDetail }: Props) {
 
       <section className="mt-lg grid gap-md lg:grid-cols-2">
         <div className="ui-panel">
-          <div className="flex items-center justify-between gap-md">
+          <div className="flex flex-wrap items-center justify-between gap-md">
             <div>
               <p className="ui-eyebrow">trait field guide</p>
               <h2 className="ui-section-title">Different perspectives</h2>

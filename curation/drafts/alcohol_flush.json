@@ -1,0 +1,240 @@
+{
+  "schema_version": "1.0",
+  "id": "alcohol_flush",
+  "name": "Alcohol Flush Reaction",
+  "category": "health",
+  "keywords": [
+    "alcohol",
+    "flush",
+    "reaction",
+    "flushing",
+    "ALDH2",
+    "acetaldehyde",
+    "alcohol flushing",
+    "alcohol flush",
+    "Asian flush",
+    "rs671"
+  ],
+  "evidence_level": "limited",
+  "evidence_rationale": "No included finding supports an allele of a marker for alcohol flush reaction; the entry explains the markers without deriving an outcome.",
+  "texts": {
+    "description": "This trait describes what the included research reports about alcohol flush reaction and its ALDH2 marker.",
+    "simple_summary": "No personal outcome is derived; the markers are explained from the included research.",
+    "technical_summary": "This trait reads rs671 in ALDH2 (alleles G/A); no included study supports an allele of it for alcohol flush reaction; nothing is derived.",
+    "model_limit_summary": "This entry explains one marker from the included research and derives no personal outcome; it does not model other genes, non-genetic factors, severity or risk.",
+    "layers": {
+      "simple": [
+        {
+          "title": "What the included research reports",
+          "body": "For alcohol flush reaction, the included research reports the following. rs671 is a G to A change in ALDH2. Genotypes for aldehyde dehydrogenase deficiency and alcohol sensitivity. The inactive ALDH2(2) allele is dominant. Genetic influences on alcohol flushing in East Asian populations.",
+          "finding_ids": [
+            "f1",
+            "f2",
+            "f3"
+          ]
+        }
+      ],
+      "genetic": [
+        {
+          "title": "The markers",
+          "body": "rs671 in ALDH2 is read with the alleles G and A; it is explained from the included research, and no outcome is derived from it. If the primary marker cannot be read, the result stays unavailable.",
+          "finding_ids": [
+            "f1"
+          ]
+        }
+      ],
+      "technical": [
+        {
+          "title": "Evidence in detail",
+          "body": "dbSNP rs671, RefSNP record: rs671 is a G to A change in ALDH2. Crabb et al. 1989, Title: Genotypes for aldehyde dehydrogenase deficiency and alcohol sensitivity. The inactive ALDH2(2) allele is dominant. Cho et al. 2023, Title: Genetic influences on alcohol flushing in East Asian populations.",
+          "finding_ids": [
+            "f1",
+            "f2",
+            "f3"
+          ]
+        }
+      ]
+    },
+    "practical_takeaway": [
+      {
+        "title": "What to do with this",
+        "body": "The included studies do not support a personal outcome for alcohol flush reaction from any single genotype, so this entry only explains the markers. Nothing here is medical advice; your own experience and a clinician's view matter more than a genotype.",
+        "finding_ids": [
+          "f1",
+          "f2",
+          "f3"
+        ]
+      }
+    ],
+    "research_spotlight": [
+      {
+        "title": "The included sources",
+        "body": "dbSNP rs671 (NCBI dbSNP, RefSNP rs671) reports: rs671 is a G to A change in ALDH2. Crabb et al. 1989 (The Journal of clinical investigation 1989; 83:314-316) reports: Genotypes for aldehyde dehydrogenase deficiency and alcohol sensitivity. The inactive ALDH2(2) allele is dominant.",
+        "finding_ids": [
+          "f1",
+          "f2"
+        ]
+      },
+      {
+        "title": "The included sources (continued)",
+        "body": "Cho et al. 2023 (BMC genomics 2023; 24:638) reports: Genetic influences on alcohol flushing in East Asian populations. Each source is listed with the finding it contributes, so the statement can be checked where it was published.",
+        "finding_ids": [
+          "f3"
+        ]
+      }
+    ]
+  },
+  "markers": [
+    {
+      "rsid": "rs671",
+      "gene": "ALDH2",
+      "summary": "rs671 in ALDH2 is read with the alleles G and A; the included research lists it for context and supports no allele of it for alcohol flush reaction.",
+      "alleles": [
+        "G",
+        "A"
+      ],
+      "placements": [
+        {
+          "genome_build": "GRCh37",
+          "chromosome": "12",
+          "position": 112241766
+        },
+        {
+          "genome_build": "GRCh38",
+          "chromosome": "12",
+          "position": 111803962
+        }
+      ],
+      "genotype_meanings": [
+        {
+          "genotype": "GG",
+          "meaning": "No copy of the A allele of rs671; no included study supports an allele of this marker for alcohol flush reaction, so it is shown for context only.",
+          "effect": "Explained only; no outcome derived",
+          "outcome": null
+        },
+        {
+          "genotype": "AG",
+          "meaning": "One copy of the A allele of rs671; no included study supports an allele of this marker for alcohol flush reaction, so it is shown for context only.",
+          "effect": "Explained only; no outcome derived",
+          "outcome": null
+        },
+        {
+          "genotype": "AA",
+          "meaning": "Two copies of the A allele of rs671; no included study supports an allele of this marker for alcohol flush reaction, so it is shown for context only.",
+          "effect": "Explained only; no outcome derived",
+          "outcome": null
+        }
+      ],
+      "finding_ids": [
+        "f1"
+      ]
+    }
+  ],
+  "interpretation": {
+    "strategy": "educational",
+    "outcomes": {
+      "educational": {
+        "tone": "uncertain",
+        "label": "Educational",
+        "headline": "This trait is explained, not predicted, from the included research.",
+        "headline_tooltip": "No included study names an allele that supports a personal outcome for alcohol flush reaction, so this entry explains the markers and the included findings without deriving a result.",
+        "card_tooltip": "For alcohol flush reaction, the markers are explained from the included research, but no personal outcome is derived from a genotype.",
+        "outcome_summary": "This entry describes what the included studies report about the markers of alcohol flush reaction without turning any genotype into a personal result.",
+        "finding_ids": [
+          "f1",
+          "f2",
+          "f3"
+        ]
+      }
+    }
+  },
+  "evidence": {
+    "sources": [
+      {
+        "id": "dbsnp_rs671",
+        "name": "dbSNP rs671",
+        "url": "https://www.ncbi.nlm.nih.gov/snp/rs671",
+        "reference": "NCBI dbSNP, RefSNP rs671",
+        "notes": "Marker placements and alleles.",
+        "doi": null,
+        "pmid": null
+      },
+      {
+        "id": "pmid_2562960",
+        "name": "Crabb et al. 1989",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/2562960/",
+        "reference": "The Journal of clinical investigation 1989; 83:314-316",
+        "notes": "Genotypes for aldehyde dehydrogenase deficiency and alcohol sensitivity. The inactive ALDH2(2) allele is dominant.",
+        "doi": "10.1172/jci113875",
+        "pmid": "2562960"
+      },
+      {
+        "id": "pmid_37875790",
+        "name": "Cho et al. 2023",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/37875790/",
+        "reference": "BMC genomics 2023; 24:638",
+        "notes": "Genetic influences on alcohol flushing in East Asian populations.",
+        "doi": "10.1186/s12864-023-09721-7",
+        "pmid": "37875790"
+      }
+    ],
+    "findings": [
+      {
+        "id": "f1",
+        "source_id": "dbsnp_rs671",
+        "statement": "rs671 is a G to A change in ALDH2.",
+        "locator": "RefSNP record",
+        "support": "context",
+        "rsid": "rs671",
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f2",
+        "source_id": "pmid_2562960",
+        "statement": "Genotypes for aldehyde dehydrogenase deficiency and alcohol sensitivity. The inactive ALDH2(2) allele is dominant.",
+        "locator": "Title",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f3",
+        "source_id": "pmid_37875790",
+        "statement": "Genetic influences on alcohol flushing in East Asian populations.",
+        "locator": "Title",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      }
+    ]
+  },
+  "limitations": [
+    "No personal outcome is derived; the markers are explained from the included research only.",
+    "The included findings do not state the populations studied, so how far they generalize is unknown.",
+    "No probability, severity or percentage is predicted.",
+    "Results are shown only when the file's position confirms the genome build and alleles are reported on the forward strand."
+  ],
+  "provenance": {
+    "method": "pipeline",
+    "run_id": "alcohol_flush-20261115T015735Z",
+    "generator": "whoami-research/2",
+    "prompt_version": null,
+    "drafted_at": "2026-11-15T01:57:43.286461Z",
+    "notes": null
+  },
+  "review": {
+    "status": "draft",
+    "reviewer": null,
+    "approved_at": null,
+    "approved_sha256": null
+  }
+}

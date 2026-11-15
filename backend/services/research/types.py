@@ -71,6 +71,8 @@ class Document(ResearchModel):
     authors: str = ""
     year: str | None = None
     journal: str | None = None
+    volume: str | None = None
+    pages: str | None = None
     abstract: str = ""  # plain text, HTML removed
     full_text: str | None = None  # plain text from JATS XML, open access only
     url: Text

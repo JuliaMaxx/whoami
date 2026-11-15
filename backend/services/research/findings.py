@@ -113,6 +113,10 @@ def source_id_of(document: Document) -> str:
 
 def paper_source(document: Document) -> Source:
     reference = " ".join(part for part in (document.journal, document.year) if part)
+    if document.volume:
+        reference += f"; {document.volume}"
+        if document.pages:
+            reference += f":{document.pages}"
     return Source(
         id=source_id_of(document),
         name=citation_name(document),

@@ -10,7 +10,7 @@
       "keywords": ["alcohol", "flushing", "ALDH2", "acetaldehyde"],
       "rsids": ["rs671"],
       "pmids": ["2562960", "37875790"],
-      "gwas_terms": ["alcohol flushing", "alcohol consumption"]
+      "gwas_terms": ["alcohol flushing"]
     },
     {
       "trait_id": "lactose_intolerance",

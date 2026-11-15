@@ -1,0 +1,321 @@
+{
+  "schema_version": "1.0",
+  "id": "lactose_intolerance",
+  "name": "Lactose Digestion Ability",
+  "category": "nutrition",
+  "keywords": [
+    "lactose",
+    "digestion",
+    "ability",
+    "lactase",
+    "dairy",
+    "milk",
+    "LCT",
+    "MCM6",
+    "lactose intolerance",
+    "lactase persistence",
+    "lactose digestion",
+    "adult-type hypolactasia",
+    "rs4988235",
+    "rs182549"
+  ],
+  "evidence_level": "limited",
+  "evidence_rationale": "No included finding supports an allele of a marker for lactose digestion ability; the entry explains the markers without deriving an outcome.",
+  "texts": {
+    "description": "This trait describes what the included research reports about lactose digestion ability and its MCM6 markers.",
+    "simple_summary": "No personal outcome is derived; the markers are explained from the included research.",
+    "technical_summary": "This trait reads rs4988235 in MCM6 (alleles G/A) plus one further marker; no included study supports an allele of it for lactose digestion ability; nothing is derived.",
+    "model_limit_summary": "This entry explains two markers from the included research and derives no personal outcome; it does not model other genes, non-genetic factors, severity or risk.",
+    "layers": {
+      "simple": [
+        {
+          "title": "What the included research reports",
+          "body": "For lactose digestion ability, the included research reports the following. rs4988235 is a G to A change in MCM6. rs182549 is a C to T change in MCM6. Identification of a variant associated with adult-type hypolactasia. Convergent adaptation of human lactase persistence in Africa and Europe.",
+          "finding_ids": [
+            "f1",
+            "f2",
+            "f3",
+            "f4"
+          ]
+        }
+      ],
+      "genetic": [
+        {
+          "title": "The markers",
+          "body": "rs4988235 in MCM6 is read with the alleles G and A; it is explained from the included research, and no outcome is derived from it. rs182549 in MCM6 is read with the alleles C and T; it is explained from the included research, and no outcome is derived from it.",
+          "finding_ids": [
+            "f1",
+            "f2"
+          ]
+        }
+      ],
+      "technical": [
+        {
+          "title": "Evidence in detail",
+          "body": "dbSNP rs4988235, RefSNP record: rs4988235 is a G to A change in MCM6. dbSNP rs182549, RefSNP record: rs182549 is a C to T change in MCM6. Enattah et al. 2002, Title: Identification of a variant associated with adult-type hypolactasia.",
+          "finding_ids": [
+            "f1",
+            "f2",
+            "f3"
+          ]
+        },
+        {
+          "title": "Evidence in detail (continued)",
+          "body": "Tishkoff et al. 2007, Title: Convergent adaptation of human lactase persistence in Africa and Europe. Each statement is tied to a finding id and a locator so a curator can check it against the source.",
+          "finding_ids": [
+            "f4"
+          ]
+        }
+      ]
+    },
+    "practical_takeaway": [
+      {
+        "title": "What to do with this",
+        "body": "The included studies do not support a personal outcome for lactose digestion ability from any single genotype, so this entry only explains the markers. Nothing here is medical advice; your own experience and a clinician's view matter more than a genotype.",
+        "finding_ids": [
+          "f1",
+          "f2",
+          "f3",
+          "f4"
+        ]
+      }
+    ],
+    "research_spotlight": [
+      {
+        "title": "The included sources",
+        "body": "dbSNP rs4988235 (NCBI dbSNP, RefSNP rs4988235) reports: rs4988235 is a G to A change in MCM6. dbSNP rs182549 (NCBI dbSNP, RefSNP rs182549) reports: rs182549 is a C to T change in MCM6. Enattah et al. 2002 (Nature genetics 2002; 30:233-237) reports: Identification of a variant associated with adult-type hypolactasia.",
+        "finding_ids": [
+          "f1",
+          "f2",
+          "f3"
+        ]
+      },
+      {
+        "title": "The included sources (continued)",
+        "body": "Tishkoff et al. 2007 (Nature genetics 2007; 39:31-40) reports: Convergent adaptation of human lactase persistence in Africa and Europe. Each source is listed with the finding it contributes, so the statement can be checked where it was published.",
+        "finding_ids": [
+          "f4"
+        ]
+      }
+    ]
+  },
+  "markers": [
+    {
+      "rsid": "rs4988235",
+      "gene": "MCM6",
+      "summary": "rs4988235 in MCM6 is read with the alleles G and A; the included research lists it for context and supports no allele of it for lactose digestion ability.",
+      "alleles": [
+        "G",
+        "A"
+      ],
+      "placements": [
+        {
+          "genome_build": "GRCh37",
+          "chromosome": "2",
+          "position": 136608646
+        },
+        {
+          "genome_build": "GRCh38",
+          "chromosome": "2",
+          "position": 135851076
+        }
+      ],
+      "genotype_meanings": [
+        {
+          "genotype": "GG",
+          "meaning": "No copy of the A allele of rs4988235; no included study supports an allele of this marker for lactose digestion ability, so it is shown for context only.",
+          "effect": "Explained only; no outcome derived",
+          "outcome": null
+        },
+        {
+          "genotype": "AG",
+          "meaning": "One copy of the A allele of rs4988235; no included study supports an allele of this marker for lactose digestion ability, so it is shown for context only.",
+          "effect": "Explained only; no outcome derived",
+          "outcome": null
+        },
+        {
+          "genotype": "AA",
+          "meaning": "Two copies of the A allele of rs4988235; no included study supports an allele of this marker for lactose digestion ability, so it is shown for context only.",
+          "effect": "Explained only; no outcome derived",
+          "outcome": null
+        }
+      ],
+      "finding_ids": [
+        "f1"
+      ]
+    },
+    {
+      "rsid": "rs182549",
+      "gene": "MCM6",
+      "summary": "rs182549 in MCM6 is read with the alleles C and T; the included research lists it for context and supports no allele of it for lactose digestion ability.",
+      "alleles": [
+        "C",
+        "T"
+      ],
+      "placements": [
+        {
+          "genome_build": "GRCh37",
+          "chromosome": "2",
+          "position": 136616754
+        },
+        {
+          "genome_build": "GRCh38",
+          "chromosome": "2",
+          "position": 135859184
+        }
+      ],
+      "genotype_meanings": [
+        {
+          "genotype": "CC",
+          "meaning": "No copy of the T allele of rs182549; no included study supports an allele of this marker for lactose digestion ability, so it is shown for context only.",
+          "effect": "Explained only; no outcome derived",
+          "outcome": null
+        },
+        {
+          "genotype": "CT",
+          "meaning": "One copy of the T allele of rs182549; no included study supports an allele of this marker for lactose digestion ability, so it is shown for context only.",
+          "effect": "Explained only; no outcome derived",
+          "outcome": null
+        },
+        {
+          "genotype": "TT",
+          "meaning": "Two copies of the T allele of rs182549; no included study supports an allele of this marker for lactose digestion ability, so it is shown for context only.",
+          "effect": "Explained only; no outcome derived",
+          "outcome": null
+        }
+      ],
+      "finding_ids": [
+        "f2"
+      ]
+    }
+  ],
+  "interpretation": {
+    "strategy": "educational",
+    "outcomes": {
+      "educational": {
+        "tone": "uncertain",
+        "label": "Educational",
+        "headline": "This trait is explained, not predicted, from the included research.",
+        "headline_tooltip": "No included study names an allele that supports a personal outcome for lactose digestion ability, so this entry explains the markers and the included findings without deriving a result.",
+        "card_tooltip": "For lactose digestion ability, the markers are explained from the included research, but no personal outcome is derived from a genotype.",
+        "outcome_summary": "This entry describes what the included studies report about the markers of lactose digestion ability without turning any genotype into a personal result.",
+        "finding_ids": [
+          "f1",
+          "f2",
+          "f3",
+          "f4"
+        ]
+      }
+    }
+  },
+  "evidence": {
+    "sources": [
+      {
+        "id": "dbsnp_rs4988235",
+        "name": "dbSNP rs4988235",
+        "url": "https://www.ncbi.nlm.nih.gov/snp/rs4988235",
+        "reference": "NCBI dbSNP, RefSNP rs4988235",
+        "notes": "Marker placements and alleles.",
+        "doi": null,
+        "pmid": null
+      },
+      {
+        "id": "dbsnp_rs182549",
+        "name": "dbSNP rs182549",
+        "url": "https://www.ncbi.nlm.nih.gov/snp/rs182549",
+        "reference": "NCBI dbSNP, RefSNP rs182549",
+        "notes": "Marker placements and alleles.",
+        "doi": null,
+        "pmid": null
+      },
+      {
+        "id": "pmid_11788828",
+        "name": "Enattah et al. 2002",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/11788828/",
+        "reference": "Nature genetics 2002; 30:233-237",
+        "notes": "Identification of a variant associated with adult-type hypolactasia.",
+        "doi": "10.1038/ng826",
+        "pmid": "11788828"
+      },
+      {
+        "id": "pmid_17159977",
+        "name": "Tishkoff et al. 2007",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/17159977/",
+        "reference": "Nature genetics 2007; 39:31-40",
+        "notes": "Convergent adaptation of human lactase persistence in Africa and Europe.",
+        "doi": "10.1038/ng1946",
+        "pmid": "17159977"
+      }
+    ],
+    "findings": [
+      {
+        "id": "f1",
+        "source_id": "dbsnp_rs4988235",
+        "statement": "rs4988235 is a G to A change in MCM6.",
+        "locator": "RefSNP record",
+        "support": "context",
+        "rsid": "rs4988235",
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f2",
+        "source_id": "dbsnp_rs182549",
+        "statement": "rs182549 is a C to T change in MCM6.",
+        "locator": "RefSNP record",
+        "support": "context",
+        "rsid": "rs182549",
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f3",
+        "source_id": "pmid_11788828",
+        "statement": "Identification of a variant associated with adult-type hypolactasia.",
+        "locator": "Title",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f4",
+        "source_id": "pmid_17159977",
+        "statement": "Convergent adaptation of human lactase persistence in Africa and Europe.",
+        "locator": "Title",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      }
+    ]
+  },
+  "limitations": [
+    "No personal outcome is derived; the markers are explained from the included research only.",
+    "The included findings do not state the populations studied, so how far they generalize is unknown.",
+    "No probability, severity or percentage is predicted.",
+    "Results are shown only when the file's position confirms the genome build and alleles are reported on the forward strand."
+  ],
+  "provenance": {
+    "method": "pipeline",
+    "run_id": "lactose_intolerance-20261115T015744Z",
+    "generator": "whoami-research/2",
+    "prompt_version": null,
+    "drafted_at": "2026-11-15T01:57:50.049894Z",
+    "notes": null
+  },
+  "review": {
+    "status": "draft",
+    "reviewer": null,
+    "approved_at": null,
+    "approved_sha256": null
+  }
+}

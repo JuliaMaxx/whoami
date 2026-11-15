@@ -198,3 +198,31 @@ def test_existing_draft_is_kept_unless_overwrite(folders: dict[str, Path]) -> No
         overwrite=True,
     )
     assert third.draft_path == str(target) and target.stat().st_size > 2
+
+
+def test_sources_nobody_cites_are_dropped_from_the_draft(
+    folders: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def with_extra_source(
+        seed: Seed, acquisition: Acquisition, resolved: dict[str, ResolvedMarker]
+    ) -> tuple[list[Source], list[Finding]]:
+        extra = Source(
+            id="pmid_999",
+            name="Searched paper",
+            url="https://pubmed.ncbi.nlm.nih.gov/999/",
+            reference="Journal 2020",
+            notes="Found by the literature search; no finding cites it.",
+            pmid="999",
+        )
+        return [*fakes.sources(), extra], fakes.findings()
+
+    monkeypatch.setattr(
+        run_module.findings_module, "structured_findings", with_extra_source
+    )
+    record = research(folders, use_llm=False)
+    assert record.error is None
+    draft = json.loads((folders["drafts"] / "alcohol_flush.json").read_text("utf-8"))
+    assert [s["id"] for s in draft["evidence"]["sources"]] == [
+        "dbsnp_rs671",
+        "pmid_2562960",
+    ]

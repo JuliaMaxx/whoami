@@ -49,10 +49,15 @@ T = TypeVar("T")
 
 
 def default_fetch(url: str) -> tuple[int, bytes]:
-    """Plain GET, at most ten requests a second, error bodies kept."""
-    time.sleep(0.1)
+    """Plain GET, about three requests a second, error bodies kept."""
+    time.sleep(0.34)
     request = Request(
-        url, headers={"Accept": "application/json", "User-Agent": USER_AGENT}
+        url,
+        headers={
+            # Europe PMC's full-text XML answers 406 to a JSON-only Accept header.
+            "Accept": "application/json, application/xml;q=0.9, */*;q=0.8",
+            "User-Agent": USER_AGENT,
+        },
     )
     try:
         response = urlopen(request, timeout=60)
@@ -212,6 +217,17 @@ def research(
                 fatal=False,
             )
             findings = [*findings, *(extra or [])]
+            # Dropped quotes and model errors are appended during that step.
+            record.warnings.extend(
+                warning
+                for warning in acquisition.warnings
+                if warning not in record.warnings
+            )
+
+        # "Included research" is what the findings cite; searched papers that
+        # contributed no finding do not become sources of the entry.
+        cited = {finding.source_id for finding in findings}
+        sources = [source for source in sources if source.id in cited]
 
         alleles: dict[str, list[Allele]] = {}
         for rsid, marker in resolved.items():
