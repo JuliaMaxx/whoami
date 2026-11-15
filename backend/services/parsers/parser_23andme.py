@@ -26,7 +26,7 @@ def parse_23andme(lines: list[str]) -> ParseResult:
     """Parse a 23andMe raw DNA export into the common Variant schema.
 
     ``raw_genotype`` is the file's literal call, never cleaned; ``genotype`` is
-    the normalized allele list kept for the legacy engine.
+    the normalized allele list kept as ``Variant.genotype``.
     """
     variants: list[Variant] = []
     errors: list[str] = []
@@ -63,7 +63,7 @@ def parse_23andme(lines: list[str]) -> ParseResult:
             errors.append(f"Line {line_number}: invalid rsid")
 
         raw = literal_call(raw_line, header, parts)
-        # The legacy list stays tolerant (tokens); the ingest reads the literal.
+        # The normalized list stays tolerant (tokens); the ingest reads the literal.
         genotype = normalize_genotype(genotype=raw_call(parts, header))
         if genotype is None:
             errors.append(f"Line {line_number}: invalid genotype")

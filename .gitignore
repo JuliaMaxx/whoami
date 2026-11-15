@@ -6,10 +6,8 @@ uploads/
 .env.*
 *.coverage
 /*cache*/
-docs/
-# Local research and review outputs
+# Local research runs
 /curation/runs/
-/curation/reviews/
 
 # Research pipeline: cached RefSNP responses are re-fetchable
 /curation/cache/

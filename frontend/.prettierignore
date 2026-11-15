@@ -1,3 +1,6 @@
 node_modules
 dist
 build
+# Written by openapi-typescript; api:check compares it byte for byte
+src/types/generated-api.ts
+openapi.json

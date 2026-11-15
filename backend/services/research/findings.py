@@ -1,4 +1,4 @@
-"""Findings and sources from the acquisition (Stage 2 acquisition subagent).
+"""Findings and sources from the acquisition.
 
 Contract used by ``run.py``::
 

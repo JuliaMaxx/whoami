@@ -1,4 +1,4 @@
-"""Acquisition from the GWAS Catalog and Europe PMC (Stage 2 acquisition subagent).
+"""Acquisition from the GWAS Catalog and Europe PMC.
 
 Contract used by ``run.py``::
 

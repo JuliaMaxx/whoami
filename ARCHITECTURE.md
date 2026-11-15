@@ -1,0 +1,211 @@
+# Architecture
+
+One flow, two catalogs, one schema.
+
+```text
+trait name
+  | research   -> curation/runs/<run_id>/        saved API responses, RefSNP records, timing
+  | draft      -> curation/drafts/<trait_id>.json complete entry, review.status = draft
+  | review     -> curator page or editor: edit slots, then approve (writes review.approved_sha256)
+  | approve    -> data/catalog/pipeline/<trait_id>.json
+                  data/catalog/manual/<trait_id>.json   hand-written, same schema, same approval
+FastAPI start  -> load both folders, verify hashes, derive the trait, rsID and search indexes
+React header   -> catalog switch, sent as ?catalog=manual|pipeline on every request
+DNA upload     -> detect format -> parser -> raw calls per rsID -> observe markers
+                  -> decision table -> outcome wording + marker trace
+```
+
+## Folders
+
+```text
+backend/main.py                 app factory; curator routes only with WHOAMI_CURATOR=1
+backend/models/trait.py         the trait entry schema, canonical hash, approve()
+backend/models/api.py           response models of the public and curator routes
+backend/routes/                 traits, analyze, rsids, search, curator
+backend/services/catalog.py     loader (approved + unedited only), projections, indexes, search
+backend/services/ingest.py      provider profiles, read_upload, call classification, observe
+backend/services/parsers/       one parser per provider plus shared helpers
+backend/services/evaluator.py   decision table evaluation, marker trace, explanations
+backend/services/research/      pipeline: seeds, acquire, refsnp, findings, drafters, checks, run
+backend/services/curator.py     list, read, save, check, approve entries; terminal commands
+backend/services/experiment/    slot diff and report for the thesis comparison
+backend/tests/                  unit and integration tests, DNA sample files, API fixtures
+frontend/src/pages/             Landing, Analysis, TraitAnalysis, TraitCatalog, TraitDetail,
+                                RsidCatalog, RsidDetail, Curator
+frontend/src/components/        shared UI; TraitDetailView is the public rendering reused by
+                                the curator preview
+data/catalog/{manual,pipeline}/ served entries
+curation/seeds.json             human starting points per trait
+curation/prompts/               system and user prompts, JSON schema, README
+curation/drafts/                working copies of pipeline drafts
+curation/runs/                  one folder per run (gitignored)
+curation/cache/refsnp/          cached RefSNP records (gitignored)
+curation/EXPERIMENT.md          thesis protocol; effort.csv and readability.csv templates
+```
+
+## The trait entry schema
+
+One JSON file per trait, validated by `backend/models/trait.py`.
+
+| Block | Contents |
+| --- | --- |
+| identity | `id`, `name`, `category`, `keywords`, `evidence_level`, `evidence_rationale` |
+| `texts` | `description`, `simple_summary`, `technical_summary`, `model_limit_summary`, `layers.simple/genetic/technical`, `practical_takeaway`, `research_spotlight`; every section has a title, a body and the finding ids it rests on |
+| `markers` | per rsID: gene, summary, the two studied forward-strand alleles, placements for GRCh37 and GRCh38, a meaning for each of the three genotypes, finding ids |
+| `interpretation` | a decision table (primary marker, genotype to outcome rules, outcomes with tone, label, headline, tooltips and summary, plus the `unavailable` outcome) or an educational entry with one `educational` outcome |
+| `evidence` | sources (name, url, reference, notes, DOI, PMID) and findings (statement, locator, support, rsid, allele, phenotype, population, verbatim quote) |
+| `limitations` | plain sentences shown under "Limits of this trait" |
+| `provenance` | `manual` or `pipeline`, run id, generator, prompt version, drafting time, notes |
+| `review` | `draft` or `approved`, reviewer, time, `approved_sha256` |
+
+Validation rejects incomplete decision tables, unknown finding ids, alleles
+outside the marker pair, duplicate placements per build and genotypes that are
+not two of A, C, G and T. Genotypes are stored with their letters sorted, so
+AG and GA are the same call.
+
+## Approval
+
+`approve()` computes a SHA-256 over the canonical JSON of every block except
+`review` (sorted keys, no whitespace, fields at their default omitted) and
+stores it in the review block. The loader serves an entry only when the status
+is `approved` and the stored hash equals the hash of the file as it is now.
+Editing an approved file therefore demotes it silently to a draft; the curator
+page shows it as "needs re-approval". Saving through the curator keeps the old
+review block, so a saved catalog entry reads "edited" and is withdrawn from the
+served catalog at once. Drafts live outside the catalog folders and can never
+load. A manual entry is approved into `manual/` only and a pipeline entry into
+`pipeline/` only; replacing another approved file in the target folder needs an
+explicit overwrite. This is the whole publication mechanism.
+
+## Ingest
+
+`read_upload` detects the provider, parses through its profile and keeps the
+provider's literal call per rsID. Each profile documents the provider's build
+and strand assumptions; neither is trusted:
+
+| Provider | Documented build | Strand | Notes |
+| --- | --- | --- | --- |
+| 23andMe | GRCh37 (header) | plus | `--` no-call, D/I indels |
+| AncestryDNA | GRCh37 (header) | forward | two allele columns, `0` missing allele, 23/24/25/26 for X/Y/XY/MT |
+| MyHeritage | GRCh37 | forward | quoted CSV, `--` no-call |
+| FamilyTreeDNA | GRCh37 | forward | `RSID,CHROMOSOME,POSITION,RESULT` |
+| Living DNA | GRCh37 (header) | forward | `--` no-call |
+| GEDmatch | GRCh37 assumed | forward | empty field or `--` no-call |
+| VCF | `##reference` when present | forward (REF/ALT) | one sample, SNVs only, `./.` explicit no-call; an absent site is missing, not reference |
+
+`observe` gives each marker one status: `found`, `missing`, `no_call`,
+`partial`, `conflicting`, `unsupported` or `build_mismatch`. The genome build
+is confirmed by comparing the file's position with the marker's GRCh37 and
+GRCh38 placements; a declared build that disagrees with the position withholds
+the call. A malformed duplicate row makes its rsID unusable even when a clean
+row exists; reverse-strand files, non-autosomal markers, calls outside the
+studied allele pair and anything that is not a two-letter SNV call are
+withheld with a specific reason. Uploads are limited to 64 MB, decoded as
+strict UTF-8 and never stored.
+
+## Evaluator
+
+The outcome of a decision-table entry is the row of the primary marker's
+genotype. Context markers are reported as agreeing or disagreeing with that
+outcome and never vote. A primary marker that could not be read gives the
+`unavailable` outcome. Educational entries show their markers without deriving
+an outcome. No scores, confidence percentages or odds ratios exist anywhere;
+the evidence pill carries a sentence counting the included studies that
+support or contradict the association.
+
+## Catalogs, routes and indexes
+
+Both catalog folders are read once at start. Every public route takes
+`catalog=manual|pipeline` (default `pipeline`):
+
+| Route | Returns |
+| --- | --- |
+| `GET /traits/` | catalog summaries with search terms |
+| `GET /traits/{id}` | the full trait page |
+| `POST /traits/{id}/evaluate` | the trait evaluated against an upload, with the marker trace and how the file was read |
+| `POST /analyze/` | how the file was read plus every trait's outcome card |
+| `GET /rsids/`, `GET /rsids/{rsid}` | the rsID catalog derived from approved entries; meanings grouped per trait |
+| `GET /search/` | traits and rsIDs by keyword, gene and rsID |
+
+With `WHOAMI_CURATOR=1` the app also mounts `/curator/status`,
+`/curator/entries`, `/curator/entries/{location}/{trait_id}` (GET, PUT),
+`/curator/entries/{location}/{trait_id}/approve` and `/curator/research`.
+Approval reloads the served catalog in place. `frontend/openapi.json` holds
+the full contract and `npm run api:generate` regenerates the TypeScript types.
+
+## Research pipeline
+
+`backend/services/research/run.py` runs these steps and records each one with
+its time in `run.json`; a failed step is recorded, and the run continues
+where it can:
+
+1. `seeds`: the trait's seed (markers, PMIDs, ontology terms) or a bare seed.
+2. `acquire`: seed papers from Europe PMC (abstracts, full text for open
+   access), GWAS Catalog ontology terms, associations, studies and papers,
+   then title/abstract searches by name, synonyms and seed rsIDs. Every
+   response is saved byte for byte with its SHA-256; at most 40 requests.
+3. `resolve`: each candidate marker against RefSNP (cached): gene, reference
+   and alternate alleles ordered by frequency, GRCh37 and GRCh38 positions.
+4. `findings`: deterministic findings from the marker records and from GWAS
+   rows (a row supports the trait only when its own reported trait matches the
+   trait name or a synonym). With a model, findings are read from the seed
+   papers and at most five more; each needs a verbatim quote of at least eight
+   words, and a supporting finding keeps its allele only when the quote names
+   the marker or gene and that allele. The locator is where the quote was
+   found, never the model's claim.
+5. `studied_alleles`: the reference allele plus the allele named by a
+   supporting finding; a complement of the common alternate is treated as a
+   reverse-strand report, A/T and C/G sites always warn, and an allele not at
+   the site falls back to the reference and the most frequent alternate.
+6. `draft`: the plan (strategy, primary marker, counted allele, rules and
+   tones) comes from `templates.plan_entry`. A finding sets the direction only
+   when its phenotype has the trait name's own polarity ("lactose
+   intolerance" never sets the direction of "lactose digestion ability");
+   without one the entry is educational. The model drafter writes only texts
+   and meanings, any departure from the plan is rejected, and it is retried
+   once; otherwise the template drafter. Markers, sources and findings are
+   never written by a model.
+7. `checks`: alleles within the RefSNP set with the reference allele studied,
+   every paragraph and outcome cites a finding, the primary marker has a
+   supporting finding with an allele, outcome wording says "in the included
+   research", no numbers or number words, percentages, odds or risk scores in
+   outcomes, length targets, verbatim quotes; reverse-strand and palindromic
+   pairs warn.
+
+Model steps are skipped after nine minutes (`RUN_DEADLINE_SECONDS`) with a
+warning. Each run folder also holds `inputs.json`: the seed, the limit and
+every response (Europe PMC, GWAS Catalog and RefSNP) with its URL and SHA-256.
+`python -m backend.services.research replay <run_dir>` verifies every hash,
+serves the saved responses by URL, re-runs the non-model steps and compares
+the result with the run's `draft.json`.
+
+## Thesis experiment
+
+`backend/services/experiment` flattens every text slot of an entry to a stable
+path (paragraphs keyed by title), counts the slots changed between a
+first-pass draft and the approved entry for both methods, measures citation
+accuracy (first-pass findings kept with the same source, locator and quote)
+and allele correctness per marker, and renders a report from the effort and
+readability CSVs, the saved runs and the outcome agreement of both catalogs on
+the DNA sample files. Agreement compares meaning (the outcome's tone, or
+unavailable / educational, and the primary marker's reading), not outcome key
+names.
+
+## Environment variables
+
+| Variable | Meaning |
+| --- | --- |
+| `WHOAMI_CURATOR` | `1` mounts the curator routes |
+| `WHOAMI_CATALOG_ROOT` | another catalog folder (tests, experiments) |
+| `WHOAMI_DRAFTS_DIR` | another drafts folder |
+| `WHOAMI_RUNS_DIR`, `WHOAMI_REFSNP_CACHE` | another run-record folder and RefSNP cache for the curator routes, checks and CLI |
+| `WHOAMI_LLM_BASE_URL`, `WHOAMI_LLM_MODEL`, `WHOAMI_LLM_API_KEY`, `WHOAMI_LLM_TIMEOUT` | the OpenAI-compatible model endpoint; Ollama at `http://127.0.0.1:11434/v1` by default |
+| `VITE_API_URL`, `VITE_DEFAULT_CATALOG` | frontend API base and default catalog |
+
+## Known limits
+
+Markers are autosomal only (the schema places chromosomes 1 to 22). All
+providers are assumed to report the forward strand; the pages say so. The
+model path needs a local or hosted endpoint; without one the template drafter
+produces educational entries for traits the GWAS Catalog does not cover, and
+the curator fills in the allele direction from the included papers.

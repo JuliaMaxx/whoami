@@ -1,5 +1,4 @@
-"""Deterministic template drafter, the fallback when no model endpoint answers
-(Stage 2 drafting subagent).
+"""Deterministic template drafter, the fallback when no model endpoint answers.
 
 Contract used by ``run.py``::
 

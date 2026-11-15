@@ -1,4 +1,4 @@
-"""Model drafter (Stage 2 drafting subagent).
+"""Model drafter.
 
 Contract used by ``run.py``::
 

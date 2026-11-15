@@ -63,7 +63,7 @@ def _called_alleles(gt: str, ref: str, alts: list[str]) -> list[str] | None:
 
 
 def _raw_call(gt: str, ref: str, alts: list[str]) -> tuple[str, list[str] | None]:
-    """The literal call for ingest and the normalized alleles for the legacy engine.
+    """The literal call for ingest and the normalized alleles (``Variant.genotype``).
 
     SNV row (REF and every ALT one base): the letters joined, "GA", "G.", "A".
     Any other row: the called sequences joined with "/", "GAT/G", which ingest

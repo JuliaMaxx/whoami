@@ -22,14 +22,11 @@ ParseResult(
 )
 ```
 
-`Variant` also has an optional `raw_genotype` field (default `None`). The 23andMe
-parser fills it before normalization, preserving the complete genotype field in
-tab-separated rows. Existing `genotype` values and parser diagnostics are unchanged.
-Other parsers do not yet populate this field.
-
-Stage 6 uses this raw value for strict matching; the tolerant parser output alone
-is not suitable for reviewed interpretation. See
-[`curation/stage6-dna-ingestion.md`](../../../curation/stage6-dna-ingestion.md).
+`Variant` also has an optional `raw_genotype` field (default `None`). Every
+parser fills it with the provider's literal call (`common.literal_call`), never
+cleaned. The ingest (`backend/services/ingest.py`) classifies that raw value per
+marker; the tolerant `genotype` alone is not suitable for reviewed
+interpretation.
 
 ### `Variant` schema:
 

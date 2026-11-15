@@ -7,12 +7,12 @@ from backend.models import ParseResult, Variant
 from backend.services.parsers.common import (
     VALID_CHROMOSOMES,
     is_standard_rsid,
-    legacy_genotype,
     literal_call,
     normalize_chromosome,
     parse_position,
     read_header,
     split_line,
+    tolerant_genotype,
 )
 
 
@@ -55,7 +55,7 @@ def parse_ftdna(lines: list[str]) -> ParseResult:
         if not is_standard_rsid(rsid):
             errors.append(f"Line {line_number}: invalid rsid")
         raw = literal_call(raw_line, header, parts)
-        genotype = legacy_genotype(parts, header, raw)
+        genotype = tolerant_genotype(parts, header, raw)
         if genotype is None:
             errors.append(f"Line {line_number}: invalid genotype")
         variants.append(

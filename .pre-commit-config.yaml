@@ -3,10 +3,10 @@ repos:
     rev: v4.6.0
     hooks:
       - id: trailing-whitespace
-        exclude: ^(curation/examples|data/releases)/
+        exclude: ^backend/tests/(fixtures|dna_samples)/
       - id: end-of-file-fixer
-        # Saved API responses are hash-verified byte for byte; never rewrite them.
-        exclude: ^(curation/examples|data/releases)/
+        # Saved API responses and DNA samples are byte-exact fixtures.
+        exclude: ^backend/tests/(fixtures|dna_samples)/
       - id: check-yaml
 
   - repo: https://github.com/psf/black

@@ -223,10 +223,10 @@ def normalize_genotype(
     return alleles
 
 
-def legacy_genotype(
+def tolerant_genotype(
     parts: list[str], header: dict[str, int] | None, raw: str | None
 ) -> list[str] | None:
-    """The normalized allele list the legacy engine still reads.
+    """The tolerant normalized allele list stored as ``Variant.genotype``.
 
     Split-allele rows keep their per-allele validation ("A","Z" is invalid, not
     "A"); every other row is normalized from the literal call."""
