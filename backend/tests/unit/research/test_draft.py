@@ -115,7 +115,8 @@ def test_recorded_reply_becomes_a_valid_checked_entry() -> None:
     assert 'AG -> "one_copy" (tone likely)' in user and "dominant" in user
     assert '"id": "f1"' in user and "the inactive ALDH2 allele is dominant" in user
     assert "Genotypes for aldehyde dehydrogenase deficiency" in user
-    assert '"title": "DraftContent"' in user, "the schema is in the prompt"
+    assert '"required":' in user and '"title":"DraftContent"' not in user, "compact"
+    assert request["max_tokens"] == draft.DRAFT_MAX_TOKENS
 
 
 def test_an_invalid_reply_is_retried_once_with_the_error_text() -> None:
@@ -205,7 +206,9 @@ def test_user_prompt_lists_markers_findings_excerpts_and_the_plan() -> None:
         fakes.documents(),
         schema='{"title": "DraftContent"}',
     )
-    assert "findings about it: f1, f2" in text
+    # f2 is context while f1 supports: only the evidence goes to the model
+    assert "findings about it: f1" in text and "f1, f2" not in text
+    assert '"id": "f2"' not in text and '"id": "f1"' in text
     assert "- pmid_2562960: Crabb et al. 1989; Journal of Clinical" in text
     assert "pmid-2562960" in text and "liver samples from Japanese subjects" in text
     assert text.rstrip().endswith('{"title": "DraftContent"}\n```')
@@ -381,3 +384,35 @@ def test_a_context_marker_meaning_with_an_outcome_is_rejected() -> None:
     plan = plan_entry(seed, resolved, alleles, no_support)
     with pytest.raises(ValueError, match="rs671 has outcome"):
         draft.guard_plan(educational, plan, alleles)
+
+
+def test_a_slot_that_breaks_a_wording_rule_gets_the_template_text() -> None:
+    """Both finished model drafts of the caffeine runs failed the checks on
+    "probability" in a summary and an outcome without "included research"."""
+    reply = recorded_reply()
+    reply["model_limit_summary"] = "The probability of flushing is not modelled."
+    outcome = reply["outcomes"][0]
+    outcome["headline_tooltip"] = outcome["card_tooltip"] = "Flushing is common."
+    outcome["outcome_summary"] = "People with this genotype often flush."
+    notes: list[str] = []
+    provenance = fakes.provenance().model_copy(
+        update={"prompt_version": draft.prompt_version(PROMPTS)}
+    )
+    entry = draft.draft_entry(
+        fakes.seed(),
+        fakes.resolved(),
+        {"rs671": ["G", "A"]},
+        fakes.sources(),
+        fakes.findings(),
+        fakes.documents(),
+        llm=fakes.client(fakes.FakeTransport([(200, reply)])),
+        prompts_dir=PROMPTS,
+        provenance=provenance,
+        notes=notes,
+    )
+    assert "probability" not in entry.texts.model_limit_summary
+    repaired = entry.interpretation.outcomes[outcome["key"]]
+    assert "included" in repaired.outcome_summary + repaired.headline_tooltip
+    assert len(notes) == 2 and all("replaced by the template" in n for n in notes)
+    results = check_entry(entry, fakes.resolved(), fakes.documents())
+    assert not has_errors(results), [r.message for r in results if r.level == "error"]

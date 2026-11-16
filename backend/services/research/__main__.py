@@ -1,15 +1,21 @@
 """``python -m backend.services.research "Trait name"``: run the pipeline once.
 
 ``python -m backend.services.research replay curation/runs/<run_id>``: verify
-the saved responses of a run and replay its non-model steps offline."""
+the saved responses of a run and replay its non-model steps offline.
+
+``python -m backend.services.research resume curation/runs/<run_id>``: run the
+trait again from those saved responses with the model; every model call the
+run finished comes from the reply cache in ``curation/cache/llm/``."""
 
 import argparse
+import dataclasses
 import sys
 from pathlib import Path
 
 from .llm import LLMClient, LLMConfig
-from .replay import ReplayError, replay
-from .run import research
+from .replay import ReplayError, replay, resume
+from .run import LLM_CACHE_DIR, research
+from .types import RunRecord
 
 MAX_LIMIT = 20  # the same cap as the curator API
 
@@ -48,10 +54,67 @@ def replay_main(argv: list[str]) -> int:
     return 0 if result.identical is not False and not result.error else 1
 
 
+def model_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--overwrite", action="store_true", help="replace the draft")
+    parser.add_argument(
+        "--base-url", help="model endpoint (Ollama: http://127.0.0.1:11434/v1)"
+    )
+    parser.add_argument("--model", help="model name at the endpoint")
+    parser.add_argument(
+        "--num-ctx", type=int, help="Ollama context window per call (default 8192)"
+    )
+    parser.add_argument(
+        "--deadline",
+        type=float,
+        metavar="SECONDS",
+        help="skip model steps once the run is older (default: no deadline)",
+    )
+    parser.add_argument(
+        "--no-cache", action="store_true", help="ask the model again, do not reuse"
+    )
+
+
+def client(args: argparse.Namespace) -> LLMClient:
+    config = LLMConfig.from_env()
+    changes: dict[str, object] = {}
+    if args.base_url:
+        changes["base_url"] = args.base_url.rstrip("/")
+    if args.model:
+        changes["model"] = args.model
+    if args.num_ctx:
+        changes["num_ctx"] = args.num_ctx
+    return LLMClient(dataclasses.replace(config, **changes))  # type: ignore[arg-type]
+
+
+def resume_main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python -m backend.services.research resume",
+        description="Run the trait of a saved run again from its saved responses "
+        "with the model; finished model calls come from the reply cache.",
+    )
+    parser.add_argument("run_dir", type=Path, help="curation/runs/<run_id>")
+    model_options(parser)
+    args = parser.parse_args(argv)
+    try:
+        record = resume(
+            args.run_dir,
+            llm=client(args),
+            llm_cache_dir=None if args.no_cache else LLM_CACHE_DIR,
+            overwrite=args.overwrite,
+            deadline_seconds=args.deadline,
+        )
+    except ReplayError as error:
+        print(f"resume refused: {error}", file=sys.stderr)
+        return 1
+    return report(record)
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["replay"]:
         return replay_main(argv[1:])
+    if argv[:1] == ["resume"]:
+        return resume_main(argv[1:])
     parser = argparse.ArgumentParser(
         prog="python -m backend.services.research",
         description="Draft a trait entry from its name; the draft lands in "
@@ -62,37 +125,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--limit", type=limit_type, default=10, help="papers per search (1-20)"
     )
-    parser.add_argument("--overwrite", action="store_true", help="replace the draft")
-    parser.add_argument("--base-url", help="OpenAI-compatible endpoint (Ollama /v1)")
-    parser.add_argument("--model", help="model name at the endpoint")
+    model_options(parser)
     args = parser.parse_args(argv)
-
-    llm = None
-    if not args.no_llm:
-        config = LLMConfig.from_env()
-        if args.base_url:
-            config = LLMConfig(
-                base_url=args.base_url.rstrip("/"),
-                model=args.model or config.model,
-                api_key=config.api_key,
-                timeout=config.timeout,
-            )
-        elif args.model:
-            config = LLMConfig(
-                base_url=config.base_url,
-                model=args.model,
-                api_key=config.api_key,
-                timeout=config.timeout,
-            )
-        llm = LLMClient(config)
 
     record = research(
         args.trait,
-        llm=llm,
+        llm=None if args.no_llm else client(args),
         use_llm=not args.no_llm,
         limit=args.limit,
         overwrite=args.overwrite,
+        deadline_seconds=args.deadline,
+        llm_cache_dir=None if args.no_cache else LLM_CACHE_DIR,
     )
+    return report(record)
+
+
+def report(record: RunRecord) -> int:
     print(f"run {record.run_id}: {record.seconds} s, drafter={record.drafter}")
     for step in record.steps:
         line = f"  {step.status:6} {step.seconds:7.2f} s  {step.name}"

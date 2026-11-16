@@ -51,7 +51,11 @@ def fake_template(
 
 
 def fake_llm_draft(
-    *args: Any, llm: Any, prompts_dir: Path, provenance: Provenance
+    *args: Any,
+    llm: Any,
+    prompts_dir: Path,
+    provenance: Provenance,
+    notes: list[str] | None = None,
 ) -> TraitEntry:
     seed, resolved, alleles, sources, findings, _documents = args
     llm.calls += 1
@@ -314,3 +318,13 @@ def test_model_calls_of_the_findings_step_are_recorded_when_drafting_is_skipped(
     assert record.llm.prompt_version is not None
     saved = json.loads((folders["runs"] / record.run_id / "run.json").read_text())
     assert saved["llm"]["calls"] == 2
+
+
+def test_a_run_has_no_deadline_unless_one_is_asked_for(
+    folders: dict[str, Path],
+) -> None:
+    assert run_module.RUN_DEADLINE_SECONDS is None
+    record = research(folders, llm=fakes.client(fakes.FakeTransport([], 200)))
+    assert record.drafter == "llm"
+    assert not any("deadline" in warning for warning in record.warnings)
+    assert record.llm is not None and record.llm.exchanges == []

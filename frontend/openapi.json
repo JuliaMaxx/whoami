@@ -1474,6 +1474,76 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "LLMExchange": {
+        "properties": {
+          "call": {
+            "type": "integer",
+            "title": "Call"
+          },
+          "elapsed_seconds": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Elapsed Seconds"
+          },
+          "prompt_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Tokens"
+          },
+          "completion_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion Tokens"
+          },
+          "tokens_per_second": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Per Second"
+          },
+          "finish_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finish Reason"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "call",
+          "elapsed_seconds"
+        ],
+        "title": "LLMExchange",
+        "description": "One model call: how long it took and what the server counted."
+      },
       "LLMRecord": {
         "properties": {
           "base_url": {
@@ -1499,6 +1569,13 @@
             "type": "integer",
             "title": "Calls",
             "default": 0
+          },
+          "exchanges": {
+            "items": {
+              "$ref": "#/components/schemas/LLMExchange"
+            },
+            "type": "array",
+            "title": "Exchanges"
           }
         },
         "additionalProperties": false,

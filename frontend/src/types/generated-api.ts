@@ -462,6 +462,29 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * LLMExchange
+         * @description One model call: how long it took and what the server counted.
+         */
+        LLMExchange: {
+            /** Call */
+            call: number;
+            /** Elapsed Seconds */
+            elapsed_seconds: number;
+            /** Prompt Tokens */
+            prompt_tokens?: number | null;
+            /** Completion Tokens */
+            completion_tokens?: number | null;
+            /** Tokens Per Second */
+            tokens_per_second?: number | null;
+            /** Finish Reason */
+            finish_reason?: string | null;
+            /**
+             * Cached
+             * @default false
+             */
+            cached: boolean;
+        };
         /** LLMRecord */
         LLMRecord: {
             /** Base Url */
@@ -475,6 +498,8 @@ export interface components {
              * @default 0
              */
             calls: number;
+            /** Exchanges */
+            exchanges?: components["schemas"]["LLMExchange"][];
         };
         /** Layers */
         Layers: {

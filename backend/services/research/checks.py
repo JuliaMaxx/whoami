@@ -27,6 +27,8 @@ LENGTH_TARGETS: dict[str, tuple[int, int]] = {
     "outcome_summary": (17, 26),
 }
 IDENTIFIER = re.compile(r"\b(?:rs\d+|GRCh3[78]|[A-Z][A-Z0-9]*\d[A-Z0-9]*)\b")
+# Straight, curly, single and double quotation marks and primes compare equal.
+QUOTE_MARKS = str.maketrans({mark: '"' for mark in "'`‘’‚‛“”„‟′″"})
 INCLUDED_WORDING = re.compile(r"\bincluded (?:research|stud(?:y|ies))\b", re.IGNORECASE)
 # Quantities in words. "no", "one" and "two" stay allowed: they count allele
 # copies, which is how outcome texts must say it.
@@ -59,7 +61,10 @@ def strip_identifiers(text: str) -> str:
 
 
 def normalize_text(text: str) -> str:
-    return " ".join(text.split()).casefold()
+    """Whitespace collapsed, case folded and every quotation mark made one: a
+    model that writes 'rapid' for "rapid" (or a curly quote for a straight one)
+    still quotes the text verbatim."""
+    return " ".join(text.translate(QUOTE_MARKS).split()).casefold()
 
 
 def has_errors(results: Iterable[CheckResult]) -> bool:
@@ -237,6 +242,18 @@ def _check_quantities(
                 f"(found {', '.join(words)})",
             )
         )
+
+
+def quantity_problem(text: str) -> str | None:
+    """Why a text breaks the no-quantity rule of outcomes, summaries and
+    genotype meanings, or None. The model drafter's repair step uses it."""
+    plain = strip_identifiers(text)
+    if re.search(r"\d", plain):
+        return "it has a number"
+    words = sorted({m.group(0).lower() for m in NUMBER_WORDS.finditer(plain)})
+    if words:
+        return f"it has quantity words ({', '.join(words)})"
+    return None
 
 
 def _check_texts(entry: TraitEntry, results: list[CheckResult]) -> None:

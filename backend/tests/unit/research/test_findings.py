@@ -76,8 +76,20 @@ def acquisition() -> Acquisition:
         full_text="Methods. Liver samples were genotyped by allele-specific "
         "oligonucleotide hybridization in the laboratory of the authors.",
     )
-    jee = paper("40436827", "gwas", "Jee YH, Wang Y, Kraft P.", "2025")
-    lee = paper("31302995", "search", "Lee S, Kim JS.", "2019")
+    jee = paper(
+        "40436827",
+        "gwas",
+        "Jee YH, Wang Y, Kraft P.",
+        "2025",
+        abstract="A genome-wide study of the ALDH2 rs671 genotype and drinking.",
+    )
+    lee = paper(
+        "31302995",
+        "search",
+        "Lee S, Kim JS.",
+        "2019",
+        abstract="An ALDH2 polymorphism and facial flushing in Korean adults.",
+    )
     return Acquisition(
         documents=[crabb, jee, lee],
         associations=[
@@ -344,7 +356,10 @@ def test_only_the_reported_trait_decides_support_for_gwas_rows() -> None:
 
 
 def test_the_model_reads_seed_papers_then_at_most_five_more() -> None:
-    papers = [paper(str(number), "search", "A B.", "2000") for number in range(10, 18)]
+    papers = [
+        paper(str(number), "search", "A B.", "2000", abstract=f"On rs671 ({number}).")
+        for number in range(10, 18)
+    ]
     papers.insert(3, paper("2", "seed", "A B.", "2000"))
     acquired = Acquisition(documents=papers)
     transport = fakes.FakeTransport([(200, {"findings": []})] * 6)
@@ -360,7 +375,7 @@ def test_the_model_reads_seed_papers_then_at_most_five_more() -> None:
     asked = [request["messages"][1]["content"] for request in transport.requests]
     assert len(asked) == 6
     assert "Abstract of paper 2." in asked[0], "the seed paper comes first"
-    assert any("first 5 of 8 other papers" in w for w in acquired.warnings)
+    assert any("first 5 of 8 relevant other papers" in w for w in acquired.warnings)
 
 
 def test_the_run_deadline_stops_model_findings() -> None:
@@ -444,9 +459,11 @@ def test_a_supporting_quote_must_state_its_phenotype() -> None:
     claimed = read(model_item(consumption, allele="A", phenotype="alcohol flushing"))
     assert (claimed.support, claimed.allele) == ("context", None)
     assert claimed.phenotype == "alcohol flushing"
-    # the quote states it, but it is not the trait: kept as "supports"
+    # the quote states it, but it is not the trait: context, never counted as
+    # a study of the trait by the evidence note
     other = read(model_item(consumption, allele="A", phenotype="alcohol consumption"))
-    assert (other.support, other.allele) == ("supports", "A")
+    assert (other.support, other.allele) == ("context", None)
+    assert any("is not the trait" in w for w in acquired.warnings)
     flushing = "The rs671 A allele was linked to alcohol flushing in every adult."
     kept = read(model_item(flushing, allele="A", phenotype="alcohol flush reaction"))
     assert (kept.support, kept.allele) == ("supports", "A"), "the synonym is quoted"

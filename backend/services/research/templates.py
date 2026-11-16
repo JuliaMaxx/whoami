@@ -141,7 +141,7 @@ def says_dominant(statement: str) -> bool:
 def phenotype_matches(phenotype: str | None, seed: Seed) -> bool:
     """The phenotype is the trait: same polarity as the trait name, and the
     name or a synonym of that same polarity occurs in it as a phrase."""
-    return names_trait(phenotype, seed.name, seed.synonyms)
+    return names_trait(phenotype, seed.name, seed.trait_terms)
 
 
 def sets_direction(finding: Finding, seed: Seed) -> bool:
@@ -151,6 +151,62 @@ def sets_direction(finding: Finding, seed: Seed) -> bool:
         and finding.allele is not None
         and phenotype_matches(finding.phenotype, seed)
     )
+
+
+def why_educational(
+    seed: Seed,
+    resolved: dict[str, ResolvedMarker],
+    alleles: dict[str, list[Allele]],
+    findings: list[Finding],
+) -> list[str]:
+    """For an entry the plan makes educational, one note per marker: the
+    finding that came closest to setting the direction and the rule it missed.
+    Empty when the plan has a decision table."""
+    if not resolved or plan_entry(seed, resolved, alleles, findings).strategy != (
+        "educational"
+    ):
+        return []
+    notes = []
+    for rsid in resolved:
+        mine = [f for f in findings if f.rsid == rsid]
+        supporting = [f for f in mine if f.support == "supports"]
+        named = [f for f in supporting if f.allele]
+        context = [f for f in mine if f.support == "context" and f.allele]
+        papers = [f for f in mine if not f.source_id.startswith("dbsnp_")]
+        if named:
+            first = named[0]
+            if phenotype_matches(first.phenotype, seed):
+                reason = (
+                    f"{first.id} names allele {first.allele}, which is not on the "
+                    f"studied pair {'/'.join(alleles[rsid])}"
+                )
+            else:
+                reason = (
+                    f"{first.id} names allele {first.allele}, but its phenotype "
+                    f"{first.phenotype or '(none)'!r} does not name the trait in its "
+                    "own direction; if it does, add the phrase to the seed's "
+                    "phenotype_terms"
+                )
+        elif supporting:
+            reason = (
+                f"{supporting[0].id} supports the trait but names no allele; if its "
+                'paper names one by another name ("*1F"), add it to the seed\'s '
+                "allele_aliases"
+            )
+        elif context:
+            reason = (
+                f"{context[0].id} names allele {context[0].allele} but is context, "
+                "not evidence for the trait (see the warnings above for why)"
+            )
+        elif papers:
+            reason = (
+                f"{len(papers)} finding(s) from papers mention it, none supports the "
+                "trait"
+            )
+        else:
+            reason = "no included paper reports it"
+        notes.append(f"educational: {rsid}: {reason}")
+    return notes
 
 
 def _effect_allele(pair: list[Allele], support: list[Finding]) -> Allele:
@@ -199,7 +255,7 @@ def draft_content(
         rsid: [finding.id for finding in findings if finding.rsid == rsid]
         for rsid in resolved
     }
-    ordered = sorted(findings, key=lambda f: SUPPORT_ORDER[f.support])
+    ordered = public_findings(findings, resolved)
     primary = resolved[plan.primary]
     allele = plan.effect[plan.primary]
     supporting = [f.id for f in plan.support[plan.primary]] or [ordered[0].id]
@@ -221,7 +277,9 @@ def draft_content(
         [
             (
                 _marker_sentence(rsid, marker, alleles, plan),
-                by_rsid[rsid] or [ordered[0].id],
+                [f.id for f in ordered if f.rsid == rsid]
+                or by_rsid[rsid][:1]
+                or [ordered[0].id],
             )
             for rsid, marker in resolved.items()
         ],
@@ -243,23 +301,19 @@ def draft_content(
         "",
         [(_evidence_sentence(finding, by_source), [finding.id]) for finding in ordered],
         [
-            "Each statement is tied to a finding id and a locator so a curator can "
-            "check it against the source.",
+            "Each statement names the study and the part of it where it is reported.",
             "Nothing beyond these statements is claimed here.",
             "The texts are educational, not medical advice.",
         ],
-        split=True,
     )
     spotlight = _sections(
         "The included sources",
         "",
         _source_sentences(ordered, by_source),
         [
-            "Each source is listed with the finding it contributes, so the statement "
-            "can be checked where it was published.",
+            "Each source links to the place where it was published.",
             "No source beyond the included research is used.",
         ],
-        split=True,
     )
     if decides:
         practical = (
@@ -424,33 +478,34 @@ def _sections(
     lead: str,
     items: list[tuple[str, list[str]]],
     extras: list[str],
-    *,
-    split: bool = False,
 ) -> list[DraftSection]:
-    """Pack sentences (each tied to finding ids) into section bodies within the
-    length target; ``split`` continues into further sections instead of
-    dropping what does not fit."""
+    """One section: sentences (each tied to finding ids) packed in order until
+    the length target is reached; what does not fit is left to the evidence
+    list and the curator, never continued into "(continued)" sections."""
     _, high = LENGTH_TARGETS["section"]
-    bodies: list[tuple[str, list[str]]] = []
     body = lead
     ids: list[str] = []
     for sentence, finding_ids in items:
         if ids and word_count(body) + word_count(sentence) > high:
-            if not split:
-                break
-            bodies.append((body, ids))
-            body, ids = "", []
+            break
         body = f"{body} {sentence}".strip()
         ids.extend(i for i in finding_ids if i not in ids)
-    bodies.append((body, ids))
     return [
-        DraftSection(
-            title=title if index == 0 else f"{title} (continued)",
-            body=_fit([body], extras, "section"),
-            finding_ids=ids,
-        )
-        for index, (body, ids) in enumerate(bodies)
+        DraftSection(title=title, body=_fit([body], extras, "section"), finding_ids=ids)
     ]
+
+
+def public_findings(
+    findings: list[Finding], resolved: dict[str, ResolvedMarker]
+) -> list[Finding]:
+    """The findings the public texts cite: those for the entry's own markers
+    that support or contradict, supporting first; without any, the findings
+    about the markers (the RefSNP record at least). A paper about another
+    marker or trait stays in the evidence list only."""
+    about = [finding for finding in findings if finding.rsid in resolved]
+    evidence = [finding for finding in about if finding.support != "context"]
+    chosen = evidence or about or findings[:1]
+    return sorted(chosen, key=lambda f: SUPPORT_ORDER[f.support])
 
 
 def _reported(finding: Finding) -> str:

@@ -14,16 +14,20 @@ Contract used by ``run.py``::
   a finding for a marker that is not resolved is kept as ``context``.
   A GWAS row "supports" only when its own reported trait matches the seed name
   or a synonym; the searched ontology term is shared by every row it returned.
-- Model-assisted findings read the seed papers and at most five other papers;
-  every finding carries a verbatim ``quote`` of at least eight words that must
-  be found in the document text, otherwise it is dropped with a warning. A
+- Model-assisted findings read the seed papers and at most five other papers
+  whose title or abstract names a marker (``relevance``); every finding
+  carries a verbatim ``quote`` of at least eight words that must be found in
+  the document text, otherwise it is dropped with a warning. A
   "supports" finding with an allele keeps them only when its quote names the
   marker (rsID or gene) and ties the allele letter to an effect ("A allele",
-  "-13910T", the changed side of "G>A"; a complement only with a reverse-strand
-  warning), and a "supports" finding stays one only when its quote states its
-  phenotype; otherwise it becomes "context" without an allele. The locator is
-  where the quote was
-  found ("Abstract" or "Full text"). Finding ids continue the ``f<n>``
+  "-13910T", the changed side of "G>A", a homozygous "A/A genotype" or a
+  curator-declared allele name such as "*1F"; a complement only with a
+  reverse-strand warning). A "supports" or "contradicts" finding stays one only
+  when it names a listed marker, its quote names that marker or gene and states
+  its phenotype, and the phenotype is the trait (``phenotype.about_trait``);
+  otherwise it becomes "context" without an allele, so the evidence note never
+  counts a study of another trait. The locator is where the quote was found
+  ("Abstract" or "Full text"). Finding ids continue the ``f<n>``
   sequence."""
 
 import re
@@ -35,7 +39,7 @@ from backend.models.trait import Allele, Finding, Source, Support
 
 from .checks import normalize_text
 from .llm import LLMClient, LLMError, LLMUnavailable
-from .phenotype import quote_states_phenotype
+from .phenotype import about_trait, quote_states_phenotype, undeclared_direction
 from .types import Acquisition, Document, GwasAssociation, ResolvedMarker, Seed
 
 MAX_DOCUMENT_CHARS = 12_000  # abstract plus full text shown to the model
@@ -47,6 +51,43 @@ ALLELES = ("A", "C", "G", "T")
 COMPLEMENT = {"A": "T", "T": "A", "C": "G", "G": "C"}
 GWAS_CATALOG = "https://www.ebi.ac.uk/gwas/"
 FINDING_ID = re.compile(r"f(\d+)")
+VARIATION = re.compile(
+    r"\b(?:polymorphisms?|genotyp\w*|alleles?|allelic|variants?|SNPs?|haplotypes?"
+    r"|mutations?|homozygo\w*|heterozygo\w*|carriers?)\b",
+    re.IGNORECASE,
+)
+# A group named as the reference of a comparison, not as the effect group.
+COMPARISON = re.compile(
+    r"\b(?:compared (?:with|to)|than|versus|vs\.?|relative to|reference)\W*"
+    r"(?:\w+\W+){0,3}$",
+    re.IGNORECASE,
+)
+FINDINGS_MAX_TOKENS = 1500  # six findings with quotes took at most 1,136
+# The reply format, enforced by the server where it can (Ollama's ``format``).
+FINDINGS_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "findings": {
+            "type": "array",
+            "maxItems": MAX_MODEL_FINDINGS,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "statement": {"type": "string"},
+                    "quote": {"type": "string"},
+                    "support": {"type": "string", "enum": list(SUPPORTS)},
+                    "rsid": {"type": ["string", "null"]},
+                    "allele": {"type": ["string", "null"]},
+                    "phenotype": {"type": ["string", "null"]},
+                    "population": {"type": ["string", "null"]},
+                    "locator": {"type": ["string", "null"]},
+                },
+                "required": ["statement", "quote", "support"],
+            },
+        }
+    },
+    "required": ["findings"],
+}
 
 
 def structured_findings(
@@ -68,7 +109,7 @@ def structured_findings(
         findings.append(marker_finding(f"f{len(findings) + 1}", marker))
     # Only the study's own trait counts: every row under a searched ontology
     # term carries that term, so comparing it would make every row "supports".
-    terms = [seed.name, *seed.synonyms]
+    terms = [seed.name, *seed.trait_terms]
     for association in acquisition.associations:
         if association.rsid is None:
             continue
@@ -262,8 +303,11 @@ def llm_findings(
 ) -> list[Finding]:
     """Findings the model reads out of each paper, kept only with a verbatim quote.
 
-    The seed papers are read first, then at most ``MAX_EXTRA_DOCUMENTS`` more;
-    ``deadline`` (a ``time.perf_counter()`` value) stops the loop early."""
+    The seed papers are read first, then at most ``MAX_EXTRA_DOCUMENTS`` papers
+    whose title or abstract is about a marker (``relevance``): those naming an
+    rsID before those naming a gene with a word of variation. Other papers are
+    never sent to the model. ``deadline`` (a ``time.perf_counter()`` value)
+    stops the loop early."""
     system = (prompts_dir / "findings.system.md").read_text(encoding="utf-8")
     template = (prompts_dir / "findings.user.md").read_text(encoding="utf-8")
     source_ids = {source.id for source in sources}
@@ -276,12 +320,24 @@ def llm_findings(
     ]
     seeds = [document for document in readable if document.origin == "seed"]
     others = [document for document in readable if document.origin != "seed"]
-    if len(others) > MAX_EXTRA_DOCUMENTS:
+    ranked = sorted(
+        (rank, index, document)
+        for index, document in enumerate(others)
+        if (rank := relevance(document, seed, resolved)) is not None
+    )
+    relevant = [document for _, _, document in ranked]
+    if len(relevant) < len(others):
+        acquisition.warnings.append(
+            f"model findings skipped {len(others) - len(relevant)} of "
+            f"{len(others)} searched papers whose title and abstract name no "
+            "marker or gene with a variant"
+        )
+    if len(relevant) > MAX_EXTRA_DOCUMENTS:
         acquisition.warnings.append(
             f"model findings read {len(seeds)} seed paper(s) and the first "
-            f"{MAX_EXTRA_DOCUMENTS} of {len(others)} other papers"
+            f"{MAX_EXTRA_DOCUMENTS} of {len(relevant)} relevant other papers"
         )
-    for document in [*seeds, *others[:MAX_EXTRA_DOCUMENTS]]:
+    for document in [*seeds, *relevant[:MAX_EXTRA_DOCUMENTS]]:
         if deadline is not None and time.perf_counter() > deadline:
             acquisition.warnings.append(
                 f"model findings stopped at {document.id}: the run deadline passed"
@@ -300,7 +356,9 @@ def llm_findings(
             },
         )
         try:
-            reply = llm.complete_json(system, user)
+            reply = llm.complete_json(
+                system, user, max_tokens=FINDINGS_MAX_TOKENS, schema=FINDINGS_SCHEMA
+            )
         except LLMUnavailable as error:
             acquisition.warnings.append(
                 f"model findings stopped at {document.id}: {error}"
@@ -327,6 +385,28 @@ def llm_findings(
                 found.append(finding)
                 next_id += 1
     return found
+
+
+def relevance(
+    document: Document, seed: Seed, resolved: dict[str, ResolvedMarker]
+) -> int | None:
+    """How directly a searched paper is about the markers, from its title and
+    abstract: 0 names an rsID, 1 names a marker's gene together with a
+    word of variation ("polymorphism", "genotype", "allele", ...), None neither
+    (a paper about caffeine in broilers is not read)."""
+    text = f"{document.title} {document.abstract}"
+    rsids = {*resolved, *seed.rsids}
+    if any(
+        re.search(rf"(?<![A-Za-z0-9]){rsid}(?![0-9])", text, re.IGNORECASE)
+        for rsid in rsids
+    ):
+        return 0
+    genes = {marker.gene for marker in resolved.values() if marker.gene}
+    names_gene = any(
+        re.search(rf"(?<![A-Za-z0-9]){re.escape(gene)}(?![0-9])", text)
+        for gene in genes
+    )
+    return 1 if names_gene and VARIATION.search(text) else None
 
 
 def next_finding_id(findings: list[Finding]) -> int:
@@ -394,12 +474,50 @@ def model_finding(
         rsid, allele = "", ""  # an allele of a foreign marker means nothing here
     if allele not in ALLELES:
         allele = ""
+    if rsid and not (
+        names_marker(quote, rsid, resolved)
+        or names_marker(f"{document.title} {document.abstract}", rsid, resolved)
+    ):
+        acquisition.warnings.append(
+            f"{document.id}: {rsid} was removed from a model finding because "
+            f"neither its quote nor the paper's abstract names the marker or its "
+            f"gene: {quote[:80]!r}"
+        )
+        rsid, allele = "", ""
     support = _clean(item.get("support")).lower()
     if support not in SUPPORTS:
         support = "context"
     phenotype = _clean(item.get("phenotype"))
+    if support != "context":
+        problem = _not_evidence(quote, rsid, phenotype, resolved, seed)
+        if problem:
+            acquisition.warnings.append(
+                f"{document.id}: a {support} model finding became context because "
+                f"{problem}: {quote[:80]!r}"
+            )
+            support, allele = "context", ""
+    aliases = seed.allele_aliases.get(rsid, {})
+    if support == "supports" and rsid:
+        aliased = aliased_letters(quote, aliases)
+        if len(aliased) == 1:
+            [letter] = aliased
+            if allele and allele != letter:
+                acquisition.warnings.append(
+                    f"{document.id}: the quote names {rsid} allele {letter} by a "
+                    f"curator-declared allele name; the model's allele {allele} "
+                    f"was replaced: {quote[:80]!r}"
+                )
+            allele = letter
+        elif not allele:
+            homozygous = homozygous_letters(quote)
+            if len(homozygous) == 1 and not named_letters(quote) - homozygous:
+                [allele] = homozygous
+                acquisition.warnings.append(
+                    f"{document.id}: allele {allele} of {rsid} was read from the "
+                    f"homozygous genotype the quote names: {quote[:80]!r}"
+                )
     if support == "supports" and allele:
-        named = quote_names(quote, rsid, allele, resolved)
+        named = quote_names(quote, rsid, allele, resolved, aliases)
         if named is None:
             acquisition.warnings.append(
                 f"{document.id}: a supporting model finding became context because "
@@ -413,15 +531,20 @@ def model_finding(
                 f"{named}, the complement of allele {allele} at {rsid}; check that "
                 f"the paper reports the reverse strand: {quote[:80]!r}"
             )
-    if support == "supports" and not (
-        phenotype and quote_states_phenotype(quote, phenotype, seed.name, seed.synonyms)
-    ):
-        acquisition.warnings.append(
-            f"{document.id}: a supporting model finding became context because its "
-            f"quote does not state its phenotype {phenotype or '(none given)'!r}: "
-            f"{quote[:80]!r}"
-        )
-        support, allele = "context", ""
+    if support == "supports" and allele:
+        undeclared = undeclared_direction(quote, seed.name, seed.trait_terms)
+        if undeclared:
+            acquisition.warnings.append(
+                f"{document.id}: allele {allele} of a supporting model finding was "
+                f"dropped because the quote gives the trait a direction "
+                f"({', '.join(sorted(undeclared))}) no trait phrase declares; add "
+                f"the phrase to the seed's phenotype_terms if it is the trait's own "
+                f"direction: {quote[:80]!r}"
+            )
+            allele = ""
+    if support == "contradicts" and allele:
+        if quote_names(quote, rsid, allele, resolved, aliases) is None:
+            allele = ""  # an unverified letter is never shown as a finding's allele
     # The locator is where the quote was found, not what the model claims.
     in_abstract = normalize_text(quote) in normalize_text(document.abstract)
     return Finding(
@@ -438,41 +561,133 @@ def model_finding(
     )
 
 
+def names_marker(text: str, rsid: str, resolved: dict[str, ResolvedMarker]) -> bool:
+    """The text names the marker by its rsID or its gene."""
+    marker = resolved.get(rsid)
+    if marker is None:
+        return False
+    names = [rsid, *([marker.gene] if marker.gene else [])]
+    return any(
+        re.search(rf"(?<![A-Za-z0-9]){re.escape(name)}(?![0-9])", text, re.IGNORECASE)
+        for name in names
+    )
+
+
+def _not_evidence(
+    quote: str,
+    rsid: str,
+    phenotype: str,
+    resolved: dict[str, ResolvedMarker],
+    seed: Seed,
+) -> str | None:
+    """Why a "supports" or "contradicts" finding is not evidence about a listed
+    marker and the trait, or None when it is. Only such findings are counted
+    by the evidence note of the public pages."""
+    if not rsid:
+        return "it names no listed marker"
+    if not names_marker(quote, rsid, resolved):
+        return f"its quote does not name {rsid} or its gene"
+    if not (
+        phenotype
+        and quote_states_phenotype(quote, phenotype, seed.name, seed.trait_terms)
+    ):
+        return f"its quote does not state its phenotype {phenotype or '(none given)'!r}"
+    if not about_trait(phenotype, seed.name, seed.trait_terms):
+        return f"its phenotype {phenotype!r} is not the trait"
+    return None
+
+
+def _token(name: str) -> re.Pattern[str]:
+    """An allele name as a whole token: "*1F" inside "CYP1A2*1F", not "*1FA"."""
+    left = r"(?<![A-Za-z0-9])" if name[:1].isalnum() else ""
+    return re.compile(rf"{left}{re.escape(name)}(?![A-Za-z0-9])")
+
+
+def aliased_letters(quote: str, aliases: dict[str, Allele]) -> set[str]:
+    """The letters whose curator-declared names ("*1F") the quote uses."""
+    return {letter for name, letter in aliases.items() if _token(name).search(quote)}
+
+
+def homozygous_letters(quote: str) -> set[str]:
+    """The letters of the homozygous genotypes the quote names as the group
+    with the effect ("A/A genotype", "AA homozygotes"); a heterozygous "C/A"
+    names none, and neither does a reference group ("compared with the AA
+    genotype")."""
+    return {letter for letter in ALLELES if _homozygous_named(quote, letter)}
+
+
+def named_letters(quote: str) -> set[str]:
+    """The letters the quote names in allele notation ("C allele", "-163A",
+    "G>A"), homozygous genotypes aside."""
+    return {
+        letter
+        for letter in ALLELES
+        if any(pattern.search(quote) for pattern in _allele_patterns(letter))
+    }
+
+
+def _homozygous_named(quote: str, letter: str) -> bool:
+    for pattern in _homozygous_patterns(letter):
+        for match in pattern.finditer(quote):
+            if not COMPARISON.search(quote[max(0, match.start() - 30) : match.start()]):
+                return True
+    return False
+
+
 def quote_names(
-    quote: str, rsid: str, allele: str, resolved: dict[str, ResolvedMarker]
+    quote: str,
+    rsid: str,
+    allele: str,
+    resolved: dict[str, ResolvedMarker],
+    aliases: dict[str, Allele] | None = None,
 ) -> str | None:
     """The letter the quote ties to an effect for the marker: the allele itself,
     else its complement (a reverse-strand report), else None.
 
     The quote must name the marker (rsID or gene) and the letter in effect
     notation: "A allele", "allele A", "-13910T", "A carriers", "carriers of A",
-    or the changed (right-hand) side of "G>A". A bare genotype ("AG genotype")
-    or the left-hand side of a substitution names no effect allele."""
-    marker = resolved.get(rsid)
-    if marker is None:
+    the changed (right-hand) side of "G>A", a homozygous genotype ("A/A
+    genotype") or a curator-declared allele name (``aliases``, "*1F"). A
+    heterozygous genotype ("AG genotype") or the left-hand side of a
+    substitution names no effect allele."""
+    if not names_marker(quote, rsid, resolved):
         return None
-    names = [rsid, *([marker.gene] if marker.gene else [])]
-    if not any(
-        re.search(rf"(?<![A-Za-z0-9]){re.escape(name)}(?![0-9])", quote, re.IGNORECASE)
-        for name in names
-    ):
-        return None
+    if allele in aliased_letters(quote, aliases or {}):
+        return allele
+    named = named_letters(quote)
     for letter in (allele, COMPLEMENT[allele]):
-        if any(pattern.search(quote) for pattern in _allele_patterns(letter)):
+        if letter in named:
+            return letter
+    # A homozygous genotype names the allele only when no other letter is the
+    # one the quote ties to the effect ("compared with AA, C carriers ...").
+    for letter in (allele, COMPLEMENT[allele]):
+        if _homozygous_named(quote, letter) and not named - {letter}:
             return letter
     return None
+
+
+def _homozygous_patterns(letter: str) -> list[re.Pattern[str]]:
+    pair = rf"(?<![A-Za-z0-9*]){letter}/?{letter}(?![A-Za-z0-9])"
+    return [
+        # "A/A genotype", "AA homozygotes", "carriers of the A/A genotype"
+        re.compile(rf"{pair}[- ]?(?:genotypes?|homozygotes?|homozygous)\b"),
+        re.compile(rf"\bhomozygous (?:for )?(?:the )?{pair}"),  # "homozygous A/A"
+    ]
 
 
 def _allele_patterns(letter: str) -> list[re.Pattern[str]]:
     arrow = r"(?:>|->|→|\bto\b)"
     alone = r"(?![A-Za-z0-9])"
+    # Not inside a name: the "A" of "CYP1A2*1A allele" is a star allele, not a
+    # base; "-13910T allele" is read by the position pattern below.
+    free = r"(?<![A-Za-z0-9*])"
     return [
-        re.compile(rf"(?<![A-Za-z]){letter}[- ]?alleles?\b"),  # "A allele", "T-allele"
+        re.compile(rf"{free}{letter}[- ]?alleles?\b"),  # "A allele", "T-allele"
         re.compile(rf"\balleles? {letter}{alone}"),  # "allele A"
         re.compile(rf"(?<![A-Za-z])[ACGT]\s*{arrow}\s*{letter}{alone}"),  # G>A: A only
         # "-13910T", not "Fig. 2A", and not the left side of "13910C>T"
         re.compile(rf"\d{{3,}}\*?{letter}{alone}(?!\s*(?:>|->|→|/))"),
-        re.compile(rf"(?<![A-Za-z]){letter}[- ]?carriers?\b"),  # "A carriers"
+        re.compile(rf"{free}{letter}[- ]?carriers?\b"),  # "A carriers"
         re.compile(rf"\bcarriers? of (?:the )?{letter}{alone}"),  # "carriers of A"
     ]
 

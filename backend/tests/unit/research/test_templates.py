@@ -207,7 +207,7 @@ def test_two_marker_lactose_like_input_passes_the_checks() -> None:
     assert primary is not None and primary.finding_ids == ["f1", "f3"]
     assert "MCM6 markers" in entry.texts.description
     assert "Finnish families" in " ".join(entry.limitations)
-    assert len(entry.texts.layers.technical) == 2, "every finding is cited"
+    assert len(entry.texts.layers.technical) == 1, "one section, never continued"
     results = check_entry(entry, lactose_resolved())
     assert not problems(results, "length_target", "unused_finding"), problems(
         results, "length_target", "unused_finding"
@@ -220,7 +220,9 @@ def test_educational_when_no_supporting_finding_names_an_allele() -> None:
     entry = drafted(findings=findings)
     assert isinstance(entry.interpretation, Educational)
     [outcome] = entry.interpretation.outcomes.values()
-    assert outcome.tone == "uncertain" and outcome.finding_ids == ["f1", "f2"]
+    # f1 still supports (it names no allele); f2 is context and stays in the
+    # evidence list, so the outcome rests on f1 alone
+    assert outcome.tone == "uncertain" and outcome.finding_ids == ["f1"]
     assert "not predicted" in outcome.headline
     assert all(m.outcome is None for m in entry.markers[0].genotype_meanings)
     assert entry.evidence_level == "limited"
@@ -298,7 +300,11 @@ def test_evidence_level_counts_the_supporting_sources() -> None:
     assert not problems(results, "unused_finding"), problems(results, "unused_finding")
 
 
-def test_many_findings_are_all_cited_across_split_sections() -> None:
+def test_many_findings_give_one_section_per_layer_and_cite_only_evidence() -> None:
+    """Review finding (caffeine runs): forty findings from unrelated papers
+    became eleven "Evidence in detail (continued)" sections. A layer is one
+    section; public texts cite the markers' evidence, other findings stay in the
+    evidence list."""
     findings = [
         *fakes.findings(),
         *(
@@ -313,11 +319,23 @@ def test_many_findings_are_all_cited_across_split_sections() -> None:
             )
             for number in range(3, 10)
         ),
+        Finding(
+            id="f10",
+            source_id="pmid_2562960",
+            statement="Broilers with a high body weight had more xanthosine.",
+            locator="Abstract",
+            support="context",
+        ),
     ]
     entry = drafted(findings=findings)
-    cited = {finding_id for _, ids in entry.citations() for finding_id in ids}
-    assert cited == {finding.id for finding in findings}
-    assert len(entry.texts.layers.technical) > 1
+    sections = [section for _, section in entry.sections()]
+    assert all("(continued)" not in section.title for section in sections)
+    assert len(entry.texts.layers.technical) == 1
+    assert len(entry.texts.research_spotlight) == 1
+    in_sections = {i for section in sections for i in section.finding_ids}
+    assert in_sections == {"f1"}, "only the supporting finding is cited in texts"
+    assert "curator" not in " ".join(section.body for section in sections)
+    assert "f10" in {finding.id for finding in entry.evidence.findings}
     results = check_entry(entry, fakes.resolved(), fakes.documents())
     assert not has_errors(results), problems(results)
 

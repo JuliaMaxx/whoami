@@ -45,7 +45,9 @@ $env:WHOAMI_CURATOR = "1"; py -3.12 -m uvicorn backend.main:app --reload
 The app then shows a `Curator` link: list drafts and catalog entries, preview
 an entry exactly as the public pages render it, edit every text slot, read the
 findings and the automatic checks, run the research pipeline for a trait, and
-approve into a catalog. Approval writes a SHA-256 of the content into the
+approve into a catalog. A research run with a local model can take tens of
+minutes and the page waits for it; for long runs prefer the command below,
+which can be resumed. Approval writes a SHA-256 of the content into the
 entry. An approved file saved through the curator is withdrawn at once and
 shown as "needs re-approval"; a file edited elsewhere (an editor, a script)
 stops being served at the next start of the API.
@@ -79,8 +81,31 @@ exchanges and the first-pass draft; the working copy lands in
 curation/runs/<run_id>` verifies the saved responses by hash and reproduces the
 non-model steps offline.
 
-Drafting uses a local model through Ollama's OpenAI-compatible endpoint when
-one answers (`ollama pull llama3.1:8b`), any OpenAI-compatible endpoint with
+A run has no time limit: a slow local model is slow, not broken. A call
+fails only when the model sends nothing for `WHOAMI_LLM_FIRST_TOKEN_TIMEOUT`
+seconds (default 1800: loading and reading the prompt) or stops for
+`WHOAMI_LLM_TIMEOUT` seconds (default 300) in the middle of its reply
+(`--deadline SECONDS` skips model steps after a limit if you want one). Model
+replies are cached in `curation/cache/llm/`, so an interrupted run continues
+where it stopped:
+
+```powershell
+py -3.12 -m backend.services.research resume curation/runs/<run_id>
+```
+
+The model reads the seed papers and at most five more whose title or abstract
+names a marker (papers naming the rsID first). A finding counts as evidence
+only when it names a listed marker and the trait; a run that ends educational
+says per marker which finding came closest and why it did not count. Two
+optional fields of a trait in `curation/seeds.json` are yours to fill when a
+paper describes the trait in other words or names an allele another way:
+`phenotype_terms` (phrases that mean the trait in its own direction, for
+example `"rapid caffeine metabolizer"`) and `allele_aliases`
+(`{"rs762551": {"*1F": "A"}}`, forward strand). `resume` picks up both without
+asking anything again.
+
+Drafting uses a local model through Ollama when one answers
+(`ollama pull llama3.1:8b`), any OpenAI-compatible endpoint with
 `WHOAMI_LLM_BASE_URL`, `WHOAMI_LLM_MODEL` and `WHOAMI_LLM_API_KEY`, and a
 deterministic template drafter otherwise (`--no-llm` forces it). Prompts live
 under `curation/prompts/`; see `curation/prompts/README.md`.

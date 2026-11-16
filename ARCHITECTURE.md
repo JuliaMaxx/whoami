@@ -40,6 +40,7 @@ curation/prompts/               system and user prompts, JSON schema, README
 curation/drafts/                working copies of pipeline drafts
 curation/runs/                  one folder per run (gitignored)
 curation/cache/refsnp/          cached RefSNP records (gitignored)
+curation/cache/llm/             cached model replies by request hash (gitignored)
 curation/EXPERIMENT.md          thesis protocol; effort.csv and readability.csv templates
 ```
 
@@ -157,10 +158,17 @@ where it can:
 4. `findings`: deterministic findings from the marker records and from GWAS
    rows (a row supports the trait only when its own reported trait matches the
    trait name or a synonym). With a model, findings are read from the seed
-   papers and at most five more; each needs a verbatim quote of at least eight
-   words, and a supporting finding keeps its allele only when the quote names
-   the marker or gene and that allele. The locator is where the quote was
-   found, never the model's claim.
+   papers and at most five more whose title or abstract names an rsID (first)
+   or a gene with a word of variation; other papers are never sent. Each
+   finding needs a verbatim quote of at least eight words (quotation marks of
+   any kind compare equal). A "supports" or "contradicts" finding stays one
+   only when it names a listed marker, its quote names that marker or gene and
+   states its phenotype, and the phenotype is the trait; otherwise it is
+   context, so the evidence note counts studies of the trait only. A
+   supporting finding keeps its allele only when the quote names that allele
+   ("A allele", "-13910T", "G>A", a homozygous "A/A genotype", or a name from
+   the seed's `allele_aliases`). The locator is where the quote was found,
+   never the model's claim.
 5. `studied_alleles`: the reference allele plus the allele named by a
    supporting finding; a complement of the common alternate is treated as a
    reverse-strand report, A/T and C/G sites always warn, and an allele not at
@@ -168,11 +176,18 @@ where it can:
 6. `draft`: the plan (strategy, primary marker, counted allele, rules and
    tones) comes from `templates.plan_entry`. A finding sets the direction only
    when its phenotype has the trait name's own polarity ("lactose
-   intolerance" never sets the direction of "lactose digestion ability");
-   without one the entry is educational. The model drafter writes only texts
+   intolerance" never sets the direction of "lactose digestion ability") and
+   every word of speed or amount in it ("slow", "rapid", "high") is part of the
+   name, a synonym or a seed `phenotype_terms` phrase ("slow caffeine
+   metabolism" never sets the direction of "caffeine processing speed");
+   without one the entry is educational, and the run says per marker which
+   finding came closest and which rule it missed. The model drafter writes only texts
    and meanings, any departure from the plan is rejected, and it is retried
-   once; otherwise the template drafter. Markers, sources and findings are
-   never written by a model.
+   once; otherwise the template drafter. A model text that breaks a wording
+   check is replaced by the template's text for that slot. Markers, sources
+   and findings are never written by a model. The template drafter writes one
+   section per layer from the findings for the entry's markers that support or
+   contradict; other findings stay in the evidence list.
 7. `checks`: alleles within the RefSNP set with the reference allele studied,
    every paragraph and outcome cites a finding, the primary marker has a
    supporting finding with an allele, outcome wording says "in the included
@@ -183,12 +198,20 @@ where it can:
    numbers no cited finding states, a counted allele that rests only on model
    findings (`direction_from_model`) or is the reference allele warn.
 
-Model steps are skipped after nine minutes (`RUN_DEADLINE_SECONDS`) with a
-warning. Each run folder also holds `inputs.json`: the seed, the limit and
-every response (Europe PMC, GWAS Catalog and RefSNP) with its URL and SHA-256.
-`python -m backend.services.research replay <run_dir>` verifies every hash,
-serves the saved responses by URL, re-runs the non-model steps and compares
-the result with the run's `draft.json`.
+A run has no deadline unless `--deadline` sets one; the model client
+streams and fails a call only when its first output takes longer than
+`WHOAMI_LLM_FIRST_TOKEN_TIMEOUT` seconds or a later gap longer than
+`WHOAMI_LLM_TIMEOUT` seconds. Ollama is called on `/api/chat` with the reply's schema as `format`;
+each call's token counts and speed are recorded in `run.json`
+(`llm.exchanges`). Model replies are cached by the SHA-256 of the request in
+`curation/cache/llm/`. Each run folder also holds `inputs.json`: the seed,
+the limit and every response (Europe PMC, GWAS Catalog and RefSNP) with its
+URL and SHA-256. `python -m backend.services.research replay <run_dir>`
+verifies every hash, serves the saved responses by URL, re-runs the non-model
+steps and compares the result with the run's `draft.json`;
+`python -m backend.services.research resume <run_dir>` does the same with the
+model on, so only the model calls that never finished are made, and takes over
+the seed's current `phenotype_terms` and `allele_aliases`.
 
 ## Thesis experiment
 
@@ -210,7 +233,9 @@ names.
 | `WHOAMI_CATALOG_ROOT` | another catalog folder (tests, experiments) |
 | `WHOAMI_DRAFTS_DIR` | another drafts folder |
 | `WHOAMI_RUNS_DIR`, `WHOAMI_REFSNP_CACHE` | another run-record folder and RefSNP cache for the curator routes, checks and CLI |
-| `WHOAMI_LLM_BASE_URL`, `WHOAMI_LLM_MODEL`, `WHOAMI_LLM_API_KEY`, `WHOAMI_LLM_TIMEOUT` | the OpenAI-compatible model endpoint; Ollama at `http://127.0.0.1:11434/v1` by default |
+| `WHOAMI_LLM_BASE_URL`, `WHOAMI_LLM_MODEL`, `WHOAMI_LLM_API_KEY` | the model endpoint; Ollama at `http://127.0.0.1:11434/v1` by default (native `/api/chat`), any other URL as OpenAI-compatible |
+| `WHOAMI_LLM_FIRST_TOKEN_TIMEOUT`, `WHOAMI_LLM_TIMEOUT` | seconds for a call's first output (default 1800) and between later output (default 300) |
+| `WHOAMI_LLM_NUM_CTX`, `WHOAMI_LLM_API` | Ollama's context window (default 8192); `ollama` or `openai` when the port does not tell |
 | `VITE_API_URL`, `VITE_DEFAULT_CATALOG` | frontend API base and default catalog |
 
 ## Known limits

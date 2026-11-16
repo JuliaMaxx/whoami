@@ -148,6 +148,7 @@ async def run_research(body: ResearchRequest) -> ResearchResponse:
             runs_dir=paths.runs_dir,
             drafts_dir=paths.drafts_dir,
             cache_dir=paths.cache_dir,
+            llm_cache_dir=paths.cache_dir.parent / "llm",
             llm=llm,
             use_llm=body.use_llm,
             limit=body.limit,

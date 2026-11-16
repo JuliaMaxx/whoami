@@ -32,7 +32,19 @@ class Seed(ResearchModel):
     rsids: list[Rsid] = Field(default_factory=list)
     pmids: list[str] = Field(default_factory=list)
     gwas_terms: list[Text] = Field(default_factory=list)
+    # Curator-declared: further phrases that name the trait itself, in the
+    # trait's own direction ("rapid metabolizer", "high inducibility").
+    phenotype_terms: list[Text] = Field(default_factory=list)
+    # Curator-declared: allele names a paper may use instead of a letter, per
+    # marker, on the forward strand ({"rs762551": {"*1F": "A"}}).
+    allele_aliases: dict[Rsid, dict[Text, Allele]] = Field(default_factory=dict)
     notes: Text | None = None
+
+    @property
+    def trait_terms(self) -> list[str]:
+        """Synonyms and phenotype terms: every phrase besides the name that
+        names the trait."""
+        return [*self.synonyms, *self.phenotype_terms]
 
 
 class ResolvedMarker(ResearchModel):
@@ -175,11 +187,24 @@ class StepRecord(ResearchModel):
     detail: str | None = None
 
 
+class LLMExchange(ResearchModel):
+    """One model call: how long it took and what the server counted."""
+
+    call: int
+    elapsed_seconds: float = Field(ge=0)
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    tokens_per_second: float | None = None
+    finish_reason: str | None = None
+    cached: bool = False
+
+
 class LLMRecord(ResearchModel):
     base_url: str
     model: str
     prompt_version: str | None = None
     calls: int = 0
+    exchanges: list[LLMExchange] = Field(default_factory=list)
 
 
 class RunInputs(ResearchModel):

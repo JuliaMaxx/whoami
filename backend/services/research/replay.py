@@ -15,7 +15,15 @@ Contract::
 - The replayed draft is compared with the run's ``draft.json``, ignoring the
   run id and the drafting time. A run whose draft used the model (model
   findings or the model drafter) is verified and replayed but not comparable:
-  the model is never called again."""
+  the model is never called again.
+
+``resume(run_dir, ...)`` runs the trait again from the same saved responses
+(offline, verified the same way) with the model on and the model reply cache:
+every model call the earlier run finished is answered from the cache, so only
+the calls it never finished are made. The seed is the run's own, with the
+curator-declared ``phenotype_terms`` and ``allele_aliases`` of the current
+``seeds.json`` entry, so a direction declared after a run takes effect on
+resume without a single new request."""
 
 import hashlib
 import json
@@ -25,8 +33,19 @@ from typing import Any
 
 from pydantic import Field, ValidationError
 
-from .run import INPUTS_FILE, PROMPTS_DIR, research
-from .types import ResearchModel, RunInputs, RunRecord
+from .llm import LLMClient
+from .run import (
+    CACHE_DIR,
+    DRAFTS_DIR,
+    GENERATOR,
+    INPUTS_FILE,
+    LLM_CACHE_DIR,
+    PROMPTS_DIR,
+    RUNS_DIR,
+    research,
+)
+from .seeds import SEEDS_PATH, load_seeds
+from .types import ResearchModel, RunInputs, RunRecord, Seed
 
 IGNORED = {("provenance", "run_id"), ("provenance", "drafted_at")}
 MAX_DIFFERENCES = 20
@@ -118,6 +137,12 @@ def replay(
             "the original draft used the model; the replay runs without it, so the "
             "drafts are not compared"
         )
+    old_generator = _generator(run_dir / "draft.json")
+    if old_generator and old_generator != GENERATOR:
+        result.notes.append(
+            f"the run was drafted by {old_generator} and is replayed by {GENERATOR}; "
+            "differences may come from the newer code, not from changed inputs"
+        )
     with tempfile.TemporaryDirectory(prefix="whoami-replay-") as temp:
         base = work_dir or Path(temp)
         fetch = ReplayFetch(answers)
@@ -153,6 +178,56 @@ def replay(
     return result
 
 
+def resume(
+    run_dir: Path,
+    *,
+    llm: LLMClient | None = None,
+    llm_cache_dir: Path | None = LLM_CACHE_DIR,
+    seeds_path: Path = SEEDS_PATH,
+    runs_dir: Path = RUNS_DIR,
+    drafts_dir: Path = DRAFTS_DIR,
+    cache_dir: Path = CACHE_DIR,
+    prompts_dir: Path = PROMPTS_DIR,
+    overwrite: bool = False,
+    deadline_seconds: float | None = None,
+) -> RunRecord:
+    """A new run of the same trait from ``run_dir``'s saved responses, with the
+    model and its reply cache; see the module text."""
+    record, inputs = load(run_dir)
+    fetch = ReplayFetch(verified_answers(run_dir, inputs))
+    return research(
+        record.trait_name,
+        seed=current_interpretation(inputs.seed, seeds_path),
+        limit=inputs.limit,
+        runs_dir=runs_dir,
+        drafts_dir=drafts_dir,
+        cache_dir=cache_dir,
+        prompts_dir=prompts_dir,
+        fetch=fetch,
+        llm=llm,
+        use_llm=True,
+        overwrite=overwrite,
+        deadline_seconds=deadline_seconds,
+        llm_cache_dir=llm_cache_dir,
+    )
+
+
+def current_interpretation(seed: Seed, seeds_path: Path) -> Seed:
+    """The run's seed with the phenotype terms and allele aliases the curator
+    has declared since; nothing that changes a request is taken over."""
+    current = next(
+        (s for s in load_seeds(seeds_path) if s.trait_id == seed.trait_id), None
+    )
+    if current is None:
+        return seed
+    return seed.model_copy(
+        update={
+            "phenotype_terms": current.phenotype_terms,
+            "allele_aliases": current.allele_aliases,
+        }
+    )
+
+
 def _read(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -178,3 +253,13 @@ def differences(old: Any, new: Any, path: tuple[str, ...] = ()) -> list[str]:
     if old != new:
         return [f"{where}: {json.dumps(old)[:80]} != {json.dumps(new)[:80]}"]
     return []
+
+
+def _generator(draft_path: Path) -> str | None:
+    """The generator that wrote a saved draft, if it can be read."""
+    try:
+        provenance = _read(draft_path).get("provenance") or {}
+    except (OSError, ValueError, AttributeError):
+        return None
+    generator = provenance.get("generator") if isinstance(provenance, dict) else None
+    return generator if isinstance(generator, str) else None

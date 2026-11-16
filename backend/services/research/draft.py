@@ -18,13 +18,20 @@ Contract used by ``run.py``::
   ever cites finding ids.
 - The decision logic is ``templates.plan_entry``'s: a reply whose strategy,
   primary marker, rules or outcome tones differ from the plan is rejected (and
-  retried once), so the model cannot invert the table."""
+  retried once), so the model cannot invert the table.
+- The prompt stays small for a local model: only the findings the public texts
+  may cite (``templates.public_findings``), excerpts of their papers, and the
+  schema without titles or whitespace; Ollama also enforces the schema.
+- ``repair`` replaces a summary, genotype meaning or outcome text that breaks
+  the no-quantity or "included research" rule with the template drafter's text
+  for the same slot, so one bad sentence never costs the whole model draft."""
 
 import hashlib
 import json
 import re
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 from pydantic import ValidationError
 
@@ -40,8 +47,15 @@ from backend.models.trait import (
 )
 
 from .assemble import assemble_entry
+from .checks import INCLUDED_WORDING, quantity_problem
 from .llm import LLMClient
-from .templates import OUTCOME_KEYS, Plan, plan_entry
+from .templates import (
+    OUTCOME_KEYS,
+    Plan,
+    draft_content,
+    plan_entry,
+    public_findings,
+)
 from .types import Document, DraftContent, ResolvedMarker, Seed
 
 SYSTEM_PROMPT = "draft-entry.system.md"
@@ -49,6 +63,7 @@ USER_PROMPT = "draft-entry.user.md"
 SCHEMA = "draft-entry.schema.json"
 MAX_DOCUMENTS = 8
 EXCERPT_CHARS = 500
+DRAFT_MAX_TOKENS = 3000  # a whole draft took at most 1,356
 PLACEHOLDER = re.compile(r"\{\{([a-z_]+)\}\}")
 CORRECTION = """## Correction needed
 
@@ -84,8 +99,12 @@ def draft_entry(
     llm: LLMClient,
     prompts_dir: Path,
     provenance: Provenance,
+    notes: list[str] | None = None,
 ) -> TraitEntry:
+    """The model's draft, validated, held to the plan and repaired slot by
+    slot; ``notes`` receives one line per repaired slot."""
     system = _read(prompts_dir / SYSTEM_PROMPT)
+    schema = compact_schema(_read(prompts_dir / SCHEMA))
     user = render_user_prompt(
         _read(prompts_dir / USER_PROMPT),
         seed,
@@ -94,24 +113,127 @@ def draft_entry(
         sources,
         findings,
         documents,
-        schema=_read(prompts_dir / SCHEMA),
+        schema=json.dumps(schema, separators=(",", ":")),
     )
     plan = plan_entry(seed, resolved, alleles, findings)
     attempt, reason = user, ""
     for _ in range(2):
-        reply = llm.complete_json(system, attempt)
+        reply = llm.complete_json(
+            system,
+            attempt,
+            max_tokens=DRAFT_MAX_TOKENS,
+            schema=schema,
+            store=False,  # cached only once it passes validation
+        )
         reply.pop("_meta", None)
         try:
             content = DraftContent.model_validate(reply)
             guard_content(content, resolved, findings)
             guard_plan(content, plan, alleles)
-            return assemble_entry(
+            fallback = draft_content(seed, resolved, alleles, sources, findings, plan)
+            content, repaired = repair(content, fallback)
+            if notes is not None:
+                notes.extend(repaired)
+            entry = assemble_entry(
                 seed, resolved, alleles, sources, findings, content, provenance
             )
+            llm.accept()
+            return entry
         except ValueError as error:  # pydantic's ValidationError is a ValueError
             reason = describe(error)
             attempt = f"{user}\n\n{CORRECTION.format(reason=reason)}"
     raise DraftError(f"the model's draft failed validation twice; last error: {reason}")
+
+
+def compact_schema(text: str) -> dict[str, Any]:
+    """The draft schema without its "title" keys: a third of the size, the
+    same constraints."""
+    try:
+        schema = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise DraftError(f"the draft schema is not JSON: {error}") from error
+
+    def strip(value: Any) -> Any:
+        if isinstance(value, dict):
+            return {
+                key: strip(item)
+                for key, item in value.items()
+                if not (key == "title" and isinstance(item, str))
+            }
+        if isinstance(value, list):
+            return [strip(item) for item in value]
+        return value
+
+    stripped = strip(schema)
+    if not isinstance(stripped, dict):
+        raise DraftError("the draft schema is not a JSON object")
+    return stripped
+
+
+def repair(
+    content: DraftContent, fallback: DraftContent
+) -> tuple[DraftContent, list[str]]:
+    """Replace each summary, genotype meaning and outcome text that breaks a
+    wording rule (a number or quantity word; an outcome that does not say "in
+    the included research") with ``fallback``'s text for the same slot.
+    Returns the repaired content and one note per replaced slot."""
+    notes: list[str] = []
+    update: dict[str, Any] = {}
+    for name in ("simple_summary", "technical_summary", "model_limit_summary"):
+        problem = quantity_problem(getattr(content, name))
+        if problem:
+            update[name] = getattr(fallback, name)
+            notes.append(f"model text of {name} replaced by the template's: {problem}")
+    spare = {(m.rsid, _genotype(m.genotype)): m for m in fallback.genotype_meanings}
+    meanings = []
+    for meaning in content.genotype_meanings:
+        problem = quantity_problem(meaning.meaning) or quantity_problem(meaning.effect)
+        spare_meaning = spare.get((meaning.rsid, _genotype(meaning.genotype)))
+        if problem and spare_meaning is not None:
+            meaning = meaning.model_copy(
+                update={
+                    "meaning": spare_meaning.meaning,
+                    "effect": spare_meaning.effect,
+                }
+            )
+            notes.append(
+                f"model meaning of {meaning.rsid} {meaning.genotype} replaced by the "
+                f"template's: {problem}"
+            )
+        meanings.append(meaning)
+    update["genotype_meanings"] = meanings
+    templates = {outcome.key: outcome for outcome in fallback.outcomes}
+    outcomes = []
+    for outcome in content.outcomes:
+        if outcome.key == UNAVAILABLE:  # written by assemble_entry, not checked
+            outcomes.append(outcome)
+            continue
+        texts = [
+            outcome.headline_tooltip,
+            outcome.card_tooltip,
+            outcome.outcome_summary,
+        ]
+        problem = next(
+            (
+                found
+                for text in [outcome.label, outcome.headline, *texts]
+                if (found := quantity_problem(text))
+            ),
+            None,
+        )
+        if problem is None and not INCLUDED_WORDING.search(" ".join(texts)):
+            problem = 'it does not say "in the included research"'
+        spare_outcome = templates.get(outcome.key)
+        if problem and spare_outcome is not None:
+            outcome = spare_outcome.model_copy(
+                update={"finding_ids": outcome.finding_ids}
+            )
+            notes.append(
+                f"model outcome {outcome.key} replaced by the template's: {problem}"
+            )
+        outcomes.append(outcome)
+    update["outcomes"] = outcomes
+    return content.model_copy(update=update), notes
 
 
 def guard_content(
@@ -268,20 +390,24 @@ def render_user_prompt(
 ) -> str:
     """Fill the ``{{placeholders}}`` of the user template with the fixed facts."""
     plan = plan_entry(seed, resolved, alleles, findings)
+    cited = public_findings(findings, resolved)
+    papers = {finding.source_id for finding in cited}
+    documents = [d for d in documents if _source_id(d) in papers]
     fields = {
         "trait_name": seed.name,
         "trait_id": seed.trait_id,
         "category": seed.category,
         "synonyms": ", ".join(seed.synonyms) or "none recorded",
         "keywords": ", ".join(seed.keywords) or "none recorded",
-        "markers": "\n".join(_marker_lines(resolved, alleles, findings, plan)),
+        "markers": "\n".join(_marker_lines(resolved, alleles, cited, plan)),
         "plan": "\n".join(_plan_lines(plan, resolved, alleles)),
         "sources": "\n".join(
-            f"- {source.id}: {source.name}; {source.reference}" for source in sources
+            f"- {source.id}: {source.name}; {source.reference}"
+            for source in sources
+            if source.id in papers
         ),
         "findings": json.dumps(
-            [f.model_dump(mode="json", exclude_none=True) for f in findings],
-            indent=2,
+            [f.model_dump(mode="json", exclude_none=True) for f in cited],
             ensure_ascii=False,
         ),
         "documents": "\n".join(_document_lines(documents))
@@ -369,6 +495,10 @@ def _plan_lines(
             '"outcome": null; no rules for them'
         )
     return lines
+
+
+def _source_id(document: Document) -> str:
+    return f"pmid_{document.pmid}" if document.pmid else document.id
 
 
 def _document_lines(documents: list[Document]) -> list[str]:

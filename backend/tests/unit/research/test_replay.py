@@ -98,3 +98,63 @@ def test_cli_limit_is_capped_like_the_api(capsys: pytest.CaptureFixture[str]) ->
     with pytest.raises(SystemExit):
         main(["Alcohol flushing", "--limit", "21"])
     assert "between 1 and 20" in capsys.readouterr().err
+
+
+class EmptyModel:
+    """A model endpoint that finds nothing and counts what it is asked."""
+
+    def __init__(self) -> None:
+        self.asked = 0
+
+    def __call__(
+        self, url: str, headers: dict[str, str], body: bytes | None
+    ) -> tuple[int, bytes]:
+        if body is None:
+            return 200, b'{"data": []}'
+        if b"TEXT START" in body:  # a paper; a failed draft is asked again
+            self.asked += 1
+        reply = {"choices": [{"message": {"content": '{"findings": []}'}}]}
+        return 200, json.dumps(reply).encode("utf-8")
+
+
+def test_resume_reuses_saved_responses_and_cached_model_replies(
+    tmp_path: Path,
+) -> None:
+    from backend.services.research.llm import LLMClient, LLMConfig
+    from backend.services.research.replay import resume
+
+    run_dir = original_run(tmp_path)
+    seeds = tmp_path / "seeds.json"
+    declared = seed().model_copy(
+        update={
+            "phenotype_terms": ["facial flushing"],
+            "allele_aliases": {"rs671": {"ALDH2*2": "A"}},
+        }
+    )
+    seeds.write_text(
+        json.dumps({"traits": [declared.model_dump(mode="json")]}), encoding="utf-8"
+    )
+
+    def again(model: EmptyModel) -> Path:
+        record = resume(
+            run_dir,
+            llm=LLMClient(LLMConfig(base_url="http://fake/v1"), transport=model),
+            llm_cache_dir=tmp_path / "llm-cache",
+            seeds_path=seeds,
+            runs_dir=tmp_path / "resumed",
+            drafts_dir=tmp_path / "drafts",
+            cache_dir=tmp_path / "resume-cache",
+            prompts_dir=PROMPTS,
+        )
+        assert record.error is None and record.llm is not None
+        return tmp_path / "resumed" / record.run_id
+
+    first = EmptyModel()
+    resumed = again(first)
+    assert first.asked > 0, "the model is asked on the first resume"
+    inputs = json.loads((resumed / "inputs.json").read_text(encoding="utf-8"))
+    assert inputs["seed"]["phenotype_terms"] == ["facial flushing"]
+    assert inputs["seed"]["allele_aliases"] == {"rs671": {"ALDH2*2": "A"}}
+    second = EmptyModel()
+    again(second)
+    assert second.asked == 0, "every paper's reply comes from the cache"

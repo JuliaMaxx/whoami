@@ -6,7 +6,12 @@ endpoint answers, otherwise the template drafter; the draft always validates.
 
 ``inputs.json`` next to it keeps the seed, the limit and every saved response
 (acquisition and RefSNP) with its URL and SHA-256: the input of ``replay``.
-Model steps are skipped once the run is older than ``RUN_DEADLINE_SECONDS``."""
+
+A run has no deadline by default: a slow local model is slow, not broken, and
+the client's idle timeout catches a silent one. ``deadline_seconds`` (the
+CLI's ``--deadline``) still skips model steps once a run is older. With
+``llm_cache_dir`` every model reply is kept under the hash of its request, so
+a re-run or ``resume`` repeats no finished model call."""
 
 import hashlib
 import json
@@ -34,6 +39,7 @@ from .seeds import SEEDS_PATH, load_seeds, seed_for
 from .types import (
     Acquisition,
     Fetch,
+    LLMExchange,
     LLMRecord,
     ResolvedMarker,
     RunInputs,
@@ -47,11 +53,12 @@ ROOT = Path(__file__).resolve().parents[3]
 RUNS_DIR = ROOT / "curation" / "runs"
 DRAFTS_DIR = ROOT / "curation" / "drafts"
 CACHE_DIR = ROOT / "curation" / "cache" / "refsnp"
+LLM_CACHE_DIR = ROOT / "curation" / "cache" / "llm"
 PROMPTS_DIR = ROOT / "curation" / "prompts"
-GENERATOR = "whoami-research/2"
+GENERATOR = "whoami-research/3"
 MAX_MARKERS = 4
-USER_AGENT = "whoami-research/2 (educational trait catalog)"
-RUN_DEADLINE_SECONDS = 540.0  # model steps are skipped after nine minutes
+USER_AGENT = "whoami-research/3 (educational trait catalog)"
+RUN_DEADLINE_SECONDS: float | None = None  # no deadline unless one is asked for
 INPUTS_FILE = "inputs.json"
 
 T = TypeVar("T")
@@ -93,19 +100,21 @@ class Run:
         now: Callable[[], datetime],
         *,
         limit: int = 10,
-        deadline_seconds: float = RUN_DEADLINE_SECONDS,
+        deadline_seconds: float | None = RUN_DEADLINE_SECONDS,
     ) -> None:
         self.seed = seed
         self.run_dir = run_dir
         self.record = record
         self.now = now
         self.clock = time.perf_counter()
-        self.deadline = self.clock + deadline_seconds
+        self.deadline = (
+            None if deadline_seconds is None else self.clock + deadline_seconds
+        )
         self.inputs = RunInputs(seed=seed, limit=limit)
 
     def past_deadline(self, name: str) -> bool:
         """True (with a skipped step and a warning) once the run deadline passed."""
-        if time.perf_counter() <= self.deadline:
+        if self.deadline is None or time.perf_counter() <= self.deadline:
             return False
         self.record.steps.append(
             StepRecord(
@@ -266,11 +275,13 @@ def research(
     overwrite: bool = False,
     now: Callable[[], datetime] = utc_now,
     seed: Seed | None = None,
-    deadline_seconds: float = RUN_DEADLINE_SECONDS,
+    deadline_seconds: float | None = RUN_DEADLINE_SECONDS,
+    llm_cache_dir: Path | None = None,
 ) -> RunRecord:
     """One run. ``seed`` replaces the lookup in ``seeds_path`` (a replay passes
     the seed the original run used); model steps are skipped once
-    ``deadline_seconds`` have passed."""
+    ``deadline_seconds`` have passed, if given; model replies are cached in
+    ``llm_cache_dir``, if given."""
     started = now()
     warnings: list[str] = []
     if seed is None:
@@ -290,7 +301,7 @@ def research(
     )
     get = fetch or default_fetch
     try:
-        client = _client(llm, use_llm, run)
+        client = _client(llm, use_llm, run, llm_cache_dir)
         acquisition = run.step(
             "acquire",
             lambda: acquire_module.acquire(
@@ -341,11 +352,8 @@ def research(
             )
             findings = [*findings, *(extra or [])]
             # The calls are recorded now: the draft step may be skipped later.
-            run.record.llm = LLMRecord(
-                base_url=client.config.base_url,
-                model=client.config.model,
-                prompt_version=draft_module.prompt_version(prompts_dir),
-                calls=client.calls,
+            run.record.llm = _llm_record(
+                client, draft_module.prompt_version(prompts_dir)
             )
             # Dropped quotes and model errors are appended during that step.
             record.warnings.extend(
@@ -380,6 +388,9 @@ def research(
             alleles[rsid] = pair
             if warning:
                 record.warnings.append(warning)
+        record.warnings.extend(
+            templates_module.why_educational(run.seed, resolved, alleles, findings)
+        )
 
         provenance = Provenance(
             method="pipeline",
@@ -399,6 +410,8 @@ def research(
             provenance,
             prompts_dir,
         )
+        if client is not None:
+            record.warnings.extend(client.context_warnings())
         checks = run.step(
             "checks", lambda: check_entry(entry, resolved, acquisition.documents)
         )
@@ -412,12 +425,26 @@ def research(
     return record
 
 
-def _client(llm: LLMClient | None, use_llm: bool, run: Run) -> LLMClient | None:
+def _llm_record(client: LLMClient, prompt_version: str | None) -> LLMRecord:
+    return LLMRecord(
+        base_url=client.config.base_url,
+        model=client.config.model,
+        prompt_version=prompt_version,
+        calls=client.calls,
+        exchanges=[LLMExchange.model_validate(e) for e in client.exchanges],
+    )
+
+
+def _client(
+    llm: LLMClient | None, use_llm: bool, run: Run, cache_dir: Path | None
+) -> LLMClient | None:
     if not use_llm:
         return None
     client = llm or LLMClient(LLMConfig.from_env())
     if client.log_dir is None:
         client.log_dir = run.run_dir / "llm"
+    if client.cache_dir is None:
+        client.cache_dir = cache_dir
     run.record.llm = LLMRecord(
         base_url=client.config.base_url, model=client.config.model
     )
@@ -443,6 +470,7 @@ def _draft(
 ) -> TraitEntry:
     entry: TraitEntry | None = None
     if client is not None and not run.past_deadline("draft_llm"):
+        repaired: list[str] = []
         entry = run.step(
             "draft_llm",
             lambda: draft_module.draft_entry(
@@ -455,17 +483,14 @@ def _draft(
                 llm=client,
                 prompts_dir=prompts_dir,
                 provenance=provenance,
+                notes=repaired,
             ),
             fatal=False,
         )
-        run.record.llm = LLMRecord(
-            base_url=client.config.base_url,
-            model=client.config.model,
-            prompt_version=provenance.prompt_version,
-            calls=client.calls,
-        )
+        run.record.llm = _llm_record(client, provenance.prompt_version)
         if entry is not None:
             run.record.drafter = "llm"
+            run.record.warnings.extend(repaired)
             return entry
     entry = run.step(
         "draft_template",
