@@ -347,7 +347,7 @@ the seed's current `phenotype_terms`, `allele_aliases` and `effect`. The API
 lets one local model draft at a time (`run.holding_local_model`, held by the
 worker thread for the whole run): another local draft or redraft gets 409,
 since it would wait in Ollama's queue and the wait would count as drafting
-time; hosted models are not held up. Runs started from the command line are
+time. Runs started from the command line are
 another process and are not seen. `run.RUNNING` maps each run going on in the
 API to its kind (research, redraft, discover), trait, model, step and record
 as it grows; the curator page polls `/curator/runs/active` to show it. A
@@ -395,17 +395,16 @@ the trait's draft, and shows two runs side by side.
 | `WHOAMI_SEEDS_PATH` | another seeds file for the curator routes and the `discover`/`accept` commands |
 | `WHOAMI_RUNS_DIR`, `WHOAMI_REFSNP_CACHE` | another run-record folder and RefSNP cache for the curator routes, checks and CLI |
 | `WHOAMI_MODELS_PATH` | another model list than `curation/models.json` (the models the curator UI drafts with) |
-| `GEMINI_API_KEY` | the key of the hosted Gemini profile in `curation/models.json` (each hosted profile names its own variable) |
 | `WHOAMI_CONTACT` | a contact added to the user agent (Wikipedia asks automated clients for one) |
-| `WHOAMI_LLM_BASE_URL`, `WHOAMI_LLM_MODEL`, `WHOAMI_LLM_API_KEY` | the command line's model endpoint; Ollama at `http://127.0.0.1:11434/v1` by default (native `/api/chat`), any other URL as OpenAI-compatible; the curator UI uses `curation/models.json` |
+| `WHOAMI_LLM_BASE_URL`, `WHOAMI_LLM_MODEL` | the command line's model endpoint; Ollama at `http://127.0.0.1:11434/v1` by default (native `/api/chat`), local Ollama endpoints only; the curator UI uses `curation/models.json` |
 | `WHOAMI_LLM_FIRST_TOKEN_TIMEOUT`, `WHOAMI_LLM_TIMEOUT` | seconds for a call's first output (default 1800) and between later output (default 300) |
-| `WHOAMI_LLM_NUM_CTX`, `WHOAMI_LLM_API` | Ollama's context window (default 16384); `ollama` or `openai` when the port does not tell |
+| `WHOAMI_LLM_NUM_CTX` | Ollama's context window (default 16384) |
 | `VITE_API_URL`, `VITE_DEFAULT_CATALOG` | frontend API base and default catalog |
 
 ## Known limits
 
 Markers are autosomal only (the schema places chromosomes 1 to 22). All
 providers are assumed to report the forward strand; the pages say so. The
-model path needs a local or hosted endpoint; without one the template drafter
+model path needs a local Ollama endpoint; without one the template drafter
 produces educational entries for traits the GWAS Catalog does not cover, and
 the curator fills in the allele direction from the included papers.

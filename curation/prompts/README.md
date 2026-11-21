@@ -39,13 +39,8 @@ py -3.12 -c "import json; from backend.services.research.types import DraftProse
 
 The default is a local Ollama server, called on its native `/api/chat` with
 the reply's JSON schema as `format` (the server keeps the reply to that shape),
-`num_ctx` and `num_predict` per call, and streaming. Any other server is called
-as an OpenAI-compatible `/chat/completions` endpoint in JSON mode, also
-streamed. A model profile in `curation/models.json` may set
-`reasoning_effort`, sent to such servers only: the Gemini profile sets
-`"none"`, because Gemini 2.5 Flash's thinking would otherwise come out of the
-same token allowance as the reply and leave the short rewrite and headline
-calls empty.
+`num_ctx` and `num_predict` per call, and streaming. Model profiles in
+`curation/models.json` select local Ollama models only.
 
 ```powershell
 ollama pull qwen2.5:7b
@@ -58,10 +53,8 @@ Another endpoint or model is configured with environment variables (or with the
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `WHOAMI_LLM_BASE_URL` | `http://127.0.0.1:11434/v1` | the endpoint; a URL with port 11434 is Ollama (`/api/chat`), any other gets `/chat/completions` appended |
-| `WHOAMI_LLM_API` | from the URL | `ollama` or `openai`, when the port does not tell |
+| `WHOAMI_LLM_BASE_URL` | `http://127.0.0.1:11434/v1` | the local Ollama endpoint; `/api/chat` is appended (a trailing `/v1` is stripped) |
 | `WHOAMI_LLM_MODEL` | `qwen2.5:7b` | model name at that endpoint |
-| `WHOAMI_LLM_API_KEY` | none | sent as a Bearer token when set |
 | `WHOAMI_LLM_FIRST_TOKEN_TIMEOUT` | `1800` | seconds for the first output of a call: loading the model and reading the prompt, which Ollama does before it sends anything |
 | `WHOAMI_LLM_TIMEOUT` | `300` | idle timeout: seconds between two pieces of output; a slow model that keeps writing is never cut off |
 | `WHOAMI_LLM_NUM_CTX` | `16384` | Ollama's context window per call (`--num-ctx`) |

@@ -168,7 +168,7 @@ def draft_method(path: Path) -> str | None:
 
 # One local model drafts at a time in this process: Ollama would queue a
 # second draft behind the first, and the waiting would count as drafting time
-# (``model_seconds`` is wall-clock). Hosted models are not limited.
+# (``model_seconds`` is wall-clock). Templates do not need the slot.
 _LOCAL_MODEL = threading.Lock()
 LOCAL_BUSY = (
     "a local model is already drafting in this app; wait until it is done "
@@ -181,7 +181,7 @@ class LocalModelBusy(RuntimeError):
 
 
 def is_local(llm: LLMClient | None) -> bool:
-    return llm is not None and llm.config.endpoint_api == "ollama"
+    return llm is not None
 
 
 def local_model_busy() -> bool:
@@ -780,12 +780,7 @@ def _measure(
     answered = record.llm is not None and any(
         not call.cached for call in record.llm.exchanges
     )
-    if (
-        answered
-        and client is not None
-        and record.drafter == "llm"
-        and client.config.endpoint_api == "ollama"
-    ):
+    if answered and client is not None and record.drafter == "llm":
         share = metrics_module.gpu_share(client.config.base_url, client.config.model)
         if share is not None:
             found["gpu_share"] = share

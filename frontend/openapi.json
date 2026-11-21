@@ -3809,6 +3809,7 @@
           },
           "provider": {
             "type": "string",
+            "const": "ollama",
             "title": "Provider"
           },
           "model": {

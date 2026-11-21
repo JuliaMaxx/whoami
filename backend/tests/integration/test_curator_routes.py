@@ -789,8 +789,7 @@ def test_checks_read_the_run_folder_refsnp_copy_when_the_cache_lacks_it(
 
 @pytest.fixture
 def models_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Two profiles that cannot answer: a local one on a closed port and a
-    hosted one whose key variable is not set."""
+    """Two local profiles on a closed port."""
     path = tmp_path / "models.json"
     path.write_text(
         json.dumps(
@@ -805,12 +804,11 @@ def models_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
                         "model": "qwen2.5:7b",
                     },
                     {
-                        "id": "hosted",
-                        "label": "Hosted test model",
-                        "provider": "openai",
-                        "base_url": "https://example.invalid/v1",
-                        "model": "big-model",
-                        "api_key_env": "WHOAMI_TEST_KEY",
+                        "id": "local2",
+                        "label": "Second local test model",
+                        "provider": "ollama",
+                        "base_url": "http://127.0.0.1:1",
+                        "model": "qwen2.5:14b",
                     },
                 ],
             }
@@ -818,7 +816,6 @@ def models_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         encoding="utf-8",
     )
     monkeypatch.setenv("WHOAMI_MODELS_PATH", str(path))
-    monkeypatch.delenv("WHOAMI_TEST_KEY", raising=False)
     return path
 
 
@@ -856,25 +853,18 @@ def test_models_say_which_can_be_used_and_why_not(
     saved_run(workspace["runs"], "alcohol_flush-20261119T100000Z", "qwen2.5:7b", 90)
     response = client.get("/curator/models")
     assert response.status_code == 200, response.text
-    local, hosted = response.json()
+    local, second = response.json()
     assert local["id"] == "local" and local["default"] is True
     assert local["available"] is False and local["problem"]
     assert local["runs"] == 1 and local["median_seconds"] == 90
-    assert hosted["available"] is False
-    assert hosted["problem"] == "set the environment variable WHOAMI_TEST_KEY"
-    assert "key" not in json.dumps(hosted).replace("WHOAMI_TEST_KEY", "")
+    assert second["available"] is False and second["problem"]
 
 
-def test_research_refuses_an_unknown_model_and_a_hosted_one_without_its_key(
+def test_research_refuses_an_unknown_model(
     client: TestClient, models_file: Path
 ) -> None:
     unknown = client.post("/curator/research", json={"trait": "x", "model_id": "nope"})
     assert unknown.status_code == 422 and "unknown model" in unknown.text
-    keyless = client.post(
-        "/curator/research", json={"trait": "x", "model_id": "hosted"}
-    )
-    assert keyless.status_code == 422
-    assert "Hosted test model needs the key in WHOAMI_TEST_KEY" in keyless.text
 
 
 def test_runs_are_listed_read_and_a_run_draft_can_be_used(
@@ -934,7 +924,7 @@ def test_one_local_draft_at_a_time_and_a_running_run_is_listed_so(
 ) -> None:
     """While a local model drafts in this API, no other local draft or
     redraft starts (Ollama would queue it, and the wait would count as
-    drafting time); a hosted model may. A run.json without ``completed_at``
+    drafting time). A run.json without ``completed_at``
     is a run still going here (listed so) or one stopped (Redraft resumes
     it)."""
     import backend.routes.curator as curator_routes
@@ -984,16 +974,17 @@ def test_one_local_draft_at_a_time_and_a_running_run_is_listed_so(
             },
         )
         assert response.status_code == 409, "a new research run waits too"
-        monkeypatch.setenv("WHOAMI_TEST_KEY", "key")
-        response = client.post(redraft, json={"model_id": "hosted"})
-        assert response.status_code == 200, "a hosted model is not held up"
+        response = client.post(redraft, json={"model_id": "local2"})
+        assert response.status_code == 409, "every local model uses the same slot"
     finally:
         slot.release()
     response = client.post(redraft, json={"model_id": "local"})
     assert response.status_code == 200 and not run_module.local_model_busy()
-    assert len(held) == 2 and held[-1], "the local redraft held the slot as it ran"
-    response = client.post(redraft, json={"model_id": "hosted"})
-    assert response.status_code == 200 and held[-1] is False, "hosted: not held"
+    assert len(held) == 1 and held[-1], "the local redraft held the slot as it ran"
+    response = client.post(redraft, json={"model_id": "local2"})
+    assert (
+        response.status_code == 200 and held[-1] is True
+    ), "every model holds the slot"
 
     def fake_research(trait: str, **kwargs: Any) -> RunRecord:
         held.append(run_module.local_model_busy())
@@ -1006,7 +997,7 @@ def test_one_local_draft_at_a_time_and_a_running_run_is_listed_so(
     )
     assert response.status_code == 200 and held[-1] is True, "research holds it too"
     response = client.post(
-        f"/curator/runs/{record.run_id}/redraft", json={"model_id": "hosted"}
+        f"/curator/runs/{record.run_id}/redraft", json={"model_id": "local2"}
     )
     assert response.status_code == 409 and "still running" in response.text
     run_module.RUNNING.clear()  # the API restarted: the run was stopped
@@ -1287,9 +1278,7 @@ def test_a_preview_says_which_marker_it_cannot_place() -> None:
 
     entry = pipeline_draft()
     [marker] = entry.markers
-    only_38 = marker.model_copy(
-        update={"placements": [marker.placement("GRCh38")]}
-    )
+    only_38 = marker.model_copy(update={"placements": [marker.placement("GRCh38")]})
     only_37 = marker.model_copy(
         update={"rsid": "rs999", "placements": [marker.placement("GRCh37")]}
     )
@@ -1430,9 +1419,7 @@ def test_a_run_is_listed_with_its_seed_and_can_be_deleted(
     (folder / "inputs.json").write_text(
         RunInputs(seed=seed, limit=12).model_dump_json(), encoding="utf-8"
     )
-    [summary] = client.get(
-        "/curator/runs", params={"trait_id": "alcohol_flush"}
-    ).json()
+    [summary] = client.get("/curator/runs", params={"trait_id": "alcohol_flush"}).json()
     assert summary["seed"]["name"] == "Alcohol Flush Reaction"
     assert summary["limit"] == 12
     response = client.delete(f"/curator/runs/{folder.name}")
@@ -1472,9 +1459,9 @@ def test_the_run_of_the_approved_entry_is_not_deleted(
         for e in client.get("/curator/entries").json()
         if e["location"] == "drafts" and e["trait_id"] == "alcohol_flush"
     ]
-    assert drafts and drafts[0]["same_as_approved"] is False, (
-        "the run's draft differs from the approved file (its keywords)"
-    )
+    assert (
+        drafts and drafts[0]["same_as_approved"] is False
+    ), "the run's draft differs from the approved file (its keywords)"
     curator.write_entry(workspace["drafts"] / "alcohol_flush.json", entry)
     detail = client.get("/curator/entries/drafts/alcohol_flush").json()
     assert detail["summary"]["same_as_approved"] is True

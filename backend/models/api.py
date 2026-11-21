@@ -403,7 +403,7 @@ class ModelInfo(ApiModel):
 
     id: str
     label: str
-    provider: str
+    provider: Literal["ollama"]
     model: str
     notes: str
     default: bool

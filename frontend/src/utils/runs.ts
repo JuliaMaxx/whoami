@@ -77,11 +77,7 @@ export function localModelBusy(
   runs: ActiveRunInfo[],
   models: ModelInfo[],
 ): string {
-  const local = new Set(
-    models
-      .filter((model) => model.provider === 'ollama')
-      .map((model) => model.model),
-  );
+  const local = new Set(models.map((model) => model.model));
   const busy = runs.find(
     (run) => run.kind !== 'discover' && run.model && local.has(run.model),
   );

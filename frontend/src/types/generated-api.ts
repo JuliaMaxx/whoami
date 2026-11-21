@@ -1451,8 +1451,11 @@ export interface components {
             id: string;
             /** Label */
             label: string;
-            /** Provider */
-            provider: string;
+            /**
+             * Provider
+             * @constant
+             */
+            provider: "ollama";
             /** Model */
             model: string;
             /** Notes */

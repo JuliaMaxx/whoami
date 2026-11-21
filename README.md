@@ -201,12 +201,10 @@ the `effect` without asking anything again.
 
 Drafting uses a model from `curation/models.json`, chosen in the curator UI
 (the "Model that writes the text" list): Qwen 2.5 7B, 14B or 32B through a
-local Ollama (`ollama pull qwen2.5:14b`), or Gemini 2.5 Flash through Google's
-free tier, which reads its key from the environment variable `GEMINI_API_KEY`
-(never from a file). Temperature is 0, so the same prompt gives the same draft
-as far as the server allows. "No model" uses the deterministic template
-drafter. The command line still reads `WHOAMI_LLM_BASE_URL`,
-`WHOAMI_LLM_MODEL` and `WHOAMI_LLM_API_KEY` (`--no-llm` forces the template).
+local Ollama (`ollama pull qwen2.5:14b`). Models use temperature 0 for
+repeatable drafts, as far as the runtime allows. "No model" uses the
+deterministic template drafter. The command line reads `WHOAMI_LLM_BASE_URL`
+and `WHOAMI_LLM_MODEL` (`--no-llm` forces the template).
 The prompt gets the facts, the results, up to 12 research sentences ranked by
 how much they tell, what the genes do (NCBI Gene) and the trait's everyday
 Wikipedia text, and asks for as many sections as the hand-written alcohol
@@ -239,9 +237,9 @@ The table's "Problems" name any trait whose versions read different inputs
 version, or a draft without all of the gene and Wikipedia text), so redraft one
 research run with every model. One local model drafts at a time: while it
 does, the curator refuses every other local draft and redraft (it would wait
-in Ollama's queue, and the wait would count as drafting time); a hosted
-model may run meanwhile; the buttons say so instead of failing. A run stopped
-while drafting (the API restarted) or cancelled keeps its research, and
+in Ollama's queue, and the wait would count as drafting time); the buttons
+say so instead of failing. A run stopped while drafting (the API restarted)
+or cancelled keeps its research, and
 Redraft resumes it. A cancel takes effect at the next step, request or line of
 the model's reply; while a local model is still loading or reading the prompt
 it waits for its first output ("Stopping…").

@@ -239,7 +239,11 @@ class FakeTransport:
             text = json.dumps(reply)
         else:
             text = str(reply)
-        completion = {"choices": [{"message": {"role": "assistant", "content": text}}]}
+        completion = {
+            "message": {"role": "assistant", "content": text},
+            "done": True,
+            "done_reason": "stop",
+        }
         return status, json.dumps(completion).encode("utf-8")
 
 

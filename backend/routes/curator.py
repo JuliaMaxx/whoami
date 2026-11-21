@@ -285,9 +285,11 @@ def _response(record: RunRecord, paths: curator.CuratorPaths) -> ResearchRespons
         why = (
             "is a manual draft, which pipeline output never replaces"
             if method == "manual"
-            else "cannot be read as a pipeline draft, so it was kept"
-            if method != "pipeline"
-            else "already existed and was kept"
+            else (
+                "cannot be read as a pipeline draft, so it was kept"
+                if method != "pipeline"
+                else "already existed and was kept"
+            )
         )
         return ResearchResponse(
             run=record,
@@ -306,16 +308,13 @@ def _response(record: RunRecord, paths: curator.CuratorPaths) -> ResearchRespons
 
 def _client(model_id: str | None) -> LLMClient:
     """The client of a model from ``curation/models.json``; 422 for an unknown
-    model or a hosted one whose key is not set."""
+    model."""
     try:
         profile = models_module.pick(models_module.load_models(), model_id)
     except KeyError as error:
         raise HTTPException(422, f"unknown model {model_id!r}") from error
     except (OSError, ValueError) as error:
         raise HTTPException(500, f"curation/models.json: {error}") from error
-    missing = models_module.missing_key(profile)
-    if missing:
-        raise HTTPException(422, f"{profile.label} needs the key in {missing}")
     return LLMClient(models_module.config_for(profile))
 
 
@@ -326,13 +325,9 @@ def model_infos(paths: curator.CuratorPaths) -> list[ModelInfo]:
     infos = []
     for profile in models.models:
         problem = None
-        missing = models_module.missing_key(profile)
-        if missing:
-            problem = f"set the environment variable {missing}"
-        else:
-            client = LLMClient(models_module.config_for(profile))
-            if not client.available():
-                problem = client.problem or "the model does not answer"
+        client = LLMClient(models_module.config_for(profile))
+        if not client.available():
+            problem = client.problem or "the model does not answer"
         times = sorted(seconds.get(profile.model, []))
         infos.append(
             ModelInfo(

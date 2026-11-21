@@ -234,13 +234,9 @@ or looked at while doing so, so they stay the held-out test.
 1. Pull the local models on the machine you measure on:
    `ollama pull qwen2.5:7b`, `ollama pull qwen2.5:14b`,
    `ollama pull qwen2.5:32b` (about 4.7, 9 and 20 GB).
-2. Create a Gemini API key in Google AI Studio and set it for the backend
-   only: `$env:GEMINI_API_KEY = "<your key>"` in the shell that starts it.
-   Check the model name and free-tier limits in `curation/models.json`
-   against Google's page; they change.
-3. Optionally set `$env:WHOAMI_CONTACT` to a URL or e-mail of yours
+2. Optionally set `$env:WHOAMI_CONTACT` to a URL or e-mail of yours
    (Wikipedia asks automated clients for one).
-4. Start the backend with `$env:WHOAMI_CURATOR = "1"`, open the curator and
+3. Start the backend with `$env:WHOAMI_CURATOR = "1"`, open the curator and
    check that every model is listed as available in the model list. Note the
    machine (CPU, RAM, GPU and its memory) here; `metrics.machine` and
    `metrics.gpu_share` record part of it per run.
@@ -281,8 +277,8 @@ or looked at while doing so, so they stay the held-out test.
    curation/model-comparison.md --csv curation/model-comparison.csv`.
 
 One draft per model at temperature 0: variation between runs is not
-measured. Gemini runs with its thinking off (`reasoning_effort` in its
-profile), like the local models.
+measured. All model drafting runs locally through Ollama. Record the exact
+model and settings when comparing runs.
 
 ### What the measures can and cannot say
 
@@ -298,9 +294,9 @@ profile), like the local models.
   only.
 - Drafting time depends on the machine. Compare models on one machine.
   "model s" is the time to a draft (the main call, the rewrite and the
-  headline re-ask); "tok/s" is Ollama's own writing speed of the main call
-  (for Gemini, the whole call); replies read from the reply cache count as
-  no model time, and a run whose model failed counts as "failed".
+  headline re-ask); "tok/s" is Ollama's own writing speed of the main call.
+  Replies read from the reply cache count as no model time, and a run whose
+  model failed counts as "failed".
 
 ## Limitations to state in the thesis
 

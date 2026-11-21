@@ -163,7 +163,7 @@ def test_the_prompt_gives_the_facts_results_paper_and_snippets() -> None:
     assert "Crabb et al. 1989" in user, "the effect's paper"
     assert "1. We found that the inactive ALDH2 allele is dominant" in user
     assert "finding_ids" not in user and '"f1"' not in user, "no ids to cite"
-    assert request["max_tokens"] == draft.DRAFT_MAX_TOKENS
+    assert request["options"]["num_predict"] == draft.DRAFT_MAX_TOKENS
 
 
 def test_the_prompt_gives_the_gene_and_everyday_background() -> None:

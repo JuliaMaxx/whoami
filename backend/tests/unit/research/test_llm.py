@@ -1,4 +1,4 @@
-"""The OpenAI-compatible client against a scripted transport: no network."""
+"""The local Ollama client against a scripted transport: no network."""
 
 import dataclasses
 import json
@@ -20,24 +20,21 @@ from .fakes import FakeTransport, client
 
 
 def test_config_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("WHOAMI_LLM_BASE_URL", "https://example.test/v1/")
-    monkeypatch.setenv("WHOAMI_LLM_MODEL", "gpt-x")
-    monkeypatch.setenv("WHOAMI_LLM_API_KEY", "secret")
+    monkeypatch.setenv("WHOAMI_LLM_BASE_URL", "http://127.0.0.1:11434/v1/")
+    monkeypatch.setenv("WHOAMI_LLM_MODEL", "qwen2.5:14b")
     config = LLMConfig.from_env()
-    assert config.base_url == "https://example.test/v1"
-    assert config.model == "gpt-x" and config.api_key == "secret"
+    assert config.base_url == "http://127.0.0.1:11434/v1"
+    assert config.model == "qwen2.5:14b"
     monkeypatch.delenv("WHOAMI_LLM_BASE_URL")
     monkeypatch.delenv("WHOAMI_LLM_MODEL")
-    monkeypatch.delenv("WHOAMI_LLM_API_KEY")
     default = LLMConfig.from_env()
     assert default.base_url == "http://127.0.0.1:11434/v1", "Ollama by default"
-    assert default.api_key is None
 
 
 def test_complete_json_sends_json_mode_and_logs_the_exchange(tmp_path: Path) -> None:
     transport = FakeTransport([(200, '```json\n{"answer": 1}\n```')])
     llm = LLMClient(
-        LLMConfig(base_url="http://fake/v1", model="m", api_key="k"),
+        LLMConfig(base_url="http://fake/v1", model="m"),
         transport=transport,
         log_dir=tmp_path / "llm",
     )
@@ -45,7 +42,7 @@ def test_complete_json_sends_json_mode_and_logs_the_exchange(tmp_path: Path) -> 
     assert data["answer"] == 1 and data["_meta"]["elapsed_seconds"] >= 0
     [request] = transport.requests
     assert request["model"] == "m" and request["stream"] is True
-    assert request["response_format"] == {"type": "json_object"}
+    assert request["format"] == "json"
     assert [m["role"] for m in request["messages"]] == ["system", "user"]
     assert (tmp_path / "llm" / "001-request.json").is_file()
     assert (tmp_path / "llm" / "001-response.json").is_file()
@@ -56,8 +53,7 @@ def test_server_errors_mean_unavailable_and_bad_replies_are_errors() -> None:
     assert client(FakeTransport([], models_status=None)).available() is False
     assert client(FakeTransport([], models_status=200)).available() is True
     missing = client(FakeTransport([], models=("llama3.1:8b",)))
-    # An OpenAI-style server: a model missing from its list is only noted.
-    assert missing.available() is True
+    assert missing.available() is False
     assert missing.problem and "fake-model is not listed" in missing.problem
     assert client(FakeTransport([], models_status=503)).available() is False
     with pytest.raises(LLMUnavailable):
@@ -140,83 +136,39 @@ def test_ollama_native_chat_with_schema_options_and_usage() -> None:
     assert "4000 of 4096 context tokens" in crowded.context_warnings()[0]
 
 
-def test_openai_server_sent_events_are_joined() -> None:
-    events = [
-        {"choices": [{"delta": {"content": '{"answer"'}}]},
-        {"choices": [{"delta": {"content": ": 2}"}, "finish_reason": "stop"}]},
-        {"choices": [], "usage": {"prompt_tokens": 10, "completion_tokens": 5}},
-    ]
-    raw = b"".join(b"data: " + json.dumps(e).encode() + b"\n\n" for e in events)
-    transport = RawTransport([(200, raw + b"data: [DONE]\n\n")])
-    llm = LLMClient(LLMConfig(base_url="https://example.test/v1"), transport=transport)
-    assert llm.complete_json("s", "u")["answer"] == 2
-    assert transport.urls == ["https://example.test/v1/chat/completions"]
-    assert llm.exchanges[0]["completion_tokens"] == 5
-
-
-def sse(*events: dict[str, Any]) -> bytes:
-    """An OpenAI-compatible stream of server-sent events."""
-    raw = b"".join(b"data: " + json.dumps(e).encode() + b"\n\n" for e in events)
-    return raw + b"data: [DONE]\n\n"
-
-
-def test_reasoning_effort_goes_only_to_an_openai_compatible_server() -> None:
-    """Gemini's profile turns its thinking off; Ollama's request is unchanged."""
-    reply = sse({"choices": [{"delta": {"content": "{}"}, "finish_reason": "stop"}]})
-    hosted = RawTransport([(200, reply)])
-    config = LLMConfig(base_url="https://example.test/v1", reasoning_effort="none")
-    LLMClient(config, transport=hosted).complete_json("s", "u")
-    assert hosted.requests[0]["reasoning_effort"] == "none"
-    plain = RawTransport([(200, reply)])
-    LLMClient(
-        LLMConfig(base_url="https://example.test/v1"), transport=plain
-    ).complete_json("s", "u")
-    assert "reasoning_effort" not in plain.requests[0]
-    local = RawTransport([(200, ollama_stream("{}"))])
-    ollama(local, reasoning_effort="none").complete_json("s", "u")
-    assert "reasoning_effort" not in local.requests[0]
-    assert "reasoning_effort" not in local.requests[0]["options"]  # type: ignore[operator]
-
-
 def test_a_failed_reply_says_why_the_server_stopped() -> None:
-    """Invalid JSON with "stop" is the model's format; with "length" it was cut
-    off by its allowance; an empty reply cut off by "length" is a thinking
-    model that spent the allowance before writing."""
     broken = RawTransport([(200, ollama_stream('{"a": [1, 2}'))])
     with pytest.raises(LLMError, match=r"invalid JSON.*\(finish reason: stop\)"):
         ollama(broken).complete_json("s", "u")
-    cut = sse(
-        {"choices": [{"delta": {"content": '{"a": [1, 2'}, "finish_reason": "length"}]}
-    )
+    cut = ollama_stream('{"a": [1, 2').replace(b'"stop"', b'"length"')
     with pytest.raises(
         LLMError, match=r"not return a JSON object \(finish reason: length\)"
     ):
-        LLMClient(
-            LLMConfig(base_url="https://example.test/v1"),
-            transport=RawTransport([(200, cut)]),
-        ).complete_json("s", "u")
+        ollama(RawTransport([(200, cut)])).complete_json("s", "u")
     prose = RawTransport([(200, ollama_stream("Here is no object at all."))])
     with pytest.raises(
         LLMError, match=r"not return a JSON object \(finish reason: stop\)"
     ):
         ollama(prose).complete_json("s", "u")
-    empty = sse({"choices": [{"delta": {"content": ""}, "finish_reason": "length"}]})
+    empty = ollama_stream("").replace(b'"stop"', b'"length"')
     with pytest.raises(LLMError, match=r"no text content \(finish reason: length\)"):
-        LLMClient(
-            LLMConfig(base_url="https://example.test/v1"),
-            transport=RawTransport([(200, empty)]),
-        ).complete_json("s", "u")
+        ollama(RawTransport([(200, empty)])).complete_json("s", "u")
 
 
-def test_a_profile_carries_its_reasoning_effort_and_the_list_sets_gemini_s() -> None:
+def test_profiles_support_only_local_ollama_models() -> None:
+    from pydantic import ValidationError
+
     from backend.services.research import models
 
     listed = models.load_models()
-    gemini = next(p for p in listed.models if p.provider == "openai")
-    assert gemini.reasoning_effort == "none"
-    assert models.config_for(gemini).reasoning_effort == "none"
-    local = next(p for p in listed.models if p.provider == "ollama")
-    assert models.config_for(local).reasoning_effort is None
+    assert len(listed.models) == 3
+    for profile in listed.models:
+        assert profile.provider == "ollama"
+        assert models.config_for(profile).temperature == 0.0
+    invalid = listed.models[0].model_dump()
+    invalid["provider"] = "unsupported"
+    with pytest.raises(ValidationError):
+        models.ModelProfile.model_validate(invalid)
 
 
 def test_a_schema_the_server_refuses_is_retried_in_plain_json_mode() -> None:
@@ -263,7 +215,6 @@ def test_a_silent_server_is_unavailable_after_the_idle_timeout() -> None:
                 base_url=f"http://127.0.0.1:{port}/v1",
                 timeout=60,
                 first_token_timeout=0.3,
-                api="openai",
             )
         )
         with pytest.raises(LLMUnavailable):
@@ -304,7 +255,6 @@ def test_a_reply_that_stalls_after_it_started_hits_the_idle_timeout() -> None:
                 base_url=f"http://127.0.0.1:{port}",
                 timeout=0.3,
                 first_token_timeout=60,
-                api="ollama",
             )
         )
         with pytest.raises(LLMUnavailable, match="no output for 0.3 s"):
@@ -372,7 +322,7 @@ def test_the_model_must_be_listed_and_the_probe_is_short() -> None:
     assert PROBE_TIMEOUT <= 5
 
 
-def test_the_probe_answers_availability_and_only_ollama_must_list_the_model() -> None:
+def test_the_probe_answers_availability_and_requires_the_model() -> None:
     asked: list[str] = []
 
     def never(url: str, headers: dict[str, str], body: bytes | None) -> Any:
@@ -390,12 +340,4 @@ def test_the_probe_answers_availability_and_only_ollama_must_list_the_model() ->
     assert llm.available() is True
     assert asked[-1] == "http://127.0.0.1:11434/v1/models", "the /v1 root"
     assert LLMClient(ollama, transport=never, probe=listing()).available() is False
-    gemini = LLMConfig(
-        base_url="https://example.test/v1beta/openai", model="gemini-2.0-flash"
-    )
-    llm = LLMClient(gemini, transport=never, probe=listing("models/gemini-2.0-flash"))
-    assert llm.available() is True and llm.problem is None
-    llm = LLMClient(gemini, transport=never, probe=listing("/models/llama.gguf"))
-    assert llm.available() is True, "an OpenAI-style list is only noted"
-    assert llm.problem and "is not listed" in llm.problem
     assert listed_models(b'{"data": [{"name": "x"}]}') is None, "shape unknown"

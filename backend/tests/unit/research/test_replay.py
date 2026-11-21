@@ -111,10 +111,10 @@ class EmptyModel:
         self, url: str, headers: dict[str, str], body: bytes | None
     ) -> tuple[int, bytes]:
         if body is None:
-            return 200, b'{"data": [{"id": "llama3.1:8b"}]}'
+            return 200, b'{"data": [{"id": "llama3.1:8b"}, {"id": "qwen2.5:7b"}]}'
         if b"TEXT START" in body:  # a paper; a failed draft is asked again
             self.asked += 1
-        reply = {"choices": [{"message": {"content": '{"findings": []}'}}]}
+        reply = {"message": {"content": '{"findings": []}'}, "done": True}
         return 200, json.dumps(reply).encode("utf-8")
 
 
@@ -326,25 +326,23 @@ def test_resume_picks_up_an_effect_declared_after_the_run(tmp_path: Path) -> Non
     assert not [c for c in record.checks if c.level == "error"], record.checks
 
 
-def test_one_local_model_drafts_at_a_time_and_hosted_ones_are_free() -> None:
+def test_one_local_model_drafts_at_a_time_and_templates_do_not_queue() -> None:
     """Ollama would queue a second local draft behind the first, and the
-    waiting would count as drafting time; a hosted model does not queue."""
+    waiting would count as drafting time; templates do not need the slot."""
     from backend.services.research.llm import LLMClient, LLMConfig
 
     local = LLMClient(LLMConfig(base_url="http://127.0.0.1:11434/v1"))
-    hosted = LLMClient(LLMConfig(base_url="https://example.test/v1"))
     inside: list[str] = []
 
     def while_a_local_draft_runs() -> str:
         assert run_module.local_model_busy()
         with pytest.raises(run_module.LocalModelBusy):
             run_module.holding_local_model(local, lambda: "second local draft")
-        inside.append(run_module.holding_local_model(hosted, lambda: "hosted"))
         inside.append(run_module.holding_local_model(None, lambda: "template"))
         return "done"
 
     assert run_module.holding_local_model(local, while_a_local_draft_runs) == "done"
-    assert inside == ["hosted", "template"]
+    assert inside == ["template"]
 
     def fails() -> None:
         raise ValueError("the run broke")

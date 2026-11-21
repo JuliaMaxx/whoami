@@ -1,9 +1,8 @@
-"""A small chat client for Ollama's native API or any OpenAI-compatible server.
+"""A small chat client for locally hosted Ollama models.
 
-Ollama (the default, recognised by its port 11434 or ``WHOAMI_LLM_API=ollama``)
-is called on ``/api/chat`` with the reply's JSON schema as ``format``, so the
-server keeps the reply to that shape, and with ``num_ctx`` and ``num_predict``
-set per call. Any other server gets ``/chat/completions`` in JSON mode.
+Ollama is called on ``/api/chat`` with the reply's JSON schema as ``format``,
+so the server keeps the reply to that shape, and with ``num_ctx`` and
+``num_predict`` set per call.
 
 Replies are streamed. Two waits are bounded, never the whole call: the first
 output (``first_token_timeout``: loading the model and reading the prompt,
@@ -30,7 +29,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from http.client import HTTPException
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -40,8 +39,6 @@ Transport = Callable[[str, dict[str, str], bytes | None], tuple[int, bytes]]
 """(url, headers, body or None for GET) -> (status, body). A streamed body is
 returned whole once the stream ends; tests pass a fake."""
 
-Api = Literal["ollama", "openai"]
-OLLAMA_PORT = ":11434"
 CONTEXT_WARNING = 0.9  # a prompt using this share of num_ctx is reported
 PROBE_TIMEOUT = 5.0  # seconds for the availability check
 
@@ -54,39 +51,23 @@ class LLMUnavailable(LLMError):
     """No endpoint, a connection failure, a silent server or a server error."""
 
 
-def _api(base_url: str) -> Api:
-    chosen = os.environ.get("WHOAMI_LLM_API", "").strip().lower()
-    if chosen in ("ollama", "openai"):
-        return chosen  # type: ignore[return-value]
-    return "ollama" if OLLAMA_PORT in base_url else "openai"
-
-
 @dataclass(frozen=True)
 class LLMConfig:
     base_url: str = "http://127.0.0.1:11434/v1"
     # Chosen by measurement (curation/measurements.md, Stage 4): the clearest
     # and most accurate text of four local models, at the speed of an 8B one.
     model: str = "qwen2.5:7b"
-    api_key: str | None = None
     timeout: float = 300.0  # seconds between two pieces of output
     first_token_timeout: float = 1800.0  # model loading and prompt reading
-    # 0: the same prompt gives the same draft, so measured runs differ only
-    # by what was changed on purpose (the model, in the comparison).
     temperature: float = 0.0
-    api: Api | None = None  # None: Ollama when the URL has its port
     num_ctx: int = 16384  # Ollama's context window per call: prompt and reply
     keep_alive: str = "30m"  # Ollama keeps the model loaded between calls
-    # OpenAI-compatible servers only, from the model profile: "none" turns
-    # Gemini 2.5 Flash's thinking off, whose tokens would otherwise come out
-    # of the same allowance as the reply (``max_tokens``).
-    reasoning_effort: str | None = None
 
     @classmethod
     def from_env(cls) -> "LLMConfig":
         return cls(
             base_url=os.environ.get("WHOAMI_LLM_BASE_URL", cls.base_url).rstrip("/"),
             model=os.environ.get("WHOAMI_LLM_MODEL", cls.model),
-            api_key=os.environ.get("WHOAMI_LLM_API_KEY") or None,
             timeout=float(os.environ.get("WHOAMI_LLM_TIMEOUT", cls.timeout)),
             first_token_timeout=float(
                 os.environ.get(
@@ -97,15 +78,9 @@ class LLMConfig:
         )
 
     @property
-    def endpoint_api(self) -> Api:
-        return self.api or _api(self.base_url)
-
-    @property
     def chat_url(self) -> str:
-        if self.endpoint_api == "ollama":
-            root = re.sub(r"/v1$", "", self.base_url.rstrip("/"))
-            return f"{root}/api/chat"
-        return f"{self.base_url}/chat/completions"
+        root = re.sub(r"/v1$", "", self.base_url.rstrip("/"))
+        return f"{root}/api/chat"
 
 
 def urllib_transport(
@@ -191,8 +166,7 @@ class Reply:
 
 
 def listed_models(raw: bytes) -> list[str] | None:
-    """The model ids of an OpenAI-style ``/models`` answer (Ollama's ``/v1``
-    has the same shape); None when the answer has no such list."""
+    """The model ids from Ollama's ``/v1/models`` availability endpoint."""
     try:
         data = json.loads(raw)
     except ValueError:
@@ -205,12 +179,8 @@ def listed_models(raw: bytes) -> list[str] | None:
 
 
 def model_listed(model: str, listed: list[str]) -> bool:
-    """Exact, Ollama's implicit tag ("llama3.1" is "llama3.1:latest"), or
-    Gemini's "models/" prefix."""
-    names = {name.removeprefix("models/") for name in listed}
-    return model.removeprefix("models/") in names or (
-        ":" not in model and f"{model}:latest" in names
-    )
+    """Match an exact model name or Ollama's implicit latest tag."""
+    return model in listed or (":" not in model and f"{model}:latest" in listed)
 
 
 def _refused_schema(status: int, raw: bytes) -> bool:
@@ -227,9 +197,7 @@ def _json_lines(raw: bytes) -> list[dict[str, Any]]:
     objects = []
     for line in raw.splitlines():
         text = line.decode("utf-8", errors="replace").strip()
-        if text.startswith("data:"):
-            text = text[5:].strip()
-        if not text or text == "[DONE]":
+        if not text:
             continue
         try:
             value = json.loads(text)
@@ -248,8 +216,7 @@ def _seconds(nanoseconds: object) -> float | None:
 
 
 def parse_reply(raw: bytes) -> Reply:
-    """A reply in any of the shapes the client may receive: Ollama's streamed
-    lines or single object, OpenAI's server-sent events or single object."""
+    """A reply from Ollama, as streamed JSON lines or a single object."""
     try:
         whole = json.loads(raw)
     except ValueError:
@@ -273,20 +240,10 @@ def parse_reply(raw: bytes) -> Reply:
                     reply.load_seconds = _seconds(chunk.get("load_duration"))
                     reply.prompt_seconds = _seconds(chunk.get("prompt_eval_duration"))
                     reply.write_seconds = _seconds(chunk.get("eval_duration"))
-            for choice in chunk.get("choices") or []:  # OpenAI
-                piece = choice.get("delta") or choice.get("message") or {}
-                parts.append(piece.get("content") or "")
-                reply.finish_reason = choice.get("finish_reason") or reply.finish_reason
-            usage = chunk.get("usage")
-            if isinstance(usage, dict):
-                reply.prompt_tokens = usage.get("prompt_tokens")
-                reply.completion_tokens = usage.get("completion_tokens")
     except (AttributeError, TypeError) as error:
         raise LLMError(f"unexpected completion shape: {error}") from error
     reply.content = "".join(parts)
     if not reply.content:
-        # "length" here: the allowance was spent before any text (a hosted
-        # model's thinking counts against it), not a model that said nothing.
         raise LLMError(f"the completion has no text content{_ending(reply)}")
     return reply
 
@@ -332,20 +289,12 @@ class LLMClient:
         return self.transport(url, headers, body)
 
     def _headers(self) -> dict[str, str]:
-        headers = {"Content-Type": "application/json", "Accept": "application/json"}
-        if self.config.api_key:
-            headers["Authorization"] = f"Bearer {self.config.api_key}"
-        return headers
+        return {"Content-Type": "application/json", "Accept": "application/json"}
 
     def available(self) -> bool:
-        """The endpoint answers within ``PROBE_TIMEOUT`` seconds and, for
-        Ollama, lists the configured model; ``problem`` says why not. Other
-        OpenAI-compatible servers list ids in their own form (Gemini's
-        "models/<name>", a llama.cpp file path, Azure's base models), so a
-        model missing from their list is only noted in ``problem``."""
+        """Ollama answers promptly and lists the configured model."""
         root = re.sub(r"/v1$", "", self.config.base_url.rstrip("/"))
-        ollama = self.config.endpoint_api == "ollama"
-        url = f"{root}/v1/models" if ollama else f"{self.config.base_url}/models"
+        url = f"{root}/v1/models"
         probe = self.probe or self.transport
         assert probe is not None
         try:
@@ -363,7 +312,7 @@ class LLMClient:
                 f"model {self.config.model} is not listed at {self.config.base_url} "
                 f"(listed: {', '.join(listed[:10]) or 'none'})"
             )
-            return not ollama
+            return False
         return True
 
     def _payload(
@@ -377,31 +326,18 @@ class LLMClient:
             {"role": "system", "content": system},
             {"role": "user", "content": user},
         ]
-        if self.config.endpoint_api == "ollama":
-            return {
-                "model": self.config.model,
-                "messages": messages,
-                "stream": True,
-                "format": schema or "json",
-                "options": {
-                    "temperature": self.config.temperature,
-                    "num_predict": max_tokens,
-                    "num_ctx": self.config.num_ctx,
-                },
-                "keep_alive": self.config.keep_alive,
-            }
-        payload: dict[str, Any] = {
+        return {
             "model": self.config.model,
             "messages": messages,
-            "temperature": self.config.temperature,
-            "max_tokens": max_tokens,
-            "response_format": {"type": "json_object"},
             "stream": True,
-            "stream_options": {"include_usage": True},
+            "format": schema or "json",
+            "options": {
+                "temperature": self.config.temperature,
+                "num_predict": max_tokens,
+                "num_ctx": self.config.num_ctx,
+            },
+            "keep_alive": self.config.keep_alive,
         }
-        if self.config.reasoning_effort:
-            payload["reasoning_effort"] = self.config.reasoning_effort
-        return payload
 
     def complete_json(
         self,
@@ -443,11 +379,7 @@ class LLMClient:
                 self.pending = (payload, raw)
         exchange = self._record(reply, seconds, cached)
         prompt = reply.prompt_tokens or 0
-        if (
-            self.config.endpoint_api == "ollama"
-            and prompt
-            and prompt + max_tokens > self.config.num_ctx
-        ):
+        if prompt and prompt + max_tokens > self.config.num_ctx:
             self.warnings.append(
                 f"model call {self.calls}: a prompt of {prompt} tokens plus up to "
                 f"{max_tokens} reply tokens exceeds the context of "
@@ -504,8 +436,6 @@ class LLMClient:
         """Calls whose prompt filled most of Ollama's context window or left
         too little room for the reply: the server drops the start of a prompt
         that does not fit."""
-        if self.config.endpoint_api != "ollama":
-            return []
         limit = self.config.num_ctx * CONTEXT_WARNING
         return [
             f"model call {exchange['call']} used {exchange['prompt_tokens']} of "
