@@ -12,7 +12,9 @@ from backend.services.research.types import (
     DraftOutcome,
     DraftRule,
     DraftSection,
+    Effect,
     ResolvedMarker,
+    Results,
     Seed,
 )
 
@@ -26,7 +28,25 @@ def seed() -> Seed:
         keywords=["alcohol", "ALDH2"],
         rsids=["rs671"],
         pmids=["2562960"],
+        effect=effect(),
     )
+
+
+def results(
+    no_copies: str = "No flush", one_copy: str = "Flushes", two_copies: str = "Flushes"
+) -> Results:
+    """The curator's result per genotype; the default reads as dominant."""
+    return Results.model_validate(
+        {
+            "no_copies": {"label": no_copies},
+            "one_copy": {"label": one_copy},
+            "two_copies": {"label": two_copies},
+        }
+    )
+
+
+def effect() -> Effect:
+    return Effect(rsid="rs671", allele="A", results=results(), pmid="2562960")
 
 
 def resolved() -> dict[str, ResolvedMarker]:
@@ -194,9 +214,15 @@ def provenance() -> Provenance:
 class FakeTransport:
     """Scripted HTTP answers for the LLM client; records every request."""
 
-    def __init__(self, replies: list[tuple[int, Any]], models_status: int | None = 200):
+    def __init__(
+        self,
+        replies: list[tuple[int, Any]],
+        models_status: int | None = 200,
+        models: tuple[str, ...] = ("fake-model", "m", "llama3.1:8b"),
+    ):
         self.replies = list(replies)
         self.models_status = models_status
+        self.models = models
         self.requests: list[dict[str, Any]] = []
 
     def __call__(
@@ -205,7 +231,8 @@ class FakeTransport:
         if body is None:
             if self.models_status is None:
                 raise LLMUnavailable("connection refused")
-            return self.models_status, b'{"data": []}'
+            listed = {"data": [{"id": model} for model in self.models]}
+            return self.models_status, json.dumps(listed).encode("utf-8")
         self.requests.append(json.loads(body))
         status, reply = self.replies.pop(0)
         if isinstance(reply, (dict, list)):

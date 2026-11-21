@@ -12,9 +12,13 @@ import EntryEvidencePanel from '../components/curator/EntryEvidence';
 import EntryList from '../components/curator/EntryList';
 import EntryStateBadge from '../components/curator/EntryStateBadge';
 import ResearchForm from '../components/curator/ResearchForm';
+import RunsPanel from '../components/curator/RunsPanel';
+import SeedForm from '../components/curator/SeedForm';
 import useCuratorEntries from '../hooks/useCuratorEntries';
 import useCuratorEntry, { type EntryRef } from '../hooks/useCuratorEntry';
+import useCuratorModels from '../hooks/useCuratorModels';
 import useCuratorResearch from '../hooks/useCuratorResearch';
+import useCuratorSeed from '../hooks/useCuratorSeed';
 import useCuratorStatus from '../hooks/useCuratorStatus';
 import {
   approveCuratorEntry,
@@ -29,12 +33,13 @@ import type {
 } from '../types/api';
 import { formatCatalogLabel } from '../utils/formatLabels';
 
-type Tab = 'preview' | 'edit' | 'evidence';
+type Tab = 'preview' | 'edit' | 'evidence' | 'runs';
 
 const tabs: { value: Tab; label: string }[] = [
   { value: 'preview', label: 'Preview' },
   { value: 'edit', label: 'Edit' },
   { value: 'evidence', label: 'Evidence' },
+  { value: 'runs', label: 'Runs' },
 ];
 
 type Approval = {
@@ -103,6 +108,8 @@ function CuratorWorkbench({
 }) {
   const entries = useCuratorEntries();
   const research = useCuratorResearch();
+  const models = useCuratorModels();
+  const seed = useCuratorSeed();
   const [selected, setSelected] = useState<EntryRef | null>(null);
   const [tab, setTab] = useState<Tab>('preview');
   const [approval, setApproval] = useState<Approval>(idleApproval);
@@ -261,7 +268,7 @@ function CuratorWorkbench({
           <StatPill
             label="Model"
             value={status.llm_model}
-            tooltip={`Local model the research pipeline calls at ${status.llm_base_url}.`}
+            tooltip={`Default model of the research pipeline, at ${status.llm_base_url}.`}
           />
         </div>
         {skippedFiles.length > 0 ? (
@@ -278,6 +285,26 @@ function CuratorWorkbench({
         ) : null}
       </section>
 
+      <SeedForm
+        seeds={seed.seeds}
+        models={models.models}
+        discovery={seed.discovery}
+        isBusy={seed.isBusy}
+        isDrafting={research.isRunning}
+        errorMessage={seed.errorMessage}
+        onDiscover={seed.discover}
+        onSave={seed.save}
+        onDraft={(traitId, modelId, overwrite) =>
+          void handleResearch({
+            trait: traitId,
+            use_llm: modelId !== '',
+            model_id: modelId || null, // null: the backend's default
+            overwrite,
+            limit: 20,
+          })
+        }
+      />
+
       <div className="grid grid-cols-1 items-start gap-xl lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <div className="grid min-w-0 grid-cols-1 gap-xl">
           <EntryList
@@ -290,6 +317,7 @@ function CuratorWorkbench({
           />
           <ResearchForm
             status={status}
+            models={models.models}
             isRunning={research.isRunning}
             result={research.result}
             errorMessage={research.errorMessage}
@@ -438,6 +466,26 @@ function CuratorWorkbench({
                   <EntryEvidencePanel
                     checks={detail.checks}
                     evidence={detail.entry.evidence}
+                  />
+                ) : null}
+
+                {tab === 'runs' ? (
+                  <RunsPanel
+                    traitId={detail.summary.trait_id}
+                    models={models.models}
+                    onRedrafted={() => {
+                      refreshLists();
+                      models.reload(); // its drafting time changed
+                    }}
+                    onAdopted={() => {
+                      // The open file is the trait's draft only in drafts/;
+                      // reloadEntry asks before it drops unsaved edits.
+                      if (detail.summary.location === 'drafts') {
+                        reloadEntry();
+                      } else {
+                        refreshLists();
+                      }
+                    }}
                   />
                 ) : null}
               </div>

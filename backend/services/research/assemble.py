@@ -50,7 +50,7 @@ def palindromic_warning(rsid: str, pair: list[Allele]) -> str | None:
 
 
 def studied_alleles(
-    resolved: ResolvedMarker, literature_allele: str | None
+    resolved: ResolvedMarker, declared_allele: str | None
 ) -> tuple[list[Allele], str | None]:
     """The reference allele plus the allele the literature reports.
 
@@ -59,20 +59,20 @@ def studied_alleles(
     alternate is a reverse-strand report: the forward letter is used and a
     warning returned. Anything else that is not at the site is an error.
     An A/T or C/G pair always comes with a warning."""
-    pair, warning = _studied_alleles(resolved, literature_allele)
+    pair, warning = _studied_alleles(resolved, declared_allele)
     warnings = [w for w in (warning, palindromic_warning(resolved.rsid, pair)) if w]
     return pair, " ".join(warnings) or None
 
 
 def _studied_alleles(
-    resolved: ResolvedMarker, literature_allele: str | None
+    resolved: ResolvedMarker, declared_allele: str | None
 ) -> tuple[list[Allele], str | None]:
     alleles = list(resolved.alleles)
     reference = resolved.reference_allele
     major = next(allele for allele in alleles if allele != reference)
-    if literature_allele is None:
+    if declared_allele is None:
         return [reference, major], None
-    letter = literature_allele.strip().upper()
+    letter = declared_allele.strip().upper()
     if letter not in COMPLEMENT:
         raise ValueError(f"{resolved.rsid}: {letter!r} is not a single nucleotide")
     allele = cast(Allele, letter)
@@ -87,7 +87,9 @@ def _studied_alleles(
     if allele == major:
         return [reference, allele], None
     if allele in alleles:  # a rare alternate; the complement may be the real one
-        if flipped == major:
+        # rs4988235 is G/A/T/C: "C" (the paper's -13910C) is the reference G
+        # on the reverse strand, not the rare C.
+        if flipped in (major, reference):
             return [reference, major], warning
         return [reference, allele], None
     if flipped in alleles:

@@ -5,7 +5,8 @@ failures are recorded there, never hidden. The model drafter is used when an
 endpoint answers, otherwise the template drafter; the draft always validates.
 
 ``inputs.json`` next to it keeps the seed, the limit and every saved response
-(acquisition and RefSNP) with its URL and SHA-256: the input of ``replay``.
+(acquisition, RefSNP and, for a model draft, the NCBI Gene and Wikipedia
+background) with its URL and SHA-256: the input of ``replay``.
 
 A run has no deadline by default: a slow local model is slow, not broken, and
 the client's idle timeout catches a silent one. ``deadline_seconds`` (the
@@ -15,6 +16,7 @@ a re-run or ``resume`` repeats no finished model call."""
 
 import hashlib
 import json
+import os
 import time
 from collections.abc import Callable
 from datetime import datetime, timezone
@@ -28,9 +30,13 @@ from urllib.request import Request, urlopen
 from backend.models.trait import Allele, Finding, Provenance, Source, TraitEntry
 
 from . import acquire as acquire_module
+from . import background as background_module
 from . import draft as draft_module
 from . import findings as findings_module
+from . import metrics as metrics_module
 from . import refsnp as refsnp_module
+from . import sentences as sentences_module
+from . import suggest as suggest_module
 from . import templates as templates_module
 from .assemble import default_alleles, palindromic_warning, studied_alleles
 from .checks import check_entry
@@ -38,6 +44,7 @@ from .llm import LLMClient, LLMConfig
 from .seeds import SEEDS_PATH, load_seeds, seed_for
 from .types import (
     Acquisition,
+    Document,
     Fetch,
     LLMExchange,
     LLMRecord,
@@ -54,10 +61,14 @@ RUNS_DIR = ROOT / "curation" / "runs"
 DRAFTS_DIR = ROOT / "curation" / "drafts"
 CACHE_DIR = ROOT / "curation" / "cache" / "refsnp"
 LLM_CACHE_DIR = ROOT / "curation" / "cache" / "llm"
+MANUAL_DIR = ROOT / "data" / "catalog" / "manual"  # the benchmark entries
 PROMPTS_DIR = ROOT / "curation" / "prompts"
 GENERATOR = "whoami-research/3"
-MAX_MARKERS = 4
-USER_AGENT = "whoami-research/3 (educational trait catalog)"
+# Wikipedia asks automated clients for a contact; set WHOAMI_CONTACT to one.
+CONTACT = os.environ.get("WHOAMI_CONTACT", "").strip()
+USER_AGENT = "whoami-research/3 (educational trait catalog" + (
+    f"; {CONTACT})" if CONTACT else ")"
+)
 RUN_DEADLINE_SECONDS: float | None = None  # no deadline unless one is asked for
 INPUTS_FILE = "inputs.json"
 
@@ -99,7 +110,7 @@ class Run:
         record: RunRecord,
         now: Callable[[], datetime],
         *,
-        limit: int = 10,
+        limit: int = 20,
         deadline_seconds: float | None = RUN_DEADLINE_SECONDS,
     ) -> None:
         self.seed = seed
@@ -159,6 +170,7 @@ class Run:
                 json.dumps(model.model_dump(mode="json"), indent=2, ensure_ascii=False)
                 + "\n",
                 encoding="utf-8",
+                newline="\n",
             )
 
     def recording(self, fetch: Fetch, prefix: str) -> Fetch:
@@ -220,22 +232,6 @@ class Run:
             )
 
 
-def literature_allele(rsid: str, findings: list[Finding], seed: Seed) -> str | None:
-    """The allele a supporting finding names for a marker, if any; a finding
-    about the trait itself (its phenotype matches) comes first. Context and
-    contradicting findings never choose the allele."""
-    supporting = [
-        finding
-        for finding in findings
-        if finding.rsid == rsid and finding.allele and finding.support == "supports"
-    ]
-    matching = [
-        f for f in supporting if templates_module.phenotype_matches(f.phenotype, seed)
-    ]
-    first = next(iter([*matching, *supporting]), None)
-    return first.allele if first is not None else None
-
-
 def make_run_dir(runs_dir: Path, base: str) -> tuple[str, Path]:
     """``runs_dir/base``, or ``base-2``, ``base-3`` ... when a run of the same
     trait started in the same second."""
@@ -251,13 +247,10 @@ def make_run_dir(runs_dir: Path, base: str) -> tuple[str, Path]:
         return run_id, run_dir
 
 
-def candidate_rsids(seed: Seed, acquisition: Acquisition) -> list[str]:
-    """Seed markers first, then GWAS lead markers, at most ``MAX_MARKERS``."""
-    rsids = list(seed.rsids)
-    for association in acquisition.associations:
-        if association.rsid and association.rsid.lower().startswith("rs"):
-            rsids.append(association.rsid.lower())
-    return list(dict.fromkeys(rsids))[:MAX_MARKERS]
+def candidate_rsids(seed: Seed) -> list[str]:
+    """The seed's markers and nothing else: the curator chooses the markers.
+    GWAS lead markers are offered as "marker" suggestions instead."""
+    return list(dict.fromkeys(rsid.lower() for rsid in seed.marker_rsids))
 
 
 def research(
@@ -271,17 +264,21 @@ def research(
     fetch: Fetch | None = None,
     llm: LLMClient | None = None,
     use_llm: bool = True,
-    limit: int = 10,
+    limit: int = 20,
     overwrite: bool = False,
     now: Callable[[], datetime] = utc_now,
     seed: Seed | None = None,
     deadline_seconds: float | None = RUN_DEADLINE_SECONDS,
     llm_cache_dir: Path | None = None,
+    discover: bool = False,
 ) -> RunRecord:
     """One run. ``seed`` replaces the lookup in ``seeds_path`` (a replay passes
     the seed the original run used); model steps are skipped once
     ``deadline_seconds`` have passed, if given; model replies are cached in
-    ``llm_cache_dir``, if given."""
+    ``llm_cache_dir``, if given. ``discover`` stops after the seed suggestions
+    (the deterministic findings and the sentence scan run first, so effect
+    suggestions appear): no model, no draft, nothing written but the run
+    folder."""
     started = now()
     warnings: list[str] = []
     if seed is None:
@@ -301,11 +298,19 @@ def research(
     )
     get = fetch or default_fetch
     try:
-        client = _client(llm, use_llm, run, llm_cache_dir)
+        if not discover and not seed.marker_rsids:  # before any request is made
+            raise RuntimeError(
+                "the seed lists no marker; run Discover and accept a marker "
+                "suggestion first"
+            )
+        if not discover and seed.effect and seed.effect.results is None:
+            raise RuntimeError(templates_module.NO_RESULTS)
+        client = None if discover else _client(llm, use_llm, run, llm_cache_dir)
+        options = {"discover": True} if discover else {}
         acquisition = run.step(
             "acquire",
             lambda: acquire_module.acquire(
-                seed, destination=run_dir, fetch=get, limit=limit
+                seed, destination=run_dir, fetch=get, limit=limit, **options
             ),
             fatal=False,
         ) or Acquisition(warnings=["acquisition produced nothing"])
@@ -314,7 +319,7 @@ def research(
 
         resolved: dict[str, ResolvedMarker] = {}
         refsnp_fetch = run.recording(get, "refsnp")
-        for rsid in candidate_rsids(seed, acquisition):
+        for rsid in candidate_rsids(seed):
             marker = run.step(
                 f"resolve {rsid}",
                 partial(
@@ -326,6 +331,9 @@ def research(
                 resolved[marker.rsid] = marker
                 record.warnings.extend(marker.warnings)
                 run.keep_refsnp(rsid, marker, cache_dir)
+        if discover and not resolved:
+            _suggest(run, seed, acquisition, resolved, [])
+            return record  # the finally clause saves the run
         if not resolved:
             raise RuntimeError("no marker could be resolved; nothing to draft")
 
@@ -335,48 +343,34 @@ def research(
         )
         assert structured is not None
         sources, findings = structured
-        if client is not None and not run.past_deadline("llm_findings"):
-            extra = run.step(
-                "llm_findings",
-                lambda: findings_module.llm_findings(
-                    seed,
-                    acquisition,
-                    resolved,
-                    sources,
-                    findings,
-                    llm=client,
-                    prompts_dir=prompts_dir,
-                    deadline=run.deadline,
-                ),
-                fatal=False,
-            )
-            findings = [*findings, *(extra or [])]
-            # The calls are recorded now: the draft step may be skipped later.
-            run.record.llm = _llm_record(
-                client, draft_module.prompt_version(prompts_dir)
-            )
-            # Dropped quotes and model errors are appended during that step.
-            record.warnings.extend(
-                warning
-                for warning in acquisition.warnings
-                if warning not in record.warnings
-            )
+        # The model no longer reads papers for findings: the curator declares
+        # the effect, and the sentence scan finds sentences by rules alone.
+        scanned = run.step(
+            "sentence_findings",
+            lambda: sentences_module.sentence_findings(
+                seed, acquisition, resolved, sources, findings
+            ),
+            fatal=False,
+        )
+        findings = scanned if scanned is not None else findings
+        # Discover stops here: the findings feed the effect suggestions, and
+        # neither a model nor a draft is needed for them.
+        _suggest(run, seed, acquisition, resolved, findings)
+        if discover:
+            return record
 
-        # "Included research" is what the findings cite; searched papers that
-        # contributed no finding do not become sources of the entry.
-        cited = {finding.source_id for finding in findings}
-        sources = [source for source in sources if source.id in cited]
-
+        effect = seed.effect
         alleles: dict[str, list[Allele]] = {}
         for rsid, marker in resolved.items():
+            # The declared allele chooses the pair of its marker; any other
+            # marker is read as its reference and most frequent alternate.
+            letter = effect.allele if effect and effect.rsid == rsid else None
             chosen = run.step(
                 f"studied_alleles {rsid}",
-                partial(
-                    studied_alleles, marker, literature_allele(rsid, findings, seed)
-                ),
+                partial(studied_alleles, marker, letter),
                 fatal=False,
             )
-            if chosen is None:  # the reported allele is not at this site
+            if chosen is None:  # the declared allele is not at this site
                 pair = default_alleles(marker)
                 warning = palindromic_warning(rsid, pair)
                 record.warnings.append(
@@ -388,8 +382,125 @@ def research(
             alleles[rsid] = pair
             if warning:
                 record.warnings.append(warning)
+        paper = None  # the document the effect is cited to
+        if effect is not None:
+            documents = acquisition.documents
+            if effect.pmid is None:
+                paper = findings_module.pick_paper(seed, documents, resolved)
+            else:
+                paper = next((d for d in documents if d.pmid == effect.pmid), None)
+            declared = templates_module.declared_finding(
+                effect,
+                f"f{findings_module.next_finding_id(findings)}",
+                sources,
+                alleles.get(effect.rsid),
+                picked=paper.pmid if paper and effect.pmid is None else None,
+            )
+            if declared is None and effect.pmid is None:
+                if effect.rsid in resolved:  # else the marker is the problem
+                    record.warnings.append(
+                        "no paper found for the effect: no title or abstract names "
+                        "the marker or its gene with a trait word; enter a PMID"
+                    )
+            elif declared is None:
+                record.warnings.append(
+                    f"the declared effect's paper PMID {effect.pmid} was not fetched; "
+                    "the declaration has no source to cite"
+                )
+            else:
+                findings = [*findings, declared]
+                if effect.pmid is None and paper is not None:
+                    record.warnings.append(
+                        f"the run cited the effect to {paper.title!r} (PMID "
+                        f"{paper.pmid}); check that it states the effect"
+                    )
+                    sources = [
+                        (
+                            templates_module.picked_source(s)
+                            if s.id == declared.source_id
+                            else s
+                        )
+                        for s in sources
+                    ]
+        plan = templates_module.plan_entry(seed, resolved, alleles, findings)
+        # The most informative sentences about the deciding (or first) marker
+        # and the trait, for the prompt; kept as context findings so the
+        # texts can cite their papers. ``snippet_ids`` are those findings, in
+        # prompt order.
+        snippets = sentences_module.snippets(
+            seed, acquisition.documents, resolved, plan.primary, paper
+        )
+        findings, record.snippet_ids = snippet_findings(snippets, findings)
+        if len(snippets) < 3:
+            record.warnings.append(
+                f"only {len(snippets)} snippet(s) name the marker or its gene "
+                "and a trait word"
+            )
+        # What the genes do (NCBI Gene) and what people notice (Wikipedia),
+        # for the model's prompt only (the template drafter does not use it).
+        # Saved like every other response, so a resume reads it offline.
+        if client is not None:
+            found = run.step(
+                "background",
+                lambda: background_module.background(
+                    seed,
+                    resolved[plan.primary].gene,
+                    [sentence for _, sentence in snippets],
+                    run.recording(
+                        # Live runs keep the answers; a replay or resume reads
+                        # only what its run saved, so its input stays the same.
+                        (
+                            background_module.cached(
+                                get, cache_dir.parent / "background"
+                            )
+                            if fetch is None
+                            else get
+                        ),
+                        "background",
+                    ),
+                ),
+                fatal=False,
+            )
+            if found is not None:
+                record.background, background_warnings = found
+                record.warnings.extend(background_warnings)
+        rated = templates_module.evidence(
+            seed,
+            plan,
+            resolved,
+            findings,
+            sources,
+            acquisition.documents,
+            acquisition.marker_gwas_failed,
+        )
+        if acquisition.marker_gwas_failed:
+            unsaved = any(
+                "rs_id=" in response.url
+                and "not fetched by the original run" in (response.error or "")
+                for response in acquisition.responses
+            )
+            reason = (
+                "is not in the saved run (it predates the lookup; draft the trait "
+                "again for a full evidence level)"
+                if unsaved
+                else "failed"
+            )
+            rests = (
+                "; the evidence level rests on the papers alone"
+                if rated[0] != "strong"
+                else ""
+            )
+            record.warnings.append(
+                f"the GWAS Catalog lookup of the deciding marker {reason}{rests}"
+            )
+
+        # "Included research" is what the findings cite; searched papers that
+        # contributed no finding do not become sources of the entry.
+        cited = {finding.source_id for finding in findings}
+        sources = [source for source in sources if source.id in cited]
+
         record.warnings.extend(
-            templates_module.why_educational(run.seed, resolved, alleles, findings)
+            templates_module.why_educational(run.seed, resolved, alleles)
         )
 
         provenance = Provenance(
@@ -406,23 +517,84 @@ def research(
             alleles,
             sources,
             findings,
-            acquisition,
             provenance,
             prompts_dir,
+            rated,
         )
         if client is not None:
             record.warnings.extend(client.context_warnings())
         checks = run.step(
-            "checks", lambda: check_entry(entry, resolved, acquisition.documents)
+            "checks",
+            lambda: check_entry(
+                entry, resolved, acquisition.documents, effect=seed.effect
+            ),
         )
         record.checks = checks or []
+        record.metrics = _measure(entry, record, snippets, client)
         record.draft_path = _write_draft(run, entry, drafts_dir, overwrite)
-    except Exception as error:  # noqa: BLE001 - recorded in run.json, then re-raised
+    except Exception as error:  # noqa: BLE001 - recorded in run.json and returned
         record.error = f"{type(error).__name__}: {error}"
     finally:
         record.completed_at = now()
         run.save()
     return record
+
+
+def _suggest(
+    run: Run,
+    seed: Seed,
+    acquisition: Acquisition,
+    resolved: dict[str, ResolvedMarker],
+    findings: list[Finding],
+) -> None:
+    """Seed entries for the curator to accept, with the sentences behind them."""
+    found = run.step(
+        "suggestions",
+        lambda: suggest_module.suggest_seed(seed, acquisition, resolved, findings),
+        fatal=False,
+    )
+    run.record.suggestions = found or []
+
+
+def _measure(
+    entry: TraitEntry,
+    record: RunRecord,
+    snippets: list[tuple[Document, str]],
+    client: LLMClient | None,
+) -> dict[str, float | str]:
+    """The draft's measures for the model comparison (``metrics.py``),
+    against the hand-written entry when the trait has one. When the model
+    really answered (not all from the reply cache), Ollama is asked how much
+    of the model sat on the GPU. A failure is a warning: the measures never
+    stop a run."""
+    sources = " ".join(sentence for _, sentence in snippets)
+    if record.background is not None:
+        genes = " ".join(record.background.genes.values())
+        sources += f" {genes} {record.background.everyday}"
+    manual = MANUAL_DIR / f"{record.trait_id}.json"
+    try:
+        benchmark = (
+            TraitEntry.model_validate_json(manual.read_text(encoding="utf-8"))
+            if manual.is_file()
+            else None
+        )
+        found = metrics_module.measure(entry, record, sources, benchmark)
+    except Exception as error:  # noqa: BLE001 - a measure is never worth a run
+        record.warnings.append(f"metrics failed: {type(error).__name__}: {error}")
+        return {}
+    answered = record.llm is not None and any(
+        not call.cached for call in record.llm.exchanges
+    )
+    if (
+        answered
+        and client is not None
+        and record.drafter == "llm"
+        and client.config.endpoint_api == "ollama"
+    ):
+        share = metrics_module.gpu_share(client.config.base_url, client.config.model)
+        if share is not None:
+            found["gpu_share"] = share
+    return found
 
 
 def _llm_record(client: LLMClient, prompt_version: str | None) -> LLMRecord:
@@ -450,10 +622,13 @@ def _client(
     )
     if not client.available():
         run.record.warnings.append(
-            f"no model endpoint at {client.config.base_url}; the template drafter "
-            "is used (set WHOAMI_LLM_BASE_URL / WHOAMI_LLM_MODEL, or run Ollama)"
+            f"{client.problem or f'no model endpoint at {client.config.base_url}'}; "
+            "the template drafter is used (set WHOAMI_LLM_BASE_URL / "
+            "WHOAMI_LLM_MODEL, or run Ollama)"
         )
         return None
+    if client.problem:  # a server that lists its models in its own form
+        run.record.warnings.append(f"{client.problem}; the model is called anyway")
     return client
 
 
@@ -464,9 +639,9 @@ def _draft(
     alleles: dict[str, list[Allele]],
     sources: list[Source],
     findings: list[Finding],
-    acquisition: Acquisition,
     provenance: Provenance,
     prompts_dir: Path,
+    rated: templates_module.Rating,
 ) -> TraitEntry:
     entry: TraitEntry | None = None
     if client is not None and not run.past_deadline("draft_llm"):
@@ -479,11 +654,14 @@ def _draft(
                 alleles,
                 sources,
                 findings,
-                acquisition.documents,
                 llm=client,
                 prompts_dir=prompts_dir,
                 provenance=provenance,
+                snippet_ids=run.record.snippet_ids,
+                background=run.record.background,
                 notes=repaired,
+                tally=run.record.tally,
+                rated=rated,
             ),
             fatal=False,
         )
@@ -501,6 +679,7 @@ def _draft(
             sources,
             findings,
             provenance=provenance.model_copy(update={"prompt_version": None}),
+            rated=rated,
         ),
     )
     assert entry is not None
@@ -508,11 +687,48 @@ def _draft(
     return entry
 
 
+def snippet_findings(
+    chosen: list[tuple[Document, str]], findings: list[Finding]
+) -> tuple[list[Finding], list[str]]:
+    """``findings`` with each snippet as a context finding of its paper (the
+    sentence as statement and verbatim quote), and the ids of the snippets'
+    findings in order. A sentence the paper already has as a finding (a
+    sentence-scan finding) keeps that finding and its id."""
+    found = list(findings)
+    by_quote = {(f.source_id, f.quote): f.id for f in findings if f.quote}
+    ids: list[str] = []
+    for document, sentence in chosen:
+        source_id = findings_module.source_id_of(document)
+        known = by_quote.get((source_id, sentence))
+        if known is None:
+            abstract = " ".join(document.abstract.split())
+            if sentence == document.title:
+                where = "Title"
+            elif sentence in abstract:
+                where = "Abstract"
+            else:
+                where = "Full text"
+            known = f"f{findings_module.next_finding_id(found)}"
+            found.append(
+                Finding(
+                    id=known,
+                    source_id=source_id,
+                    statement=sentence,
+                    locator=f"{where} (snippet)",
+                    support="context",
+                    quote=sentence,
+                )
+            )
+            by_quote[(source_id, sentence)] = known
+        ids.append(known)
+    return found, ids
+
+
 def _write_draft(run: Run, entry: TraitEntry, drafts_dir: Path, overwrite: bool) -> str:
     payload = (
         json.dumps(entry.model_dump(mode="json"), indent=2, ensure_ascii=False) + "\n"
     )
-    (run.run_dir / "draft.json").write_text(payload, encoding="utf-8")
+    (run.run_dir / "draft.json").write_text(payload, encoding="utf-8", newline="\n")
     drafts_dir.mkdir(parents=True, exist_ok=True)
     target = drafts_dir / f"{entry.id}.json"
     if target.exists() and not overwrite:
@@ -521,5 +737,5 @@ def _write_draft(run: Run, entry: TraitEntry, drafts_dir: Path, overwrite: bool)
             f"{run.run_dir.name}/draft.json (pass --overwrite to replace it)"
         )
         return str(run.run_dir / "draft.json")
-    target.write_text(payload, encoding="utf-8")
+    target.write_text(payload, encoding="utf-8", newline="\n")
     return str(target)

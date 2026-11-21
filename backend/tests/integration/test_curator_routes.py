@@ -15,7 +15,7 @@ from backend.models.trait import Review, TraitEntry
 from backend.services import curator
 from backend.services.catalog import CATALOG_ROOT
 from backend.services.research import run as run_module
-from backend.services.research.types import RunRecord
+from backend.services.research.types import LLMExchange, RunRecord
 
 MANUAL = CATALOG_ROOT / "manual" / "alcohol_flush.json"
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "research"
@@ -257,6 +257,113 @@ def test_research_route_runs_the_pipeline_and_points_at_the_draft(
     assert body["draft"]["location"] == "drafts"
 
 
+def test_discover_suggests_and_saves_nothing_then_the_ticked_items_are_saved(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from datetime import datetime, timezone
+
+    import backend.routes.curator as curator_routes
+    from backend.services.research.seeds import SEEDS_PATH
+
+    seeds = tmp_path / "seeds.json"
+    shutil.copy(SEEDS_PATH, seeds)
+    monkeypatch.setenv("WHOAMI_SEEDS_PATH", str(seeds))
+    before = seeds.read_text(encoding="utf-8")
+    calls: list[dict[str, Any]] = []
+
+    def fake_research(trait: str, **kwargs: Any) -> RunRecord:
+        calls.append(kwargs)
+        return RunRecord.model_validate(
+            {
+                "run_id": "eye_colour-test",
+                "trait_id": "eye_colour",
+                "trait_name": trait,
+                "started_at": datetime.now(timezone.utc),
+                "suggestions": [
+                    {"kind": "marker", "value": "rs12913832", "papers": 2},
+                    {"kind": "phenotype_term", "value": "blue eye colour"},
+                ],
+            }
+        )
+
+    monkeypatch.setattr(curator_routes, "research", fake_research)
+    form = {"trait_id": "eye_colour", "name": "Eye Colour", "category": "appearance"}
+    found = client.post("/curator/discover", json={"seed": form})
+    assert found.status_code == 200, found.text
+    assert [s["value"] for s in found.json()["run"]["suggestions"]] == [
+        "rs12913832",
+        "blue eye colour",
+    ]
+    assert calls[0]["discover"] is True and calls[0]["seed"].name == "Eye Colour"
+    assert seeds.read_text(encoding="utf-8") == before, "discovery saves nothing"
+    assert client.get("/curator/seeds/eye_colour").status_code == 404
+
+    ticked = [found.json()["run"]["suggestions"][0]]
+    saved = client.put(
+        "/curator/seeds/eye_colour", json={"seed": form, "accepted": ticked}
+    )
+    assert saved.status_code == 200, saved.text
+    seed = client.get("/curator/seeds/eye_colour").json()
+    assert (
+        seed["rsids"] == ["rs12913832"]
+        and "phenotype_terms" not in seed
+        or (seed["phenotype_terms"] == [])
+    )
+    assert any(
+        s["trait_id"] == "alcohol_flush" for s in client.get("/curator/seeds").json()
+    )
+    mismatch = client.put("/curator/seeds/other", json={"seed": form})
+    assert mismatch.status_code == 422
+
+
+def test_refsnp_route_lists_the_letters_and_warns_on_a_palindromic_site(
+    client: TestClient, workspace: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The seed form looks a marker up in dbSNP (a fake fetch here) and offers
+    its letters; a C/G pair says to check the allele against dbSNP."""
+    import backend.routes.curator as curator_routes
+    from backend.services.research.run import CACHE_DIR
+
+    asked: list[str] = []
+
+    def fake_fetch(url: str) -> tuple[int, bytes]:
+        asked.append(url)
+        number = url.rstrip("/").rsplit("/", 1)[-1]
+        path = CACHE_DIR / f"rs{number}.json"
+        return (200, path.read_bytes()) if path.is_file() else (404, b"{}")
+
+    monkeypatch.setattr(curator_routes, "refsnp_fetch", fake_fetch)
+    bitter = client.get("/curator/refsnp/rs713598")
+    assert bitter.status_code == 200, bitter.text
+    data = bitter.json()
+    assert (data["gene"], data["reference_allele"]) == ("TAS2R38", "C")
+    assert data["alleles"][:2] == ["C", "G"]
+    by_letter = {choice["allele"]: choice for choice in data["choices"]}
+    assert by_letter["G"]["pair"] == ["C", "G"]
+    assert "check this allele against dbSNP" in by_letter["G"]["warning"]
+    assert (workspace["cache"] / "rs713598.json").is_file(), "cached like a run's"
+    caffeine = client.get("/curator/refsnp/rs762551").json()
+    by_letter = {choice["allele"]: choice for choice in caffeine["choices"]}
+    assert by_letter["A"] == {
+        "allele": "A",
+        "pair": ["C", "A"],
+        "genotypes": ["CC", "AC", "AA"],
+        "warning": None,
+    }
+    # rs4988235 is G/A/T/C in dbSNP; T and C would only be complements of
+    # the studied G/A pair, so they are not offered.
+    lactose = client.get("/curator/refsnp/rs4988235").json()
+    assert [c["allele"] for c in lactose["choices"]] == ["G", "A"]
+    asked.clear()
+    assert client.get("/curator/refsnp/rs713598").status_code == 200
+    assert asked == [], "a cached record needs no request"
+    assert client.get("/curator/refsnp/rs999999999999").status_code == 404
+    assert client.get("/curator/refsnp/nonsense").status_code == 404
+    monkeypatch.setattr(curator_routes, "refsnp_fetch", lambda url: (503, b""))
+    busy = client.get("/curator/refsnp/rs1801133")
+    assert busy.status_code == 502 and "busy or down" in busy.text
+
+
 def test_cli_lists_checks_and_approves(
     workspace: dict[str, Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -490,21 +597,6 @@ def test_research_keeps_an_existing_draft_and_says_so(
     assert written["draft"]["location"] == "drafts" and written["message"] is None
 
 
-def test_research_run_id_collision_is_a_conflict(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    import backend.routes.curator as curator_routes
-
-    def colliding(trait: str, **kwargs: Any) -> RunRecord:
-        raise FileExistsError("runs/alcohol_flush-20261115T000000Z")
-
-    monkeypatch.setattr(curator_routes, "research", colliding)
-    response = client.post(
-        "/curator/research", json={"trait": "Alcohol flush", "use_llm": False}
-    )
-    assert response.status_code == 409
-
-
 def test_curator_paths_read_the_runs_and_cache_folders_from_the_environment(
     workspace: dict[str, Path],
 ) -> None:
@@ -682,3 +774,187 @@ def test_checks_read_the_run_folder_refsnp_copy_when_the_cache_lacks_it(
         update={"provenance": draft.provenance.model_copy(update={"run_id": "../runs"})}
     )
     assert curator.run_folder(escaped, paths.runs_dir) is None
+
+
+# -- models and saved runs ----------------------------------------------------
+
+
+@pytest.fixture
+def models_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Two profiles that cannot answer: a local one on a closed port and a
+    hosted one whose key variable is not set."""
+    path = tmp_path / "models.json"
+    path.write_text(
+        json.dumps(
+            {
+                "default": "local",
+                "models": [
+                    {
+                        "id": "local",
+                        "label": "Local test model",
+                        "provider": "ollama",
+                        "base_url": "http://127.0.0.1:1",
+                        "model": "qwen2.5:7b",
+                    },
+                    {
+                        "id": "hosted",
+                        "label": "Hosted test model",
+                        "provider": "openai",
+                        "base_url": "https://example.invalid/v1",
+                        "model": "big-model",
+                        "api_key_env": "WHOAMI_TEST_KEY",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("WHOAMI_MODELS_PATH", str(path))
+    monkeypatch.delenv("WHOAMI_TEST_KEY", raising=False)
+    return path
+
+
+def saved_run(runs: Path, run_id: str, model: str, seconds: float) -> Path:
+    """A finished model run of alcohol_flush with its draft."""
+    from datetime import datetime, timezone
+
+    folder = runs / run_id
+    folder.mkdir(parents=True)
+    record = RunRecord.model_validate(
+        {
+            "run_id": run_id,
+            "trait_id": "alcohol_flush",
+            "trait_name": "Alcohol Flush Reaction",
+            "started_at": datetime(2026, 11, 19, 10, 0, tzinfo=timezone.utc),
+            "seconds": seconds + 5,
+            "drafter": "llm",
+            "llm": {"base_url": "http://127.0.0.1:11434", "model": model},
+            "steps": [{"name": "draft_llm", "status": "ok", "seconds": seconds}],
+            "tally": {"slots_model": 30, "slots_template": 1},
+        }
+    )
+    (folder / "run.json").write_text(record.model_dump_json(), encoding="utf-8")
+    draft = pipeline_draft().model_copy(
+        update={"keywords": ["from the run", "alcohol flush"]}
+    )
+    curator.write_entry(folder / "draft.json", draft)
+    return folder
+
+
+def test_models_say_which_can_be_used_and_why_not(
+    client: TestClient, workspace: dict[str, Path], models_file: Path
+) -> None:
+    saved_run(workspace["runs"], "alcohol_flush-20261119T100000Z", "qwen2.5:7b", 90)
+    response = client.get("/curator/models")
+    assert response.status_code == 200, response.text
+    local, hosted = response.json()
+    assert local["id"] == "local" and local["default"] is True
+    assert local["available"] is False and local["problem"]
+    assert local["runs"] == 1 and local["median_seconds"] == 90
+    assert hosted["available"] is False
+    assert hosted["problem"] == "set the environment variable WHOAMI_TEST_KEY"
+    assert "key" not in json.dumps(hosted).replace("WHOAMI_TEST_KEY", "")
+
+
+def test_research_refuses_an_unknown_model_and_a_hosted_one_without_its_key(
+    client: TestClient, models_file: Path
+) -> None:
+    unknown = client.post("/curator/research", json={"trait": "x", "model_id": "nope"})
+    assert unknown.status_code == 422 and "unknown model" in unknown.text
+    keyless = client.post(
+        "/curator/research", json={"trait": "x", "model_id": "hosted"}
+    )
+    assert keyless.status_code == 422
+    assert "Hosted test model needs the key in WHOAMI_TEST_KEY" in keyless.text
+
+
+def test_runs_are_listed_read_and_a_run_draft_can_be_used(
+    client: TestClient, workspace: dict[str, Path]
+) -> None:
+    run_id = "alcohol_flush-20261119T100000Z"
+    saved_run(workspace["runs"], run_id, "qwen2.5:14b", 300)
+    runs = client.get("/curator/runs", params={"trait_id": "alcohol_flush"})
+    assert runs.status_code == 200, runs.text
+    [summary] = runs.json()
+    assert summary["model"] == "qwen2.5:14b" and summary["has_draft"] is True
+    assert summary["sections"] > 0 and summary["template_slots"] == 1
+    draft = client.get(f"/curator/runs/{run_id}/draft")
+    assert draft.json()["keywords"][0] == "from the run"
+    used = client.post(f"/curator/runs/{run_id}/use")
+    assert used.status_code == 200, used.text
+    saved = curator.read_entry(workspace["drafts"] / "alcohol_flush.json")
+    assert saved.keywords[0] == "from the run"
+    assert client.get("/curator/runs/../draft").status_code == 404
+    assert client.post("/curator/runs/nope-1/use").status_code == 404
+
+
+def test_redraft_drafts_a_saved_run_again_with_the_chosen_model(
+    client: TestClient,
+    workspace: dict[str, Path],
+    models_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import backend.routes.curator as curator_routes
+
+    folder = saved_run(workspace["runs"], "alcohol_flush-20261119T100000Z", "a", 1)
+    seen: dict[str, Any] = {}
+
+    def fake_resume(run_dir: Path, **kwargs: Any) -> RunRecord:
+        seen.update(run_dir=run_dir, **kwargs)
+        return read_record(run_dir)
+
+    def read_record(run_dir: Path) -> RunRecord:
+        return RunRecord.model_validate_json((run_dir / "run.json").read_text("utf-8"))
+
+    monkeypatch.setattr(curator_routes, "resume", fake_resume)
+    response = client.post(
+        "/curator/runs/alcohol_flush-20261119T100000Z/redraft",
+        json={"model_id": "local"},
+    )
+    assert response.status_code == 200, response.text
+    assert seen["run_dir"] == folder
+    assert seen["llm"].config.model == "qwen2.5:7b"
+    assert seen["overwrite"] is False, "the trait's draft is kept"
+
+
+def test_runs_refuse_a_trait_id_that_is_not_plain(client: TestClient) -> None:
+    for bad in ("../x", "**", "Alcohol"):
+        response = client.get("/curator/runs", params={"trait_id": bad})
+        assert response.status_code == 404, bad
+
+
+def test_a_run_whose_model_failed_is_listed_as_a_template_draft(
+    client: TestClient, workspace: dict[str, Path]
+) -> None:
+    folder = saved_run(workspace["runs"], "alcohol_flush-20261119T100000Z", "m", 5)
+    record = RunRecord.model_validate_json((folder / "run.json").read_text("utf-8"))
+    fell_back = record.model_copy(update={"drafter": "template"})
+    (folder / "run.json").write_text(fell_back.model_dump_json(), encoding="utf-8")
+    [summary] = client.get("/curator/runs", params={"trait_id": "alcohol_flush"}).json()
+    assert summary["model"] is None and summary["drafter"] == "template"
+
+
+def test_a_cached_redraft_is_not_counted_as_drafting_time(
+    workspace: dict[str, Path],
+) -> None:
+    saved_run(workspace["runs"], "alcohol_flush-20261119T100000Z", "m", 80)
+    folder = saved_run(workspace["runs"], "alcohol_flush-20261119T110000Z", "m", 0.1)
+    record = RunRecord.model_validate_json((folder / "run.json").read_text("utf-8"))
+    assert record.llm is not None
+    cached = record.llm.model_copy(
+        update={"exchanges": [LLMExchange(call=1, elapsed_seconds=0.1, cached=True)]}
+    )
+    record = record.model_copy(update={"llm": cached})
+    (folder / "run.json").write_text(record.model_dump_json(), encoding="utf-8")
+    assert curator.drafting_seconds(curator.CuratorPaths.from_env()) == {"m": [80.0]}
+
+
+def test_redrafting_a_run_without_saved_inputs_is_refused(
+    client: TestClient, workspace: dict[str, Path], models_file: Path
+) -> None:
+    saved_run(workspace["runs"], "alcohol_flush-20261119T100000Z", "m", 5)
+    response = client.post(
+        "/curator/runs/alcohol_flush-20261119T100000Z/redraft",
+        json={"model_id": "local"},
+    )
+    assert response.status_code == 422 and "cannot be redrafted" in response.text

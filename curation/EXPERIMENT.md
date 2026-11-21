@@ -13,7 +13,20 @@ line of a manual entry for them, and write that decision here:
 
 | Trait id | Name | First method | Decided on |
 | --- | --- | --- | --- |
-| | | | |
+| earwax_type | Earwax Type (ABCC11 rs17822931) | manual | 2026-11-18 |
+| cilantro_taste | Cilantro Taste Aversion (OR6A2 region, rs72921001) | pipeline | 2026-11-18 |
+| sprint_muscle | Sprint Muscle Fibre Type (ACTN3 rs1815739) | manual | 2026-11-18 |
+
+Written down on 2026-11-18, before the Stage 3 prompt of
+`thesis-material/repo-documents/friendly-local-drafting-plan.md` was written
+and before any of the three was drafted, so the prompt was never tuned on
+them. Earwax type is the classic single-gene trait, cilantro taste a trait
+with weaker evidence (one GWAS signal, a small effect), sprint muscle fibre
+type one in between. (A discovery run of earwax type on 2026-11-17 found no
+marker and drafted nothing; it was not kept.)
+They are drafted with the model and prompt fixed in Stage 4, after alcohol
+flush. Confirm or change this choice before the first of them is drafted;
+a change after that point must be reported in the thesis.
 
 Two or three new traits, chosen for what the thesis needs (a classic
 single-gene trait, a trait with weaker evidence), never for what the pipeline
@@ -25,9 +38,31 @@ the second is written.
 The five original traits are curated both ways too, but you know them well, so
 their times are reported separately from the pre-registered traits.
 
+## The measures that matter (updated 2026-11-18)
+
+Since the admin now declares the effect (a short result per genotype, and
+the paper when known), "citation accuracy" and "allele correctness" below
+mostly measure the admin's own input. They are still reported, but the
+comparison rests on:
+
+- **active minutes** of the admin, from `effort.csv`;
+- **slots edited** before approval, from the diff of the first pass and the
+  approved entry;
+- **template fallbacks per slot**: the model slots that ended as template
+  text, from each run's `tally` in `run.json` (`slots_model`,
+  `slots_template` and the sentences dropped by rule);
+- **readability**, from `readability.csv`;
+- **run time**, from `run.json`;
+- **how often a picked paper states the effect**: when the run picked the
+  effect's paper (no PMID in the seed), write in the `notes` column of the
+  review row of `effort.csv` "picked paper states the effect: yes" or "no".
+
 ## Keep the pipeline fixed
 
 Use one model, one prompt version and one seed file for every measured run.
+Since Stage 4 of the drafting plan (2026-11-18) that model is qwen2.5:7b at
+temperature 0, and the prompt is the one in `curation/prompts` (see
+`curation/measurements.md` for how it was chosen).
 The run record (`curation/runs/<run_id>/run.json`) stores the model, the prompt
 version and the timing; if any of them has to change mid-way, say so in the
 thesis and treat the runs before and after as different conditions.
@@ -176,6 +211,73 @@ lists the markers whose pair differs.
 
 The outcome agreement is the downstream measure: the same file, the same
 trait, two reviewed entries, one answer or two.
+
+## Model comparison (added 2026-11-19)
+
+The plan is `thesis-material/repo-documents/model-comparison-plan.md`. Every
+model drafts the same traits from the same saved research, so only the model
+differs. The prompt and the checks were developed on alcohol flush and eye
+colour (2026-11-18/19); the three pre-registered traits above were not drafted
+or looked at while doing so, so they stay the held-out test.
+
+### Before the run day
+
+1. Pull the local models on the machine you measure on:
+   `ollama pull qwen2.5:7b`, `ollama pull qwen2.5:14b`,
+   `ollama pull qwen2.5:32b` (about 4.7, 9 and 20 GB).
+2. Create a Gemini API key in Google AI Studio and set it for the backend
+   only: `$env:GEMINI_API_KEY = "<your key>"` in the shell that starts it.
+   Check the model name and free-tier limits in `curation/models.json`
+   against Google's page; they change.
+3. Optionally set `$env:WHOAMI_CONTACT` to a URL or e-mail of yours
+   (Wikipedia asks automated clients for one).
+4. Start the backend with `$env:WHOAMI_CURATOR = "1"`, open the curator and
+   check that every model is listed as available in the model list. Note the
+   machine (CPU, RAM, GPU and its memory) here; `metrics.machine` and
+   `metrics.gpu_share` record part of it per run.
+
+### The run day
+
+1. For each trait (alcohol flush, eye colour, then the pre-registered
+   ones once confirmed), run one research with the default model
+   ("Save & draft"). That run's saved research is the input of every model.
+2. In the trait's **Runs** tab, redraft that run once with each model. Do
+   not redraft a model twice: the newest run per model is the version that
+   is rated. Redrafting the same model again with the same input is
+   answered from the reply cache and measures nothing new.
+3. `py -3.12 -m backend.services.experiment blind <trait_id>` for each
+   trait. Rate every version in `curation/model-ratings.csv` before
+   opening its key, `curation/blind/keys/<trait_id>.json`: factual errors (count,
+   checked against the papers, with notes), interest, clarity and everyday
+   relevance (1-5), publishable after small edits (yes/no), and minutes to
+   fix. A second rater, even for one trait, makes the result much stronger.
+   The template version is easy to recognise (it quotes the research), so
+   say in the thesis that it was not rated blind in practice.
+4. Optionally, after the sheets exist (the keys pin the rated runs), show
+   how much drafts vary: run one trait three times with one model without
+   the reply cache, `py -3.12 -m backend.services.research resume
+   curation/runs/<run_id> --model qwen2.5:7b --no-cache`, and compare the
+   three `run.json` files.
+5. `py -3.12 -m backend.services.experiment models --out
+   curation/model-comparison.md --csv curation/model-comparison.csv`.
+
+### What the measures can and cannot say
+
+- Readability formulas reward short, plain sentences: the hand-written
+  alcohol entry scores harder (Flesch 38.8, grade 12.7) than a short model
+  draft. Report them as "how plain", not as quality.
+- Everyday words and jargon per 100 words are word counts, not meaning.
+- "Copied" is the share of eight-word runs found word for word in the
+  research sentences or the Wikipedia text: a high share means retelling,
+  not explaining.
+- The checks catch numbers, advice, repeats and contradictions of a result,
+  never a wrong fact in other words: factual errors come from the ratings
+  only.
+- Drafting time depends on the machine. Compare models on one machine.
+  "model s" is the time to a draft (the main call, the rewrite and the
+  headline re-ask); "tok/s" is Ollama's own writing speed of the main call
+  (for Gemini, the whole call); replies read from the reply cache count as
+  no model time, and a run whose model failed counts as "failed".
 
 ## Limitations to state in the thesis
 

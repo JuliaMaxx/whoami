@@ -1,15 +1,14 @@
-"""Sources and findings from an acquisition, and model findings against a
-scripted transport: verbatim quotes kept, fabricated ones dropped, foreign
-rsIDs nulled, ids continuing the sequence."""
+"""Sources and findings from an acquisition, and the checks every finding
+read from a paper passes: verbatim quotes kept, fabricated ones dropped,
+foreign rsIDs nulled."""
 
 from pathlib import Path
 from typing import Any
 
 from backend.models.trait import Evidence
 from backend.services.research.findings import (
+    checked_finding,
     citation_name,
-    llm_findings,
-    model_finding,
     paper_source,
     quote_names,
     structured_findings,
@@ -179,7 +178,7 @@ def test_citation_names() -> None:
     assert name("", "") == "Anonymous"
 
 
-def test_model_findings_keep_verbatim_quotes_only() -> None:
+def test_read_findings_keep_verbatim_quotes_only() -> None:
     acquired = acquisition()
     sources, findings = structured_findings(fakes.seed(), acquired, fakes.resolved())
     transport = fakes.FakeTransport(
@@ -246,15 +245,26 @@ def test_model_findings_keep_verbatim_quotes_only() -> None:
             (200, {"findings": []}),
         ]
     )
-    extra = llm_findings(
-        fakes.seed(),
-        acquired,
-        fakes.resolved(),
-        sources,
-        findings,
-        llm=fakes.client(transport),
-        prompts_dir=PROMPTS,
-    )
+    crabb = acquired.documents[0]
+    body = f"{crabb.abstract}\n\n{crabb.full_text}"
+    items = transport.replies[0][1]["findings"]
+    extra = [
+        found
+        for item in items
+        if (
+            found := checked_finding(
+                item,
+                "f0",
+                "pmid_2562960",
+                crabb,
+                body,
+                fakes.resolved(),
+                acquired,
+                seed=fakes.seed(),
+            )
+        )
+    ]
+    extra = [f.model_copy(update={"id": f"f{n}"}) for n, f in enumerate(extra, 6)]
     assert [f.id for f in extra] == ["f6", "f7", "f8", "f9"]
     kept, foreign, unnamed, methods = extra
     assert kept.source_id == "pmid_2562960" and kept.support == "supports"
@@ -272,71 +282,16 @@ def test_model_findings_keep_verbatim_quotes_only() -> None:
     assert sum("quote is not in the text" in w for w in acquired.warnings) == 1
     assert sum("shorter than 8 words" in w for w in acquired.warnings) == 1
     assert sum("became context" in w for w in acquired.warnings) == 1
-    assert any("pmid-40436827" in w and "JSON" in w for w in acquired.warnings)
-    assert len(transport.requests) == 3
-    system, user = (m["content"] for m in transport.requests[0]["messages"])
-    assert "Alcohol Flush Reaction" in user and "rs671" in user
-    assert "We found that the inactive ALDH2 allele" in user
-    assert "{{" not in user and "{{" not in system
     Evidence(sources=sources, findings=[*findings, *extra])
-
-
-def test_model_outage_returns_what_was_found_so_far() -> None:
-    acquired = acquisition()
-    sources, findings = structured_findings(fakes.seed(), acquired, fakes.resolved())
-    reply = {
-        "findings": [
-            {
-                "statement": "The inactive allele is dominant.",
-                "quote": "the inactive ALDH2 allele is dominant in liver samples",
-                "support": "supports",
-                "rsid": "rs671",
-                "allele": "A",
-            }
-        ]
-    }
-    transport = fakes.FakeTransport([(200, reply), (503, "down")])
-    extra = llm_findings(
-        fakes.seed(),
-        acquired,
-        fakes.resolved(),
-        sources,
-        findings,
-        llm=fakes.client(transport),
-        prompts_dir=PROMPTS,
-    )
-    assert [f.id for f in extra] == ["f6"]
-    assert len(transport.requests) == 2, "the third paper is not attempted"
-    assert any("stopped at pmid-40436827" in w for w in acquired.warnings)
-
-
-def test_papers_without_text_or_source_are_not_sent_to_the_model() -> None:
-    silent = paper("1", "seed", "A B.", "2000", abstract="")
-    text = "Abstract of paper 2 about flushing after alcohol in many adults."
-    known = paper("2", "seed", "A B.", "2000", abstract=text)
-    orphan = paper("3", "seed", "A B.", "2000")
-    acquired = Acquisition(documents=[silent, known, orphan])
-    reply = {"findings": [{"statement": "x", "quote": text}]}
-    transport = fakes.FakeTransport([(200, reply)])
-    extra = llm_findings(
-        fakes.seed(),
-        acquired,
-        fakes.resolved(),
-        [paper_source(known)],
-        [],
-        llm=fakes.client(transport),
-        prompts_dir=PROMPTS,
-    )
-    assert len(transport.requests) == 1, "only the paper with text and a source"
-    [finding] = extra
-    assert finding.id == "f1" and finding.source_id == "pmid_2"
-    assert finding.support == "context" and finding.locator == "Abstract"
 
 
 def test_only_the_reported_trait_decides_support_for_gwas_rows() -> None:
     """Every row under the searched ontology term carries that term; a row whose
-    own trait is something else is context."""
-    seed = fakes.seed().model_copy(update={"gwas_terms": ["alcohol consumption"]})
+    own trait is something else is context. (Without a declared effect: for
+    the deciding marker, the plan counts the curator's GWAS terms too.)"""
+    seed = fakes.seed().model_copy(
+        update={"gwas_terms": ["alcohol consumption"], "effect": None}
+    )
     acquired = Acquisition(
         associations=[
             association(
@@ -353,47 +308,6 @@ def test_only_the_reported_trait_decides_support_for_gwas_rows() -> None:
     by_locator = {f.locator.split(",")[0]: f.support for f in findings}
     assert by_locator["GWAS Catalog association 1"] == "context"
     assert by_locator["GWAS Catalog association 2"] == "supports"
-
-
-def test_the_model_reads_seed_papers_then_at_most_five_more() -> None:
-    papers = [
-        paper(str(number), "search", "A B.", "2000", abstract=f"On rs671 ({number}).")
-        for number in range(10, 18)
-    ]
-    papers.insert(3, paper("2", "seed", "A B.", "2000"))
-    acquired = Acquisition(documents=papers)
-    transport = fakes.FakeTransport([(200, {"findings": []})] * 6)
-    llm_findings(
-        fakes.seed(),
-        acquired,
-        fakes.resolved(),
-        [paper_source(document) for document in papers],
-        [],
-        llm=fakes.client(transport),
-        prompts_dir=PROMPTS,
-    )
-    asked = [request["messages"][1]["content"] for request in transport.requests]
-    assert len(asked) == 6
-    assert "Abstract of paper 2." in asked[0], "the seed paper comes first"
-    assert any("first 5 of 8 relevant other papers" in w for w in acquired.warnings)
-
-
-def test_the_run_deadline_stops_model_findings() -> None:
-    acquired = acquisition()
-    sources, findings = structured_findings(fakes.seed(), acquired, fakes.resolved())
-    transport = fakes.FakeTransport([])
-    extra = llm_findings(
-        fakes.seed(),
-        acquired,
-        fakes.resolved(),
-        sources,
-        findings,
-        llm=fakes.client(transport),
-        prompts_dir=PROMPTS,
-        deadline=0.0,
-    )
-    assert extra == [] and transport.requests == []
-    assert any("run deadline passed" in w for w in acquired.warnings)
 
 
 def test_the_quote_must_tie_the_allele_to_an_effect() -> None:
@@ -443,7 +357,7 @@ def test_a_supporting_quote_must_state_its_phenotype() -> None:
     acquired = Acquisition()
 
     def read(item: dict[str, Any]) -> Any:
-        return model_finding(
+        return checked_finding(
             item,
             "f9",
             "pmid_9",
@@ -476,3 +390,15 @@ def test_a_supporting_quote_must_state_its_phenotype() -> None:
     flipped = read(model_item(reverse, allele="A", phenotype="alcohol flushing"))
     assert (flipped.support, flipped.allele) == ("supports", "A")
     assert any("names T, the complement of allele A" in w for w in acquired.warnings)
+
+
+def test_gene_symbols_match_by_case_and_rsids_in_any_case() -> None:
+    from backend.services.research.findings import names_marker
+
+    clock = fakes.resolved()["rs671"].model_copy(
+        update={"rsid": "rs1801260", "gene": "CLOCK"}
+    )
+    resolved = {"rs1801260": clock}
+    assert names_marker("The CLOCK gene and sleep timing", "rs1801260", resolved)
+    assert names_marker("RS1801260 was typed", "rs1801260", resolved)
+    assert not names_marker("the circadian clock shifts", "rs1801260", resolved)

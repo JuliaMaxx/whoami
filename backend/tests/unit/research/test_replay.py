@@ -110,7 +110,7 @@ class EmptyModel:
         self, url: str, headers: dict[str, str], body: bytes | None
     ) -> tuple[int, bytes]:
         if body is None:
-            return 200, b'{"data": []}'
+            return 200, b'{"data": [{"id": "llama3.1:8b"}]}'
         if b"TEXT START" in body:  # a paper; a failed draft is asked again
             self.asked += 1
         reply = {"choices": [{"message": {"content": '{"findings": []}'}}]}
@@ -151,10 +151,63 @@ def test_resume_reuses_saved_responses_and_cached_model_replies(
 
     first = EmptyModel()
     resumed = again(first)
-    assert first.asked > 0, "the model is asked on the first resume"
+    assert first.asked == 0, "the model reads no papers"
     inputs = json.loads((resumed / "inputs.json").read_text(encoding="utf-8"))
     assert inputs["seed"]["phenotype_terms"] == ["facial flushing"]
     assert inputs["seed"]["allele_aliases"] == {"rs671": {"ALDH2*2": "A"}}
-    second = EmptyModel()
-    again(second)
-    assert second.asked == 0, "every paper's reply comes from the cache"
+
+
+def test_resume_picks_up_an_effect_declared_after_the_run(tmp_path: Path) -> None:
+    """The original run had no effect (educational); the curator declares one
+    in seeds.json and resumes: a decision table, with no new request."""
+    from backend.services.research.llm import LLMClient, LLMConfig
+    from backend.services.research.replay import resume
+    from backend.services.research.types import Effect
+
+    from .fakes import results
+
+    run_dir = original_run(tmp_path)
+    old = json.loads((run_dir / "draft.json").read_text(encoding="utf-8"))
+    assert old["interpretation"]["strategy"] == "educational"
+    declared = seed().model_copy(
+        update={
+            "effect": Effect(
+                rsid="rs671", allele="A", results=results(), pmid="2562960"
+            )
+        }
+    )
+    seeds = tmp_path / "seeds.json"
+    seeds.write_text(
+        json.dumps({"traits": [declared.model_dump(mode="json")]}), encoding="utf-8"
+    )
+    record = resume(
+        run_dir,
+        llm=LLMClient(LLMConfig(base_url="http://fake/v1"), transport=EmptyModel()),
+        llm_cache_dir=tmp_path / "llm-cache",
+        seeds_path=seeds,
+        runs_dir=tmp_path / "resumed",
+        drafts_dir=tmp_path / "drafts",
+        cache_dir=tmp_path / "resume-cache",
+        prompts_dir=PROMPTS,
+        overwrite=True,
+    )
+    assert record.error is None
+    # The new requests are the GWAS lookup of the newly declared marker and
+    # the model's background; the saved run answers neither, so the papers set
+    # the evidence level and the prompt goes without the background.
+    missing = [w for w in record.warnings if "not fetched by the original run" in w]
+    assert any("GWAS associations of rs671" in w for w in missing)
+    assert all(
+        "GWAS associations of rs671" in w or "NCBI Gene" in w or "Wikipedia" in w
+        for w in missing
+    )
+    assert any(
+        "lookup of the deciding marker is not in the saved run" in w
+        for w in record.warnings
+    )
+    draft = json.loads(Path(record.draft_path or "").read_text(encoding="utf-8"))
+    table = draft["interpretation"]
+    assert table["strategy"] == "decision_table" and table["primary_marker"] == "rs671"
+    assert table["outcomes"]["one_copy"]["tone"] == "likely"
+    assert table["outcomes"]["one_copy"]["label"] == "Flushes"
+    assert not [c for c in record.checks if c.level == "error"], record.checks

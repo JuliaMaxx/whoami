@@ -3,6 +3,7 @@
 import dataclasses
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -12,6 +13,7 @@ from backend.services.research.llm import (
     LLMError,
     LLMUnavailable,
     extract_json_object,
+    listed_models,
 )
 
 from .fakes import FakeTransport, client
@@ -53,6 +55,11 @@ def test_complete_json_sends_json_mode_and_logs_the_exchange(tmp_path: Path) -> 
 def test_server_errors_mean_unavailable_and_bad_replies_are_errors() -> None:
     assert client(FakeTransport([], models_status=None)).available() is False
     assert client(FakeTransport([], models_status=200)).available() is True
+    missing = client(FakeTransport([], models=("llama3.1:8b",)))
+    # An OpenAI-style server: a model missing from its list is only noted.
+    assert missing.available() is True
+    assert missing.problem and "fake-model is not listed" in missing.problem
+    assert client(FakeTransport([], models_status=503)).available() is False
     with pytest.raises(LLMUnavailable):
         client(FakeTransport([(503, "down")])).complete_json("s", "u")
     with pytest.raises(LLMError):
@@ -119,7 +126,7 @@ def test_ollama_native_chat_with_schema_options_and_usage() -> None:
     [request] = transport.requests
     assert request["format"] == schema and request["stream"] is True
     assert request["options"] == {
-        "temperature": 0.1,
+        "temperature": 0.0,
         "num_predict": 1500,
         "num_ctx": 4096,
     }
@@ -281,3 +288,49 @@ def test_a_prompt_that_leaves_no_room_for_the_reply_is_reported() -> None:
     llm.complete_json("s", "u", max_tokens=3000)
     [warning] = llm.context_warnings()
     assert "6000 tokens plus up to 3000" in warning
+
+
+def test_the_model_must_be_listed_and_the_probe_is_short() -> None:
+    from backend.services.research.llm import (
+        PROBE_TIMEOUT,
+        listed_models,
+        model_listed,
+    )
+
+    assert listed_models(b'{"data": [{"id": "a"}, {"id": "b:7b"}]}') == ["a", "b:7b"]
+    assert listed_models(b'{"models": []}') is None
+    assert listed_models(b"not json") is None
+    assert model_listed("llama3.1", ["llama3.1:latest"])
+    assert not model_listed("llama3.1:8b", ["llama3.1:latest"])
+    real = LLMClient(LLMConfig(base_url="http://127.0.0.1:9/v1"))
+    assert real.probe is not None and real.probe is not real.transport
+    assert PROBE_TIMEOUT <= 5
+
+
+def test_the_probe_answers_availability_and_only_ollama_must_list_the_model() -> None:
+    asked: list[str] = []
+
+    def never(url: str, headers: dict[str, str], body: bytes | None) -> Any:
+        raise AssertionError("the chat transport is not used for the probe")
+
+    def listing(*ids: str) -> Any:
+        def probe(url: str, headers: dict[str, str], body: bytes | None) -> Any:
+            asked.append(url)
+            return 200, json.dumps({"data": [{"id": i} for i in ids]}).encode()
+
+        return probe
+
+    ollama = LLMConfig(base_url="http://127.0.0.1:11434", model="llama3.1")
+    llm = LLMClient(ollama, transport=never, probe=listing("llama3.1:latest"))
+    assert llm.available() is True
+    assert asked[-1] == "http://127.0.0.1:11434/v1/models", "the /v1 root"
+    assert LLMClient(ollama, transport=never, probe=listing()).available() is False
+    gemini = LLMConfig(
+        base_url="https://example.test/v1beta/openai", model="gemini-2.0-flash"
+    )
+    llm = LLMClient(gemini, transport=never, probe=listing("models/gemini-2.0-flash"))
+    assert llm.available() is True and llm.problem is None
+    llm = LLMClient(gemini, transport=never, probe=listing("/models/llama.gguf"))
+    assert llm.available() is True, "an OpenAI-style list is only noted"
+    assert llm.problem and "is not listed" in llm.problem
+    assert listed_models(b'{"data": [{"name": "x"}]}') is None, "shape unknown"

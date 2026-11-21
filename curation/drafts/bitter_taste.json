@@ -1,0 +1,264 @@
+{
+  "schema_version": "1.0",
+  "id": "bitter_taste",
+  "name": "Bitter Taste Response",
+  "category": "nutrition",
+  "keywords": [
+    "bitter",
+    "taste",
+    "response",
+    "TAS2R38",
+    "PTC",
+    "PROP",
+    "bitter taste perception",
+    "PTC tasting",
+    "phenylthiocarbamide tasting",
+    "bitter taste",
+    "rs713598"
+  ],
+  "evidence_level": "limited",
+  "evidence_rationale": "The counted allele for bitter taste response rests on the declared effect from the included research; no further included finding states it.",
+  "texts": {
+    "description": "This trait describes what the included research reports about bitter taste response and its TAS2R38 marker.",
+    "simple_summary": "The outcome counts copies of the G allele at rs713598 in the included studies.",
+    "technical_summary": "This trait reads rs713598 in TAS2R38 (alleles C/G); the included research reports the G allele for bitter taste response. Educational, not medical advice.",
+    "model_limit_summary": "This result is based on one marker, rs713598 in TAS2R38. It counts copies of the G allele reported in the included research and does not model other genes, non-genetic factors, severity or risk.",
+    "layers": {
+      "simple": [
+        {
+          "title": "What the included research reports",
+          "body": "For bitter taste response, the included research reports the following. Curator-declared effect: allele G of rs713598 - taste PTC as bitter. This entry explains those findings; it does not predict how strongly anyone is affected.",
+          "finding_ids": [
+            "f3"
+          ]
+        }
+      ],
+      "genetic": [
+        {
+          "title": "The markers",
+          "body": "rs713598 in TAS2R38 is read with the alleles C and G; copies of its G allele, the allele the included research reports, decide the outcome. If the primary marker cannot be read, the result stays unavailable.",
+          "finding_ids": [
+            "f3"
+          ]
+        }
+      ],
+      "technical": [
+        {
+          "title": "Evidence in detail",
+          "body": "Kim et al. 2003, Curator declaration: Curator-declared effect: allele G of rs713598 - taste PTC as bitter. Each statement names the study and the part of it where it is reported. Nothing beyond these statements is claimed here.",
+          "finding_ids": [
+            "f3"
+          ]
+        }
+      ]
+    },
+    "practical_takeaway": [
+      {
+        "title": "What to do with this",
+        "body": "Treat this result as a description of what the included studies report about bitter taste response, not as a prediction of how strongly you are affected. Nothing here is medical advice; your own experience and a clinician's view matter more than a single genotype.",
+        "finding_ids": [
+          "f3"
+        ]
+      }
+    ],
+    "research_spotlight": [
+      {
+        "title": "The included sources",
+        "body": "Kim et al. 2003 (Science (New York, N.Y.) 2003; 299:1221-1225) reports: Curator-declared effect: allele G of rs713598 - taste PTC as bitter. Each source links to the place where it was published. No source beyond the included research is used.",
+        "finding_ids": [
+          "f3"
+        ]
+      }
+    ]
+  },
+  "markers": [
+    {
+      "rsid": "rs713598",
+      "gene": "TAS2R38",
+      "summary": "rs713598 in TAS2R38 is read with the alleles C and G; the included research reports its G allele for bitter taste response.",
+      "alleles": [
+        "C",
+        "G"
+      ],
+      "placements": [
+        {
+          "genome_build": "GRCh37",
+          "chromosome": "7",
+          "position": 141673345
+        },
+        {
+          "genome_build": "GRCh38",
+          "chromosome": "7",
+          "position": 141973545
+        }
+      ],
+      "genotype_meanings": [
+        {
+          "genotype": "CC",
+          "meaning": "No copy of the G allele of rs713598, the allele the included research reports for bitter taste response.",
+          "effect": "Less likely to taste PTC as bitter",
+          "outcome": "no_copies"
+        },
+        {
+          "genotype": "CG",
+          "meaning": "One copy of the G allele of rs713598, the allele the included research reports for bitter taste response.",
+          "effect": "Uncertain whether you taste PTC as bitter",
+          "outcome": "one_copy"
+        },
+        {
+          "genotype": "GG",
+          "meaning": "Two copies of the G allele of rs713598, the allele the included research reports for bitter taste response.",
+          "effect": "Likely to taste PTC as bitter",
+          "outcome": "two_copies"
+        }
+      ],
+      "finding_ids": [
+        "f1",
+        "f3"
+      ]
+    }
+  ],
+  "interpretation": {
+    "strategy": "decision_table",
+    "primary_marker": "rs713598",
+    "rules": [
+      {
+        "genotype": "CC",
+        "outcome": "no_copies"
+      },
+      {
+        "genotype": "CG",
+        "outcome": "one_copy"
+      },
+      {
+        "genotype": "GG",
+        "outcome": "two_copies"
+      }
+    ],
+    "outcomes": {
+      "no_copies": {
+        "tone": "less_likely",
+        "label": "Less likely",
+        "headline": "You are less likely to taste PTC as bitter.",
+        "headline_tooltip": "Your rs713598 genotype has no copy of the G allele, which the included research links to being likely to taste PTC as bitter. Other genes and non-genetic factors are not modelled here.",
+        "card_tooltip": "For bitter taste response, your file shows no copy of the G allele at rs713598 reported in the included research; the result is educational, not medical advice.",
+        "outcome_summary": "The included studies link the G allele of rs713598 to bitter taste response; your genotype carries no copy, so it is less likely.",
+        "finding_ids": [
+          "f3"
+        ]
+      },
+      "one_copy": {
+        "tone": "uncertain",
+        "label": "Uncertain",
+        "headline": "One copy: whether you taste PTC as bitter is uncertain in the included research.",
+        "headline_tooltip": "Your rs713598 genotype has one copy of the G allele; the included studies do not settle whether one copy is enough. No severity is predicted.",
+        "card_tooltip": "For bitter taste response, your file shows one copy of the G allele at rs713598 reported in the included research; the result is educational, not medical advice.",
+        "outcome_summary": "The included studies link the G allele of rs713598 to bitter taste response but do not settle whether one copy is enough.",
+        "finding_ids": [
+          "f3"
+        ]
+      },
+      "two_copies": {
+        "tone": "likely",
+        "label": "Likely",
+        "headline": "You are likely to taste PTC as bitter.",
+        "headline_tooltip": "Your rs713598 genotype has two copies of the G allele, which the included research links to being likely to taste PTC as bitter. How strongly anyone is affected is not predicted here.",
+        "card_tooltip": "For bitter taste response, your file shows two copies of the G allele at rs713598 reported in the included research; the result is educational, not medical advice.",
+        "outcome_summary": "The included studies link the G allele of rs713598 to bitter taste response; your genotype carries two copies, the most this marker can hold.",
+        "finding_ids": [
+          "f3"
+        ]
+      },
+      "unavailable": {
+        "tone": "uncertain",
+        "label": "Unavailable",
+        "headline": "This trait could not be checked in your file.",
+        "headline_tooltip": "The marker that decides this trait was not in the file, had no call, or could not be matched to a known genome position.",
+        "card_tooltip": "For bitter taste response, the marker that decides the outcome could not be read from your file.",
+        "outcome_summary": "Nothing about this trait is inferred when its primary marker cannot be read; the included research is shown for context only.",
+        "finding_ids": []
+      }
+    }
+  },
+  "evidence": {
+    "sources": [
+      {
+        "id": "dbsnp_rs713598",
+        "name": "dbSNP rs713598",
+        "url": "https://www.ncbi.nlm.nih.gov/snp/rs713598",
+        "reference": "NCBI dbSNP, RefSNP rs713598",
+        "notes": "Marker placements and alleles.",
+        "doi": null,
+        "pmid": null
+      },
+      {
+        "id": "pmid_12595690",
+        "name": "Kim et al. 2003",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/12595690/",
+        "reference": "Science (New York, N.Y.) 2003; 299:1221-1225",
+        "notes": "Positional cloning of the human quantitative trait locus underlying taste sensitivity to phenylthiocarbamide.",
+        "doi": "10.1126/science.1080190",
+        "pmid": "12595690"
+      }
+    ],
+    "findings": [
+      {
+        "id": "f1",
+        "source_id": "dbsnp_rs713598",
+        "statement": "rs713598 is a C to G change in TAS2R38.",
+        "locator": "RefSNP record",
+        "support": "context",
+        "rsid": "rs713598",
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f2",
+        "source_id": "pmid_12595690",
+        "statement": "Positional cloning of the human quantitative trait locus underlying taste sensitivity to phenylthiocarbamide.",
+        "locator": "Title",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f3",
+        "source_id": "pmid_12595690",
+        "statement": "Curator-declared effect: allele G of rs713598 - taste PTC as bitter.",
+        "locator": "Curator declaration",
+        "support": "supports",
+        "rsid": "rs713598",
+        "allele": "G",
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      }
+    ]
+  },
+  "limitations": [
+    "The outcome rests on a single marker, rs713598; other markers, other genes and non-genetic factors are not modelled.",
+    "No probability, severity or percentage is predicted; the outcome only counts copies of the G allele reported in the included research.",
+    "The included findings do not state the populations studied, so how far they generalize is unknown.",
+    "Carrying the G allele does not guarantee bitter taste response, and not carrying it does not exclude it.",
+    "Results are shown only when the file's position confirms the genome build and alleles are reported on the forward strand."
+  ],
+  "provenance": {
+    "method": "pipeline",
+    "run_id": "bitter_taste-20261117T210745Z",
+    "generator": "whoami-research/3",
+    "prompt_version": null,
+    "drafted_at": "2026-11-17T21:07:53.814876Z",
+    "notes": null
+  },
+  "review": {
+    "status": "draft",
+    "reviewer": null,
+    "approved_at": null,
+    "approved_sha256": null
+  }
+}

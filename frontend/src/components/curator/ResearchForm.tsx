@@ -2,23 +2,27 @@ import { type FormEvent, useId, useState } from 'react';
 
 import type {
   CuratorStatus,
+  ModelInfo,
   ResearchRequest,
   ResearchResponse,
   RunRecord,
   StepRecord,
 } from '../../types/api';
 import Button from '../Button';
+import { TEMPLATE_ONLY, firstUsableModel } from '../../utils/models';
+import ModelSelect from './ModelSelect';
 
 type Props = {
   status: CuratorStatus;
+  models: ModelInfo[];
   isRunning: boolean;
   result: ResearchResponse | null;
   errorMessage: string;
   onRun: (request: ResearchRequest) => void;
 };
 
-// The backend's default number of sources to fetch per run.
-const SOURCE_LIMIT = 10;
+// The backend's default number of sources to fetch per search.
+const SOURCE_LIMIT = 20;
 
 const stepTones: Record<StepRecord['status'], string> = {
   ok: 'ui-badge-success',
@@ -122,14 +126,18 @@ function RunRecordView({
 
 function ResearchForm({
   status,
+  models,
   isRunning,
   result,
   errorMessage,
   onRun,
 }: Props) {
   const traitInputId = useId();
+  const modelInputId = useId();
   const [trait, setTrait] = useState('');
-  const [useLlm, setUseLlm] = useState(true);
+  // null until the curator picks one: then the default model is shown.
+  const [chosenModel, setChosenModel] = useState<string | null>(null);
+  const modelId = chosenModel ?? firstUsableModel(models);
   const [overwrite, setOverwrite] = useState(false);
   const canRun = trait.trim().length > 0 && !isRunning;
 
@@ -141,7 +149,9 @@ function ResearchForm({
 
     onRun({
       trait: trait.trim(),
-      use_llm: useLlm,
+      // modelId is null while the model list loads: the backend default.
+      use_llm: modelId !== TEMPLATE_ONLY,
+      model_id: modelId || null,
       overwrite,
       limit: SOURCE_LIMIT,
     });
@@ -153,7 +163,10 @@ function ResearchForm({
       <h2 className="ui-section-title">Research a trait</h2>
       <p className="ui-item-body">
         Runs the pipeline for one trait and writes a draft. The run answers only
-        when it is done, which can take minutes with the model on.
+        when it is done, which can take a few minutes with the model on. You may
+        close the page: the run finishes on the server, and after a reload its
+        draft is in the list (unless the trait already had a draft and Overwrite
+        was off: then the new draft stays in its run folder).
       </p>
 
       <div className="mt-lg grid gap-sm">
@@ -169,18 +182,18 @@ function ResearchForm({
           />
         </label>
 
-        <label className="flex items-center gap-2xs text-sm text-content-muted">
-          <input
-            type="checkbox"
-            className="accent-brand"
-            checked={useLlm}
-            onChange={(event) => setUseLlm(event.target.checked)}
-            disabled={isRunning}
-          />
-          Use the local model
+        <label htmlFor={modelInputId} className="ui-filter-label">
+          <span>Model that writes the text</span>
         </label>
+        <ModelSelect
+          id={modelInputId}
+          models={models}
+          value={modelId ?? ''}
+          onChange={setChosenModel}
+          disabled={isRunning}
+        />
         <p className="ui-detail-note">
-          {status.llm_model} at {status.llm_base_url}. Unchecked, the template
+          The default is {status.llm_model}. Without a model the template
           drafter writes the text from the findings alone.
         </p>
 

@@ -7,8 +7,12 @@ Contract used by ``run.py``::
 - Every response is saved byte for byte under ``destination/responses/`` with
   its SHA-256 in a ``SavedResponse``; the run folder is the replay input.
 - Seed PMIDs are fetched first (Europe PMC core metadata; full text XML for open
-  access papers), then GWAS ontology terms, associations and their studies and
-  papers, then a bounded title/abstract search per seed name and synonym.
+  access papers), then every genome-wide GWAS row of the declared effect's
+  marker (``marker_gwas``, by rsID), then one search per seed marker (with a
+  trait word in title or abstract, most cited first) and a bounded
+  title/abstract search per seed name and synonym, then GWAS ontology terms,
+  associations and their studies, and last the papers of the GWAS rows.
+- Only genome-wide significant GWAS rows (p < 5e-8) are kept, strongest first.
 - Network failures become warnings and empty results, never exceptions."""
 
 import hashlib
@@ -16,11 +20,13 @@ import html
 import json
 import re
 import time
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlencode
 from xml.etree import ElementTree
 
+from .phenotype import DIRECTION_WORDS, phrase_words
 from .types import Acquisition, Document, Fetch, GwasAssociation, SavedResponse, Seed
 
 GWAS_BASE = "https://www.ebi.ac.uk/gwas/rest/api/v2"
@@ -30,33 +36,117 @@ MAX_TRAITS = 3  # ontology matches followed into associations
 MAX_SYNONYMS = 2  # literature searches beyond the trait name
 MAX_RSID_SEARCHES = 3  # literature searches by seed marker
 TRANSIENT_STATUSES = (429, 502, 503, 504)
-RETRY_DELAY = 2.0  # seconds before the single retry
+RETRY_DELAYS = (2.0, 10.0)  # seconds before each retry of a busy server
+MAX_RETRIES = 4  # retries per run: a server that stays busy is not waited for
 MAX_FULL_TEXT = 60_000  # characters of body text kept per paper
+MAX_LABEL_WORDS = 2  # loose GWAS label searches in a discovery run
+MAX_LABELS = 10  # labels kept per such search
+GWAS_PAGE_SIZE = 50  # association rows asked per trait; filtered and sorted here
+GENOME_WIDE = Decimal("5e-8")  # p-values at or above this are not kept
+CITED_FIRST = "CITED desc"  # Europe PMC sort for the searches by marker
 TAGS = re.compile(r"</?[A-Za-z][^<>]*>")  # markup, but not "p<0.05" or "OR>2"
 RSID = re.compile(r"rs\d+", re.IGNORECASE)
 EFO_ID = re.compile(r"[A-Za-z]+_\d+")
 ACCESSION = re.compile(r"GCST\d+")
+WORD = re.compile(r"[a-z0-9]+")  # "cyp1a2" stays one word, a gene symbol
+# Words of a trait name that say nothing about what is measured.
+STOP_WORDS = frozenset(
+    "ability speed response perception processing reaction type level".split()
+)
+MARKER_PAGE_SIZE = 200  # association rows per page of a search by rsID
+MAX_MARKER_PAGES = 3  # rs12913832 has 269 rows: two pages
 
 Origin = Literal["seed", "gwas", "search"]
 
 
 def acquire(
-    seed: Seed, *, destination: Path, fetch: Fetch, limit: int = 10
+    seed: Seed,
+    *,
+    destination: Path,
+    fetch: Fetch,
+    limit: int = 20,
+    discover: bool = False,
 ) -> Acquisition:
+    """Seed papers, GWAS rows and literature searches; a discovery run also
+    looks up GWAS Catalog trait labels for the curator to choose from."""
     session = _Session(destination, fetch, limit)
-    for pmid in dict.fromkeys(seed.pmids):
+    for pmid in seed.paper_pmids:
         document = session.paper(pmid, "seed", f"seed paper PMID {pmid}")
         if document is not None and document.open_access and document.pmcid:
             session.full_text(document)
-    session.gwas(seed)
+    if seed.effect is not None and not discover:
+        session.marker_gwas(seed.effect.rsid)
     session.search(seed)
+    session.gwas(seed)
+    session.gwas_papers()
+    if discover:
+        session.gwas_labels(seed)
     return session.acquisition
 
 
-def epmc_search_url(query: str, page_size: int) -> str:
-    return f"{EPMC_BASE}/search?" + urlencode(
-        {"query": query, "format": "json", "resultType": "core", "pageSize": page_size}
+def label_words(seed: Seed) -> list[str]:
+    """The words the trait's names share most ("caffeine" in "Caffeine
+    Processing Speed", "caffeine metabolism", "coffee metabolism"): a loose
+    GWAS Catalog search by them finds labels such as "caffeine measurement"."""
+    counts: dict[str, int] = {}
+    for name in (seed.name, *seed.synonyms):
+        for word in dict.fromkeys(phrase_words(name)):
+            if len(word) > 3 and word not in DIRECTION_WORDS:
+                counts[word] = counts.get(word, 0) + 1
+    return sorted(counts, key=lambda word: -counts[word])[:MAX_LABEL_WORDS]
+
+
+def epmc_search_url(query: str, page_size: int, sort: str | None = None) -> str:
+    params: dict[str, str | int] = {
+        "query": query,
+        "format": "json",
+        "resultType": "core",
+        "pageSize": page_size,
+    }
+    if sort:
+        params["sort"] = sort
+    return f"{EPMC_BASE}/search?" + urlencode(params)
+
+
+def search_names(seed: Seed) -> list[str]:
+    """The trait's name and its first synonyms, without case duplicates: the
+    phrases every literature search uses."""
+    names: dict[str, str] = {}
+    for term in [seed.name, *seed.synonyms[:MAX_SYNONYMS]]:
+        names.setdefault(term.casefold(), term)
+    return list(names.values())
+
+
+def trait_words(seed: Seed) -> list[str]:
+    """The words of four letters or more in the trait's name and synonyms,
+    minus a short stop list: "Lactose Digestion Ability" gives "lactose" and
+    "digestion". Gene symbols are not among them (nearly every rs762551 paper
+    names CYP1A2, whatever it studies)."""
+    words: list[str] = []
+    for phrase in (seed.name, *seed.synonyms):
+        for word in WORD.findall(phrase.casefold()):
+            if word.isalpha() and len(word) >= 4 and word not in STOP_WORDS:
+                words.append(word)
+    return list(dict.fromkeys(words))
+
+
+def names_trait_word(text: str, words: list[str]) -> bool:
+    """The text uses one of the trait words as a word ("lactose-free" counts,
+    "lactoserum" does not)."""
+    return any(
+        re.search(rf"\b{re.escape(word)}\b", text, re.IGNORECASE) for word in words
     )
+
+
+def rsid_query(rsid: str, words: list[str]) -> str:
+    """``"rs4988235" AND TITLE_ABS:(lactose OR digestion) AND SRC:MED``:
+    papers that name the marker and a trait word in their title or abstract,
+    not every paper that genotyped the marker for something else. Words, not
+    the exact name: Europe PMC has no paper for "Caffeine Processing Speed"."""
+    query = f'"{_quote(rsid)}"'
+    if words:
+        query += " AND TITLE_ABS:(" + " OR ".join(words) + ")"
+    return f"{query} AND SRC:MED"
 
 
 class _Session:
@@ -69,6 +159,7 @@ class _Session:
         self.acquisition = Acquisition()
         self.documents: dict[str, Document] = {}  # by PMID, in arrival order
         self.capped = False
+        self.retries = 0  # retries of busy answers so far, at most MAX_RETRIES
         (destination / "responses").mkdir(parents=True, exist_ok=True)
 
     def warn(self, message: str) -> None:
@@ -99,12 +190,18 @@ class _Session:
         tick = time.perf_counter()
         try:
             status, raw = self.fetch(url)
-            if status in TRANSIENT_STATUSES:
-                # One retry after a pause: Europe PMC answers 503 to short bursts.
-                time.sleep(RETRY_DELAY)
+            # Europe PMC answers 503 to bursts and when busy: retry after
+            # growing pauses, within a budget per run so a server that stays
+            # busy costs seconds, not minutes.
+            for retry, delay in enumerate(RETRY_DELAYS, 1):
+                if status not in TRANSIENT_STATUSES or self.retries >= MAX_RETRIES:
+                    break
+                self.retries += 1
+                time.sleep(delay)
                 first = status
                 status, raw = self.fetch(url)
-                self.warn(f"{record.id} ({reason}): HTTP {first}, retried once")
+                times = "once" if retry == 1 else f"{retry} times"
+                self.warn(f"{record.id} ({reason}): HTTP {first}, retried {times}")
         except Exception as error:  # a failed request is a warning, never a crash
             record.elapsed_seconds = round(time.perf_counter() - tick, 3)
             record.error = f"{type(error).__name__}: {error}"[:500]
@@ -214,17 +311,17 @@ class _Session:
                 self.warn(f"{response_id}: no GWAS Catalog trait matches {term!r}")
             for efo_id, label in matches:
                 traits.setdefault(efo_id, label)
-        associations: dict[str, GwasAssociation] = {}
+        # Every row of every trait, then only the significant ones, strongest
+        # first: sorting here does not depend on the API's sort parameters.
+        candidates: dict[str, tuple[Decimal, GwasAssociation]] = {}
+        dropped = 0
         for efo_id, label in list(traits.items())[:MAX_TRAITS]:
-            remaining = self.limit - len(associations)
-            if remaining <= 0:
-                break
             query = urlencode(
                 {
                     "efo_id": efo_id,
                     "show_child_trait": "false",
                     "page": 0,
-                    "size": remaining,
+                    "size": GWAS_PAGE_SIZE,
                 }
             )
             response_id, data = self.get_json(
@@ -236,7 +333,7 @@ class _Session:
             rows = _rows(data, "associations")
             if not rows:
                 self.warn(f"{response_id}: no associations for {efo_id} ({label})")
-            for row in rows[:remaining]:
+            for row in rows:
                 try:
                     association = association_from_row(row, efo_id, response_id)
                 except Exception as error:  # one odd row is a warning, never a crash
@@ -245,8 +342,20 @@ class _Session:
                         f"({type(error).__name__}: {error})"[:500]
                     )
                     continue
-                if association is not None:
-                    associations.setdefault(association.association_id, association)
+                if association is None:
+                    continue
+                p = p_value_number(row)
+                if p is None or p >= GENOME_WIDE:
+                    dropped += 1
+                    continue
+                candidates.setdefault(association.association_id, (p, association))
+        if dropped:
+            self.warn(
+                f"{dropped} GWAS association row(s) dropped: p-value missing or not "
+                f"below {GENOME_WIDE:.0e}"
+            )
+        ranked = sorted(candidates.values(), key=lambda item: item[0])
+        associations = {a.association_id: a for _, a in ranked[: self.limit]}
         self.acquisition.associations.extend(associations.values())
         accessions = [a.study_accession for a in associations.values()]
         samples = {
@@ -257,9 +366,63 @@ class _Session:
         for association in associations.values():
             if association.study_accession is not None:
                 association.sample = samples[association.study_accession]
-        for pmid in dict.fromkeys(a.pmid for a in associations.values()):
+
+    def marker_gwas(self, rsid: str) -> None:
+        """Every genome-wide significant GWAS Catalog row of the deciding
+        marker, whatever its trait (paged: rs12913832 has 269 rows). Which
+        rows are about the trait is decided later. A failed page marks the
+        lookup as failed, so the evidence level falls back to the papers."""
+        found: dict[str, GwasAssociation] = {}
+        for page in range(MAX_MARKER_PAGES):
+            query = urlencode({"rs_id": rsid, "page": page, "size": MARKER_PAGE_SIZE})
+            response_id, data = self.get_json(
+                f"{GWAS_BASE}/associations?{query}",
+                f"GWAS associations of {rsid} (page {page + 1})",
+            )
+            if data is None:
+                self.acquisition.marker_gwas_failed = True
+                break
+            for row in _rows(data, "associations"):
+                efo: Any = next(iter(row.get("efo_traits") or []), None)
+                efo_id = str(efo.get("efo_id", "")) if isinstance(efo, dict) else ""
+                try:
+                    association = association_from_row(row, efo_id, response_id)
+                except Exception:  # one odd row is skipped, never a crash
+                    continue
+                p = p_value_number(row)
+                if association is None or p is None or p >= GENOME_WIDE:
+                    continue
+                if association.rsid == rsid.lower():
+                    found.setdefault(association.association_id, association)
+            info = data.get("page")
+            pages = info.get("totalPages") if isinstance(info, dict) else None
+            if not isinstance(pages, int) or page + 1 >= pages:
+                break
+        self.acquisition.marker_associations = list(found.values())
+
+    def gwas_papers(self) -> None:
+        """The papers of the kept GWAS rows; one a search already found is not
+        fetched again."""
+        rows = self.acquisition.associations
+        for pmid in dict.fromkeys(a.pmid for a in rows):
             if pmid is not None:
                 self.paper(pmid, "gwas", f"GWAS paper PMID {pmid}")
+
+    def gwas_labels(self, seed: Seed) -> None:
+        """GWAS Catalog trait labels containing the trait's main words, minus
+        the terms the seed already searches."""
+        known = {term.casefold() for term in seed.gwas_terms}
+        labels: list[str] = []
+        for word in label_words(seed):
+            query = urlencode({"efo_trait": word, "page": 0, "size": MAX_LABELS})
+            _, data = self.get_json(
+                f"{GWAS_BASE}/efo-traits?{query}", f"GWAS trait labels for {word!r}"
+            )
+            if data is not None:
+                labels += [label for _, label in _traits(data)]
+        self.acquisition.gwas_labels = [
+            label for label in dict.fromkeys(labels) if label.casefold() not in known
+        ]
 
     def study_sample(self, accession: str) -> str | None:
         _, data = self.get_json(
@@ -271,19 +434,19 @@ class _Session:
     # -- literature search ------------------------------------------------
 
     def search(self, seed: Seed) -> None:
-        """Title/abstract searches for the name and synonyms, then one search per
-        seed marker: the classic single-gene traits are found by rsID, not by an
-        ontology term."""
-        terms: dict[str, str] = {}
-        for term in [seed.name, *seed.synonyms[:MAX_SYNONYMS]]:
-            terms.setdefault(term.casefold(), term)
-        queries = {
-            term: f'TITLE_ABS:"{_quote(term)}" AND SRC:MED' for term in terms.values()
+        """One search per seed marker together with the trait's names, most
+        cited first (the classic single-gene traits are found by rsID, not by
+        an ontology term), then title/abstract searches for the names."""
+        names = search_names(seed)
+        words = trait_words(seed)
+        queries: dict[str, tuple[str, str | None]] = {
+            rsid: (rsid_query(rsid, words), CITED_FIRST)
+            for rsid in seed.marker_rsids[:MAX_RSID_SEARCHES]
         }
-        for rsid in seed.rsids[:MAX_RSID_SEARCHES]:
-            queries[rsid] = f'"{rsid}" AND SRC:MED'
-        for term, query in queries.items():
-            url = epmc_search_url(query, self.limit)
+        for term in names:
+            queries.setdefault(term, (f'TITLE_ABS:"{_quote(term)}" AND SRC:MED', None))
+        for term, (query, sort) in queries.items():
+            url = epmc_search_url(query, self.limit, sort)
             response_id, data = self.get_json(url, f"literature search {term!r}")
             if data is None:
                 continue
@@ -362,6 +525,7 @@ def document_from_row(
         abstract=plain_text(row.get("abstractText")),
         url=f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
         open_access=row.get("isOpenAccess") == "Y",
+        cited=cited if isinstance(cited := row.get("citedByCount"), int) else 0,
         origin=origin,
         response_ids=[response_id],
     )
@@ -446,6 +610,26 @@ def _snp(row: dict[str, Any]) -> tuple[str | None, str | None]:
     if len(alleles) == 1 and alleles <= {"A", "C", "G", "T"}:
         return rsid, alleles.pop()
     return rsid, None
+
+
+def p_value_number(row: dict[str, Any]) -> Decimal | None:
+    """The row's p-value as an exact number (``2e-2658`` underflows a float):
+    from the mantissa and exponent, else from ``p_value``; None when absent."""
+    mantissa, exponent = row.get("pvalue_mantissa"), row.get("pvalue_exponent")
+    number: Decimal | None = None
+    try:
+        if isinstance(mantissa, (int, float)) and isinstance(exponent, int):
+            number = Decimal(str(mantissa)).scaleb(exponent)
+        else:
+            value = row.get("p_value")
+            if isinstance(value, (int, float, str)) and str(value).strip():
+                number = Decimal(str(value).strip())
+    except InvalidOperation:
+        return None
+    # NaN would raise on comparison; infinities and negatives are not p-values.
+    if number is None or not number.is_finite() or number < 0:
+        return None
+    return number
 
 
 def _p_value(row: dict[str, Any]) -> str | None:

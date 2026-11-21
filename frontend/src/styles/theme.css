@@ -249,6 +249,11 @@
   @apply border-warning-line bg-warning-soft text-warning-content;
 }
 
+/* A result is a trait, not a verdict: no good-or-bad colour. */
+@utility ui-badge-neutral {
+  @apply border-border bg-surface-overlay text-content;
+}
+
 @utility ui-pill {
   @apply rounded-full border border-border px-md py-2xs text-sm text-content-muted;
 }

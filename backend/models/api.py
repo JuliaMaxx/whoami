@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
-from backend.services.research.types import RunRecord
+from backend.services.research.types import RunRecord, Seed, Suggestion
 
 from .common import EvidenceLevel, SearchResultKind, TraitCategory
 from .trait import GenomeBuild, Tone, TraitEntry
@@ -308,11 +308,92 @@ class ApproveResponse(ApiModel):
 class ResearchRequest(ApiModel):
     trait: str = Field(min_length=1, max_length=200)
     use_llm: bool = True
+    # A model id from ``curation/models.json``; None drafts with the default.
+    model_id: str | None = None
     overwrite: bool = False
-    limit: int = Field(default=10, ge=1, le=20)
+    limit: int = Field(default=20, ge=1, le=20)
+
+
+class RedraftRequest(ApiModel):
+    """Draft a saved run again with another model, from the same research."""
+
+    model_id: str | None = None
+
+
+class ModelInfo(ApiModel):
+    """One model the curator can draft with, and whether it can be used now."""
+
+    id: str
+    label: str
+    provider: str
+    model: str
+    notes: str
+    default: bool
+    available: bool
+    problem: str | None = None  # why it is not available
+    runs: int = 0  # model drafts so far
+    median_seconds: float | None = None  # their median drafting time
+
+
+class RunSummary(ApiModel):
+    """One saved run of a trait, newest first in a list."""
+
+    run_id: str
+    trait_id: str
+    started_at: AwareDatetime
+    seconds: float
+    drafter: str | None
+    model: str | None  # the model the run called, if any
+    sections: int  # sections in its draft (0 without a draft)
+    template_slots: int  # slots that fell back to the template
+    has_draft: bool
+    error: str | None = None
+    # The draft's automatic measures (words, readability, speed, ...).
+    metrics: dict[str, float | str] = Field(default_factory=dict)
 
 
 class ResearchResponse(ApiModel):
     run: RunRecord
     draft: EntrySummary | None  # only when this run wrote the drafts folder file
     message: str | None = None  # e.g. the existing draft was kept
+
+
+class DiscoverRequest(ApiModel):
+    """A seed as the form holds it; discovery saves nothing."""
+
+    seed: Seed
+    limit: int = Field(default=20, ge=1, le=20)
+
+
+class DiscoverResponse(ApiModel):
+    run: RunRecord  # its ``suggestions`` are the proposals
+
+
+class SaveSeedRequest(ApiModel):
+    """The form's seed plus the suggestions the curator ticked."""
+
+    seed: Seed
+    accepted: list[Suggestion] = Field(default_factory=list)
+
+
+class AlleleChoice(ApiModel):
+    """One letter the curator may pick for a marker: the studied pair it
+    gives, its genotypes with no, one and two copies of the letter (the form's
+    labels) and the A/T or C/G warning."""
+
+    allele: str
+    pair: list[str]
+    genotypes: list[str]
+    warning: str | None = None
+
+
+class RefSnpInfo(ApiModel):
+    """What dbSNP says about one rsID, for the seed form."""
+
+    rsid: str
+    gene: str | None
+    reference_allele: str
+    alleles: list[str]  # reference first, then alternates by frequency
+    choices: list[AlleleChoice]
+    url: str
+    warnings: list[str] = Field(default_factory=list)

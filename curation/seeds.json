@@ -10,7 +10,8 @@
       "keywords": ["alcohol", "flushing", "ALDH2", "acetaldehyde"],
       "rsids": ["rs671"],
       "pmids": ["2562960", "37875790"],
-      "gwas_terms": ["alcohol flushing"]
+      "gwas_terms": ["alcohol flushing"],
+      "effect": {"rsid": "rs671", "allele": "A", "results": {"no_copies": {"label": "No flush"}, "one_copy": {"label": "Flushes"}, "two_copies": {"label": "Flushes"}}, "pmid": "2562960"}
     },
     {
       "trait_id": "lactose_intolerance",
@@ -20,7 +21,8 @@
       "keywords": ["lactose", "lactase", "dairy", "milk", "LCT", "MCM6"],
       "rsids": ["rs4988235", "rs182549"],
       "pmids": ["11788828", "17159977"],
-      "gwas_terms": ["lactose intolerance"]
+      "gwas_terms": ["lactose intolerance"],
+      "effect": {"rsid": "rs4988235", "allele": "A", "results": {"no_copies": {"label": "Lactose intolerant"}, "one_copy": {"label": "Digests lactose"}, "two_copies": {"label": "Digests lactose"}}, "pmid": "11788828"}
     },
     {
       "trait_id": "caffeine_metabolism",
@@ -29,8 +31,11 @@
       "synonyms": ["caffeine metabolism", "caffeine processing", "coffee metabolism"],
       "keywords": ["caffeine", "coffee", "CYP1A2"],
       "rsids": ["rs762551"],
-      "pmids": ["10233211", "16522833"],
-      "gwas_terms": ["caffeine consumption"]
+      "pmids": ["10233211", "16522833", "39613205"],
+      "gwas_terms": ["caffeine consumption", "caffeine measurement", "caffeine metabolite measurement"],
+      "phenotype_terms": ["rapid caffeine metabolizer", "fast caffeine metabolism", "rapid caffeine metabolism", "fast caffeine metabolizer", "slow caffeine metabolizer"],
+      "allele_aliases": {"rs762551": {"*1A": "A"}},
+      "effect": {"rsid": "rs762551", "allele": "A", "results": {"no_copies": {"label": "Slow"}, "one_copy": {"label": "Slow"}, "two_copies": {"label": "Fast"}}, "pmid": "16522833"}
     },
     {
       "trait_id": "eye_color",
@@ -40,7 +45,8 @@
       "keywords": ["eye color", "iris", "HERC2", "OCA2", "blue eyes", "brown eyes"],
       "rsids": ["rs12913832"],
       "pmids": ["18252222", "18172690"],
-      "gwas_terms": ["eye color"]
+      "gwas_terms": ["eye color"],
+      "effect": {"rsid": "rs12913832", "allele": "G", "results": {"no_copies": {"label": "Darker eyes"}, "one_copy": {"label": "Darker eyes"}, "two_copies": {"label": "Blue eyes"}}, "pmid": "18252222"}
     },
     {
       "trait_id": "bitter_taste",
@@ -50,7 +56,8 @@
       "keywords": ["bitter", "taste", "TAS2R38", "PTC", "PROP"],
       "rsids": ["rs713598"],
       "pmids": ["12595690"],
-      "gwas_terms": ["bitter taste perception"]
+      "gwas_terms": ["bitter taste perception"],
+      "effect": {"rsid": "rs713598", "allele": "G", "results": {"no_copies": {"label": "Non-taster"}, "one_copy": {"label": "Medium taster"}, "two_copies": {"label": "Taster"}}, "pmid": "12595690"}
     }
   ]
 }

@@ -35,6 +35,7 @@ returned whole once the stream ends; tests pass a fake."""
 Api = Literal["ollama", "openai"]
 OLLAMA_PORT = ":11434"
 CONTEXT_WARNING = 0.9  # a prompt using this share of num_ctx is reported
+PROBE_TIMEOUT = 5.0  # seconds for the availability check
 
 
 class LLMError(RuntimeError):
@@ -55,13 +56,17 @@ def _api(base_url: str) -> Api:
 @dataclass(frozen=True)
 class LLMConfig:
     base_url: str = "http://127.0.0.1:11434/v1"
-    model: str = "llama3.1:8b"
+    # Chosen by measurement (curation/measurements.md, Stage 4): the clearest
+    # and most accurate text of four local models, at the speed of an 8B one.
+    model: str = "qwen2.5:7b"
     api_key: str | None = None
     timeout: float = 300.0  # seconds between two pieces of output
     first_token_timeout: float = 1800.0  # model loading and prompt reading
-    temperature: float = 0.1
+    # 0: the same prompt gives the same draft, so measured runs differ only
+    # by what was changed on purpose (the model, in the comparison).
+    temperature: float = 0.0
     api: Api | None = None  # None: Ollama when the URL has its port
-    num_ctx: int = 8192  # Ollama's context window per call
+    num_ctx: int = 16384  # Ollama's context window per call: prompt and reply
     keep_alive: str = "30m"  # Ollama keeps the model loaded between calls
 
     @classmethod
@@ -159,6 +164,34 @@ class Reply:
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
     finish_reason: str | None = None
+    # Ollama's own timing of the call, in seconds: loading the model, reading
+    # the prompt and writing the reply (None from other servers).
+    load_seconds: float | None = None
+    prompt_seconds: float | None = None
+    write_seconds: float | None = None
+
+
+def listed_models(raw: bytes) -> list[str] | None:
+    """The model ids of an OpenAI-style ``/models`` answer (Ollama's ``/v1``
+    has the same shape); None when the answer has no such list."""
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return None
+    rows = data.get("data") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        return None
+    ids = [str(row["id"]) for row in rows if isinstance(row, dict) and "id" in row]
+    return ids if ids or not rows else None  # rows without ids: shape unknown
+
+
+def model_listed(model: str, listed: list[str]) -> bool:
+    """Exact, Ollama's implicit tag ("llama3.1" is "llama3.1:latest"), or
+    Gemini's "models/" prefix."""
+    names = {name.removeprefix("models/") for name in listed}
+    return model.removeprefix("models/") in names or (
+        ":" not in model and f"{model}:latest" in names
+    )
 
 
 def _refused_schema(status: int, raw: bytes) -> bool:
@@ -188,6 +221,13 @@ def _json_lines(raw: bytes) -> list[dict[str, Any]]:
     return objects
 
 
+def _seconds(nanoseconds: object) -> float | None:
+    """Ollama's durations are nanoseconds."""
+    if isinstance(nanoseconds, (int, float)) and nanoseconds > 0:
+        return round(nanoseconds / 1e9, 3)
+    return None
+
+
 def parse_reply(raw: bytes) -> Reply:
     """A reply in any of the shapes the client may receive: Ollama's streamed
     lines or single object, OpenAI's server-sent events or single object."""
@@ -211,6 +251,9 @@ def parse_reply(raw: bytes) -> Reply:
                     reply.prompt_tokens = chunk.get("prompt_eval_count")
                     reply.completion_tokens = chunk.get("eval_count")
                     reply.finish_reason = chunk.get("done_reason")
+                    reply.load_seconds = _seconds(chunk.get("load_duration"))
+                    reply.prompt_seconds = _seconds(chunk.get("prompt_eval_duration"))
+                    reply.write_seconds = _seconds(chunk.get("eval_duration"))
             for choice in chunk.get("choices") or []:  # OpenAI
                 piece = choice.get("delta") or choice.get("message") or {}
                 parts.append(piece.get("content") or "")
@@ -238,12 +281,17 @@ class LLMClient:
 
     pending: tuple[dict[str, Any], bytes] | None = None
     warnings: list[str] = field(default_factory=list)
+    # The availability check; a short timeout, so a dead endpoint costs seconds.
+    probe: Transport | None = None
+    problem: str | None = None  # why ``available()`` last said no
 
     def __post_init__(self) -> None:
         if self.transport is None:
             self.transport = urllib_transport(
                 self.config.timeout, self.config.first_token_timeout
             )
+            if self.probe is None:
+                self.probe = urllib_transport(PROBE_TIMEOUT, PROBE_TIMEOUT)
 
     def _send(
         self, url: str, headers: dict[str, str], body: bytes | None
@@ -258,13 +306,33 @@ class LLMClient:
         return headers
 
     def available(self) -> bool:
+        """The endpoint answers within ``PROBE_TIMEOUT`` seconds and, for
+        Ollama, lists the configured model; ``problem`` says why not. Other
+        OpenAI-compatible servers list ids in their own form (Gemini's
+        "models/<name>", a llama.cpp file path, Azure's base models), so a
+        model missing from their list is only noted in ``problem``."""
+        root = re.sub(r"/v1$", "", self.config.base_url.rstrip("/"))
+        ollama = self.config.endpoint_api == "ollama"
+        url = f"{root}/v1/models" if ollama else f"{self.config.base_url}/models"
+        probe = self.probe or self.transport
+        assert probe is not None
         try:
-            status, _ = self._send(
-                f"{self.config.base_url}/models", self._headers(), None
-            )
-        except LLMUnavailable:
+            status, raw = probe(url, self._headers(), None)
+        except LLMUnavailable as error:
+            self.problem = f"no model endpoint at {self.config.base_url} ({error})"
             return False
-        return status == 200
+        if status != 200:
+            self.problem = f"{url} answered HTTP {status}"
+            return False
+        listed = listed_models(raw)
+        self.problem = None
+        if listed is not None and not model_listed(self.config.model, listed):
+            self.problem = (
+                f"model {self.config.model} is not listed at {self.config.base_url} "
+                f"(listed: {', '.join(listed[:10]) or 'none'})"
+            )
+            return not ollama
+        return True
 
     def _payload(
         self,
@@ -312,8 +380,8 @@ class LLMClient:
         """One chat completion that must come back as a JSON object. ``schema``
         is the reply's JSON schema, enforced by Ollama; a server that refuses
         it is asked again in plain JSON mode. With ``store=False`` the reply is
-        cached only when the caller ``accept``s it, so a draft that fails
-        validation is not replayed by every re-run."""
+        cached only when the caller ``accept``s it, so a reply that yields no
+        draft is not replayed by every re-run."""
         payload = self._payload(system, user, max_tokens, schema)
         status, raw, seconds, cached = self._exchange(payload)
         refused = _refused_schema(status, raw)
@@ -372,9 +440,15 @@ class LLMClient:
             "completion_tokens": reply.completion_tokens,
             "finish_reason": reply.finish_reason,
             "cached": cached,
+            "load_seconds": reply.load_seconds,
+            "prompt_seconds": reply.prompt_seconds,
+            "write_seconds": reply.write_seconds,
         }
-        if reply.completion_tokens and seconds > 0 and not cached:
-            exchange["tokens_per_second"] = round(reply.completion_tokens / seconds, 2)
+        # Writing speed: Ollama's writing time when it gives one, else the
+        # whole call (which includes loading the model and reading the prompt).
+        spent = reply.write_seconds or seconds
+        if reply.completion_tokens and spent > 0 and not cached:
+            exchange["tokens_per_second"] = round(reply.completion_tokens / spent, 2)
         self.exchanges.append(exchange)
         return exchange
 

@@ -13,27 +13,20 @@ from backend.models.trait import (
     TraitEntry,
 )
 
-from .phenotype import is_negative
-from .types import CheckResult, Document, ResolvedMarker
+from .phenotype import direction_words, is_negative, phrase_words
+from .types import CheckResult, Document, Effect, ResolvedMarker
 
-# Word counts measured on the original hand-written content.
-LENGTH_TARGETS: dict[str, tuple[int, int]] = {
-    "description": (11, 18),
-    "simple_summary": (11, 15),
-    "technical_summary": (22, 24),
-    "section": (33, 53),
-    "headline": (8, 11),
-    "tooltip": (17, 33),
-    "outcome_summary": (17, 26),
-}
-IDENTIFIER = re.compile(r"\b(?:rs\d+|GRCh3[78]|[A-Z][A-Z0-9]*\d[A-Z0-9]*)\b")
+# Names with digits: rsIDs, builds, gene symbols ("CYP1A2"), star alleles
+# ("*1F", "ALDH2*2") and enzyme subfamilies ("P450 1A2").
+IDENTIFIER = re.compile(
+    r"\b(?:rs\d+|GRCh3[78]|[A-Z][A-Z0-9]*\d[A-Z0-9]*)\b|\*\d+[A-Z]?\b|\b\d+[A-Z]\d+\b"
+)
 # Straight, curly, single and double quotation marks and primes compare equal.
 QUOTE_MARKS = str.maketrans({mark: '"' for mark in "'`‘’‚‛“”„‟′″"})
-INCLUDED_WORDING = re.compile(r"\bincluded (?:research|stud(?:y|ies))\b", re.IGNORECASE)
 # Quantities in words. "no", "one" and "two" stay allowed: they count allele
 # copies, which is how outcome texts must say it.
 NUMBER_WORDS = re.compile(
-    r"%|\b(?:percent(?:age)?s?|per cent|probabilit(?:y|ies)|odds(?: ratios?)?"
+    r"%|\b(?:percent(?:age)?s?|per cent|odds(?: ratios?)?"
     r"|risk scores?|chances?|hazard ratios?|relative risks?|fold"
     r"|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen"
     r"|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty"
@@ -48,10 +41,12 @@ NUMBER_WORDS = re.compile(
 NUMBER = re.compile(r"(?<![A-Za-z\d.,])\d+(?:[.,]\d+)*")
 COMPLEMENT = {"A": "T", "T": "A", "C": "G", "G": "C"}
 PALINDROMIC = ({"A", "T"}, {"C", "G"})
-
-
-def word_count(text: str) -> int:
-    return len(text.split())
+DECLARED_LOCATOR = "Curator declaration"  # the curator's effect as a finding
+SCAN_LOCATOR = " (sentence scan)"  # the end of a sentence-scan locator
+PICKED_NOTE = (
+    "Linked automatically by its title and abstract; the result follows the "
+    "curator's reading of the research."
+)
 
 
 def strip_identifiers(text: str) -> str:
@@ -79,28 +74,26 @@ def _warning(name: str, message: str) -> CheckResult:
     return CheckResult(name=name, level="warning", message=message)
 
 
-def _length(target: str, slot: str, text: str, results: list[CheckResult]) -> None:
-    low, high = LENGTH_TARGETS[target]
-    count = word_count(text)
-    if not low <= count <= high:
-        results.append(
-            _warning("length_target", f"{slot}: {count} words, target {low}-{high}")
-        )
-
-
 def check_entry(
     entry: TraitEntry,
     resolved: dict[str, ResolvedMarker],
     documents: Iterable[Document] = (),
+    *,
+    effect: Effect | None = None,
 ) -> list[CheckResult]:
+    """``effect`` is the curator's declaration the entry was drafted from (the
+    run's seed); without it the effect checks are skipped."""
     results: list[CheckResult] = []
     _check_markers(entry, resolved, results)
     _check_citations(entry, results)
-    _check_direction(entry, resolved, results)
+    if effect is not None:
+        _check_effect(entry, resolved, effect, results)
     _check_outcomes(entry, results)
     _check_texts(entry, results)
+    _check_educational(entry, results)
     _check_section_numbers(entry, results)
-    _check_lengths(entry, results)
+    # No word-count targets: the friendly texts are as long as they need to
+    # be, and the drafter cuts a model text at its length in characters.
     _check_quotes(entry, list(documents), results)
     _check_sources(entry, results)
     return results
@@ -171,25 +164,10 @@ def _check_citations(entry: TraitEntry, results: list[CheckResult]) -> None:
     for key, outcome in entry.interpretation.outcomes.items():
         if key not in (UNAVAILABLE, EDUCATIONAL) and not outcome.finding_ids:
             results.append(_error("uncited_outcome", f"outcome {key} cites nothing"))
-    if isinstance(entry.interpretation, DecisionTable):
-        primary = entry.interpretation.primary_marker
-        supported = any(
-            finding.support == "supports"
-            and finding.rsid == primary
-            and finding.allele is not None
-            for finding in entry.evidence.findings
-        )
-        if not supported:
-            results.append(
-                _error(
-                    "primary_without_support",
-                    f"no supporting finding names {primary} with an allele; the "
-                    "decision table rests on nothing",
-                )
-            )
     cited = {finding_id for _, ids in entry.citations() for finding_id in ids}
     for finding in entry.evidence.findings:
-        if finding.id not in cited:
+        # Context findings (titles, snippets, other traits) are background.
+        if finding.support == "supports" and finding.id not in cited:
             results.append(
                 _warning("unused_finding", f"finding {finding.id} is never cited")
             )
@@ -199,17 +177,6 @@ def _check_outcomes(entry: TraitEntry, results: list[CheckResult]) -> None:
     for key, outcome in entry.interpretation.outcomes.items():
         if key == UNAVAILABLE:
             continue
-        wording = " ".join(
-            [outcome.headline_tooltip, outcome.card_tooltip, outcome.outcome_summary]
-        )
-        if not INCLUDED_WORDING.search(wording):
-            results.append(
-                _error(
-                    "outcome_wording",
-                    f"outcome {key}: say 'in the included research' or "
-                    "'in the included studies'",
-                )
-            )
         fields = {
             "headline": outcome.headline,
             "headline_tooltip": outcome.headline_tooltip,
@@ -238,15 +205,14 @@ def _check_quantities(
         results.append(
             _error(
                 f"quantity_in_{kind}",
-                f"{slot}: no quantities or probabilities in {where} "
-                f"(found {', '.join(words)})",
+                f"{slot}: no quantities in {where} " f"(found {', '.join(words)})",
             )
         )
 
 
 def quantity_problem(text: str) -> str | None:
     """Why a text breaks the no-quantity rule of outcomes, summaries and
-    genotype meanings, or None. The model drafter's repair step uses it."""
+    genotype meanings, or None. The model drafter's sentence checks use it."""
     plain = strip_identifiers(text)
     if re.search(r"\d", plain):
         return "it has a number"
@@ -254,6 +220,40 @@ def quantity_problem(text: str) -> str | None:
     if words:
         return f"it has quantity words ({', '.join(words)})"
     return None
+
+
+def direction_problem(text: str, allowed: Iterable[str] = ()) -> str | None:
+    """Why a text gives a genotype a direction ("Faster caffeine metabolism"),
+    or None. Words of the trait's own name ("High ...") are allowed. An
+    educational entry derives no outcome, so its marker texts must not."""
+    words = direction_words(text) - set(phrase_words(" ".join(allowed)))
+    if words:
+        return f"it gives a direction ({', '.join(sorted(words))})"
+    return None
+
+
+def _check_educational(entry: TraitEntry, results: list[CheckResult]) -> None:
+    """An entry without a decision table says nothing about which genotype goes
+    with more or less of the trait: no direction words in its marker summaries,
+    genotype meanings or effects."""
+    if isinstance(entry.interpretation, DecisionTable):
+        return
+    for marker in entry.markers:
+        slots = {f"marker {marker.rsid}.summary": marker.summary}
+        for meaning in marker.genotype_meanings:
+            where = f"marker {marker.rsid} {meaning.genotype}"
+            slots[f"{where}.meaning"] = meaning.meaning
+            slots[f"{where}.effect"] = meaning.effect
+        for slot, text in slots.items():
+            problem = direction_problem(text, [entry.name])
+            if problem:
+                results.append(
+                    _error(
+                        "direction_in_educational",
+                        f"{slot}: {problem}, but no included finding sets one; "
+                        "describe the copies only",
+                    )
+                )
 
 
 def _check_texts(entry: TraitEntry, results: list[CheckResult]) -> None:
@@ -295,16 +295,7 @@ def _check_section_numbers(entry: TraitEntry, results: list[CheckResult]) -> Non
             if source is not None:
                 backing += [source.name, source.reference]
                 backing += [source.pmid or "", source.doi or ""]
-        cited = " ".join(backing)
-        unsupported = sorted(
-            {
-                number
-                for number in NUMBER.findall(strip_identifiers(section.body))
-                if not re.search(
-                    rf"(?<![\d.,]){re.escape(number)}(?![\d]|[.,]\d)", cited
-                )
-            }
-        )
+        unsupported = unsupported_numbers(section.body, " ".join(backing))
         if unsupported:
             results.append(
                 _warning(
@@ -314,6 +305,18 @@ def _check_section_numbers(entry: TraitEntry, results: list[CheckResult]) -> Non
                     "finding states it",
                 )
             )
+
+
+def unsupported_numbers(text: str, backing: str) -> list[str]:
+    """The numbers of a text (gene symbols and rsIDs aside) that ``backing``
+    does not state; "7" is not backed by "7.5" or "17"."""
+    return sorted(
+        {
+            number
+            for number in NUMBER.findall(strip_identifiers(text))
+            if not re.search(rf"(?<![\d.,]){re.escape(number)}(?![\d]|[.,]\d)", backing)
+        }
+    )
 
 
 def _on_pair(letter: str, pair: list[str]) -> str | None:
@@ -334,103 +337,130 @@ def _trait_allele(finding: Finding, pair: list[str], negative: bool) -> str | No
     return _on_pair(str(finding.allele), pair)
 
 
-def _check_direction(
-    entry: TraitEntry, resolved: dict[str, ResolvedMarker], results: list[CheckResult]
+def _check_effect(
+    entry: TraitEntry,
+    resolved: dict[str, ResolvedMarker],
+    effect: Effect,
+    results: list[CheckResult],
 ) -> None:
-    """The allele whose copies the table counts: every supporting finding of the
-    primary marker must point to that one allele, it must not rest on
-    model-extracted findings alone, and the reference allele gets a second look.
+    """The declaration is source-grounded and readable at the site; a
+    supporting finding that names the other allele is worth a read.
 
-    Every "supports" finding of the trait's polarity counts, whatever its
-    phenotype: "supports" means the finding goes with the trait, so one about
-    another phenotype ("alcohol consumption" for "alcohol flush reaction") that
-    names the other allele is mislabeled and the curator should make it
-    context."""
-    if not isinstance(entry.interpretation, DecisionTable):
+    - error: the declared PMID is not among the entry's sources;
+    - error: the declared marker was not resolved, or its allele (nor the
+      complement) is not at the site, so nothing can be counted;
+    - warning: a supporting finding of the declared marker, of the trait's
+      polarity, names the other allele of the studied pair."""
+    if effect.pmid is None:
+        _check_picked_paper(entry, effect, results)
+    elif all(source.pmid != effect.pmid for source in entry.evidence.sources):
+        results.append(
+            _error(
+                "effect_source_missing",
+                f"the declared effect cites PMID {effect.pmid}, which is not among "
+                "the entry's sources (the paper was not fetched); the decision "
+                "must rest on a paper the entry cites",
+            )
+        )
+    reference = resolved.get(effect.rsid)
+    if reference is None:
+        results.append(
+            _error(
+                "effect_marker_unresolved",
+                f"the declared marker {effect.rsid} was not resolved in RefSNP",
+            )
+        )
         return
-    primary = entry.primary_marker
-    if primary is None:
+    letter = effect.allele
+    if letter not in reference.alleles and COMPLEMENT[letter] not in reference.alleles:
+        results.append(
+            _error(
+                "effect_allele_not_at_site",
+                f"{effect.rsid}: the declared allele {letter} is neither at this "
+                f"site ({'/'.join(reference.alleles)}) nor the complement of one",
+            )
+        )
         return
+    marker = next((m for m in entry.markers if m.rsid == effect.rsid), None)
+    table = entry.interpretation
+    if marker is None or not isinstance(table, DecisionTable):
+        return
+    pair: list[str] = list(marker.alleles)
+    counted = _on_pair(letter, pair)
+    # A hand edit must not leave a table that reads another marker or allele.
+    two = next((r.genotype for r in table.rules if r.outcome == "two_copies"), None)
+    if table.primary_marker != effect.rsid or (
+        two is not None and (counted is None or set(two) != {counted})
+    ):
+        results.append(
+            _error(
+                "effect_not_decided",
+                f"the decision table reads {table.primary_marker} and counts "
+                f"{two[0] if two else 'no allele'}, but the declared effect is "
+                f"allele {counted or letter} of {effect.rsid}",
+            )
+        )
     negative = is_negative(entry.name)
-    by_allele: dict[str, list[Finding]] = {}
     for finding in entry.evidence.findings:
         if (
             finding.support != "supports"
-            or finding.rsid != primary.rsid
+            or finding.rsid != effect.rsid
             or finding.allele is None
         ):
             continue
-        letter = _trait_allele(finding, list(primary.alleles), negative)
-        if letter is not None:
-            by_allele.setdefault(letter, []).append(finding)
-    if len(by_allele) > 1:
-        named = "; ".join(
-            f"{letter} ({', '.join(f.id for f in items)})"
-            for letter, items in sorted(by_allele.items())
-        )
-        results.append(
-            _error(
-                "effect_allele_conflict",
-                f"{primary.rsid}: supporting findings point to different alleles "
-                f"for the trait after strand normalization: {named}; make the "
-                "findings that are not about the trait context",
+        named = _trait_allele(finding, pair, negative)
+        if named is not None and named != counted:
+            results.append(
+                _warning(
+                    "effect_disagreement",
+                    f"{finding.id} may disagree with the declared effect: it names "
+                    f"allele {finding.allele} of {effect.rsid}, the declaration "
+                    f"counts {counted}; read it",
+                )
             )
-        )
-    counted = next(
+
+
+def _check_picked_paper(
+    entry: TraitEntry, effect: Effect, results: list[CheckResult]
+) -> None:
+    """Without a PMID the run picks the effect's paper by its title: an error
+    when it found none, else a warning to read it, with the sentence of that
+    paper that names the allele, if the scan found one."""
+    declared = next(
         (
-            rule.genotype[0]
-            for rule in entry.interpretation.rules
-            if rule.outcome == "two_copies"
+            finding
+            for finding in entry.evidence.findings
+            if finding.locator == DECLARED_LOCATOR and finding.rsid == effect.rsid
         ),
         None,
     )
-    if counted is None:
+    if declared is None:
+        results.append(
+            _error(
+                "effect_source_missing", "no paper found for the effect; enter a PMID"
+            )
+        )
         return
-    backing = by_allele.get(counted, [])
-    if backing and all(finding.quote is not None for finding in backing):
-        results.append(
-            _warning(
-                "direction_from_model",
-                f"{primary.rsid}: the counted allele {counted} is named only by "
-                f"model-extracted findings ({', '.join(f.id for f in backing)}); "
-                "verify the quotes before approval",
-            )
-        )
-    reference = resolved.get(primary.rsid)
-    if reference is not None and counted == reference.reference_allele:
-        results.append(
-            _warning(
-                "counted_reference_allele",
-                f"{primary.rsid}: the counted allele {counted} is the reference "
-                "allele; check that the source reports it as the effect allele",
-            )
-        )
-
-
-def _check_lengths(entry: TraitEntry, results: list[CheckResult]) -> None:
-    texts = entry.texts
-    _length("description", "texts.description", texts.description, results)
-    _length("simple_summary", "texts.simple_summary", texts.simple_summary, results)
-    _length(
-        "technical_summary", "texts.technical_summary", texts.technical_summary, results
+    source = next(s for s in entry.evidence.sources if s.id == declared.source_id)
+    title = source.notes.replace(PICKED_NOTE, "").strip()
+    message = (
+        f"the run cited the effect to {source.name}, {title!r}; check that it "
+        "states the effect (or enter a PMID)"
     )
-    for slot, section in entry.sections():
-        _length("section", slot, section.body, results)
-    for key, outcome in entry.interpretation.outcomes.items():
-        _length("headline", f"outcome {key}.headline", outcome.headline, results)
-        _length(
-            "tooltip",
-            f"outcome {key}.headline_tooltip",
-            outcome.headline_tooltip,
-            results,
-        )
-        _length("tooltip", f"outcome {key}.card_tooltip", outcome.card_tooltip, results)
-        _length(
-            "outcome_summary",
-            f"outcome {key}.outcome_summary",
-            outcome.outcome_summary,
-            results,
-        )
+    sentence = next(
+        (
+            finding.quote
+            for finding in entry.evidence.findings
+            if finding.source_id == source.id
+            and finding.locator.endswith(SCAN_LOCATOR)
+            and finding.allele == declared.allele
+            and finding.quote
+        ),
+        None,
+    )
+    if sentence:
+        message += f'. It says: "{sentence}"'
+    results.append(_warning("effect_paper_picked", message))
 
 
 def _check_quotes(
@@ -446,7 +476,9 @@ def _check_quotes(
         document = by_pmid.get(source.pmid or "")
         if document is None:
             continue  # nothing fetched to compare with; the locator still names it
-        haystack = normalize_text(document.abstract + " " + (document.full_text or ""))
+        # A snippet may be the paper's title, so the title counts as its text.
+        text = [document.title, document.abstract, document.full_text or ""]
+        haystack = normalize_text(" ".join(text))
         if normalize_text(finding.quote) not in haystack:
             results.append(
                 _error(
@@ -459,6 +491,8 @@ def _check_quotes(
 
 def _check_sources(entry: TraitEntry, results: list[CheckResult]) -> None:
     for source in entry.evidence.sources:
+        if source.id.startswith("dbsnp_"):
+            continue  # a dbSNP record never has a PMID
         if not source.pmid and not source.doi:
             results.append(
                 _warning(

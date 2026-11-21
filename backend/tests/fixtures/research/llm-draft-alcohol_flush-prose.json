@@ -1,0 +1,106 @@
+{
+  "_meta": {
+    "fixture": "TEST FIXTURE for backend/tests/unit/research/test_draft.py: a hand-written model reply in the DraftProse shape the prompt asks for, for the fakes inputs (rs671, results No flush / Flushes / Flushes), with the section counts of the hand-written alcohol entry (3/4/3/3/4). The drafter drops this key. This is not catalog content; nothing here was reviewed or approved."
+  },
+  "description": "Some people's faces turn red soon after a drink of alcohol.",
+  "simple_summary": "A change in one gene decides whether alcohol makes your face flush.",
+  "technical_summary": "The A allele of rs671 in ALDH2 slows the breakdown of acetaldehyde, which causes the flush.",
+  "simple": [
+    {
+      "title": "A red face after a drink",
+      "body": "When you drink alcohol, your body turns it into acetaldehyde, a substance that widens blood vessels in the skin. Most people clear it quickly. Some people clear it slowly, and their cheeks turn warm and red."
+    },
+    {
+      "title": "Why people talk about it",
+      "body": "The reaction is easy to see across a dinner table, so friends often point it out. It has a nickname, the Asian flush, because it is common in East Asia."
+    },
+    {
+      "title": "A common mix-up",
+      "body": "Many think a red face means someone has had too much. In fact it can appear after a single glass, long before anyone is drunk."
+    }
+  ],
+  "genetic": [
+    {
+      "title": "How your copies decide it",
+      "body": "Everyone has two copies of the ALDH2 gene, one from each parent. The marker rs671 sits inside it and reads G or A on each copy."
+    },
+    {
+      "title": "A weaker enzyme",
+      "body": "The A allele builds an enzyme that hardly works. Even one such copy is enough to slow the whole enzyme down."
+    },
+    {
+      "title": "What builds up",
+      "body": "With a slow enzyme, acetaldehyde stays in the blood for longer after drinking. That leftover acetaldehyde is what widens the small vessels in the face."
+    },
+    {
+      "title": "From letters to your result",
+      "body": "People with no A allele get the result No flush. People with one or two copies get the result Flushes."
+    }
+  ],
+  "technical": [
+    {
+      "title": "The enzyme behind it",
+      "body": "ALDH2 is the main enzyme that turns acetaldehyde into harmless acetate in the liver. The A allele swaps one building block of the protein, so it can no longer do this job well."
+    },
+    {
+      "title": "Why one marker matters so much",
+      "body": "Most traits depend on many small genetic nudges. Here a single change switches off most of the enzyme, which is why one marker explains so much."
+    },
+    {
+      "title": "What else plays a part",
+      "body": "Other alcohol genes, how fast someone drinks and whether they have eaten also shape the reaction. This entry reads only the ALDH2 marker."
+    }
+  ],
+  "practical_takeaway": [
+    {
+      "title": "What people notice",
+      "body": "People who flush often notice warm cheeks, a fast heartbeat or a headache soon after a small drink."
+    },
+    {
+      "title": "Without the variant",
+      "body": "People without the A allele rarely notice anything like this, even after a few glasses."
+    },
+    {
+      "title": "What the result does not say",
+      "body": "A result of No flush does not mean alcohol is harmless for you. It only means the classic ALDH2 variant was not found in your file."
+    }
+  ],
+  "research_spotlight": [
+    {
+      "title": "What the research found",
+      "body": "Studies of liver samples from Japanese subjects found that the inactive allele is dominant, so one copy was enough to change how the enzyme worked."
+    },
+    {
+      "title": "Seen in large groups",
+      "body": "Later surveys of drinkers in East Asia found the variant far more often among people who reported flushing."
+    },
+    {
+      "title": "Why researchers care",
+      "body": "Because flushing tracks acetaldehyde, the variant helps researchers study how alcohol affects health."
+    },
+    {
+      "title": "A favourite teaching example",
+      "body": "Teachers like this trait because it links a gene, an enzyme and a visible reaction in one short story."
+    }
+  ],
+  "marker_summaries": {
+    "rs671": "rs671 is a single-letter change in ALDH2 that slows the breakdown of acetaldehyde."
+  },
+  "outcomes": {
+    "no_copies": {
+      "headline": "You probably have no flush reaction after alcohol.",
+      "headline_tooltip": "Both of your ALDH2 copies make a working enzyme, so acetaldehyde is cleared quickly.",
+      "outcome_summary": "A drink is unlikely to make your face turn red."
+    },
+    "one_copy": {
+      "headline": "Your face probably flushes after a drink of alcohol.",
+      "headline_tooltip": "One copy of the A allele is enough to slow your ALDH2 enzyme, so acetaldehyde builds up.",
+      "outcome_summary": "You may notice warm, red cheeks soon after a drink."
+    },
+    "two_copies": {
+      "headline": "Your face very probably flushes after drinking alcohol.",
+      "headline_tooltip": "Both of your copies carry the A allele, so your ALDH2 enzyme barely works.",
+      "outcome_summary": "Even a little alcohol can make your face red and your heart beat faster."
+    }
+  }
+}

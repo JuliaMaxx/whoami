@@ -23,14 +23,20 @@ from backend.models.api import (
     EntryDetail,
     EntryLocation,
     EntrySummary,
+    RunSummary,
 )
 from backend.models.trait import Review, TraitEntry, approve, content_sha256
 from backend.services.catalog import CATALOG_ROOT, trait_detail
 from backend.services.experiment.diff import diff_entries
 from backend.services.research import refsnp
 from backend.services.research.checks import check_entry
-from backend.services.research.run import CACHE_DIR, DRAFTS_DIR, RUNS_DIR
-from backend.services.research.types import ResolvedMarker
+from backend.services.research.run import CACHE_DIR, DRAFTS_DIR, INPUTS_FILE, RUNS_DIR
+from backend.services.research.types import (
+    Effect,
+    ResolvedMarker,
+    RunInputs,
+    RunRecord,
+)
 
 LOCATIONS: tuple[EntryLocation, ...] = ("drafts", "pipeline", "manual")
 CATALOGS: tuple[CatalogName, ...] = ("pipeline", "manual")
@@ -125,6 +131,7 @@ def write_entry(path: Path, entry: TraitEntry) -> None:
     path.write_text(
         json.dumps(entry.model_dump(mode="json"), indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
+        newline="\n",
     )
 
 
@@ -185,13 +192,27 @@ def cached_markers(
     return resolved
 
 
+def run_effect(run_dir: Path | None) -> Effect | None:
+    """The effect the run's seed declared, if the run folder still has it."""
+    if run_dir is None:
+        return None
+    try:
+        inputs = RunInputs.model_validate_json(
+            (run_dir / INPUTS_FILE).read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError):
+        return None
+    return inputs.seed.effect
+
+
 def checks_for(entry: TraitEntry, paths: CuratorPaths) -> list[CheckItem]:
     """The automatic checks. A marker with no RefSNP record in the cache or the
     entry's run folder is a warning, not an error; a record that is there but
     does not support the marker stays an error."""
     run_dir = run_folder(entry, paths.runs_dir)
     items = []
-    for result in check_entry(entry, cached_markers(entry, paths.cache_dir, run_dir)):
+    resolved = cached_markers(entry, paths.cache_dir, run_dir)
+    for result in check_entry(entry, resolved, effect=run_effect(run_dir)):
         level = result.level
         message = result.message
         if result.name == "marker_unresolved":
@@ -374,6 +395,98 @@ def approve_entry(
         source.unlink()
     digest = approved.review.approved_sha256 or ""
     return summarize(chosen, target, approved, checks), target, digest
+
+
+# -- saved runs: list them, read a run's draft and use it as the trait's draft --
+
+
+def run_path(paths: CuratorPaths, run_id: str) -> Path:
+    """``runs/<run_id>`` when it is a plain folder name of an existing run."""
+    if not run_id or Path(run_id).name != run_id or run_id in {".", ".."}:
+        raise EntryNotFound(f"{run_id!r} is not a run id")
+    folder = paths.runs_dir / run_id
+    if not (folder / "run.json").is_file():
+        raise EntryNotFound(f"no run {run_id}")
+    return folder
+
+
+def read_run(folder: Path) -> RunRecord:
+    return RunRecord.model_validate_json((folder / "run.json").read_text("utf-8"))
+
+
+def list_runs(paths: CuratorPaths, trait_id: str) -> list[RunSummary]:
+    """The trait's saved runs, newest first; an unreadable run is skipped."""
+    paths.path("drafts", trait_id)  # a plain trait id, or EntryNotFound
+    summaries = []
+    folders = paths.runs_dir.glob(f"{trait_id}-*") if paths.runs_dir.is_dir() else []
+    for folder in folders:
+        try:
+            record = read_run(folder)
+        except (OSError, ValueError):
+            continue
+        if record.trait_id != trait_id:
+            continue  # "eye_color-..." also matches "eye_color_shade-..."
+        draft = folder / "draft.json"
+        sections = 0
+        if draft.is_file():
+            try:
+                sections = len(list(read_entry(draft).sections()))
+            except CuratorError:
+                pass
+        summaries.append(
+            RunSummary(
+                run_id=record.run_id,
+                trait_id=record.trait_id,
+                started_at=record.started_at,
+                seconds=record.seconds,
+                drafter=record.drafter,
+                # A run whose model failed was drafted by the template.
+                model=(
+                    record.llm.model if record.drafter == "llm" and record.llm else None
+                ),
+                sections=sections,
+                template_slots=record.tally.get("slots_template", 0),
+                has_draft=draft.is_file(),
+                error=record.error,
+                metrics=record.metrics,
+            )
+        )
+    return sorted(summaries, key=lambda summary: summary.started_at, reverse=True)
+
+
+def run_draft(paths: CuratorPaths, run_id: str) -> TraitEntry:
+    draft = run_path(paths, run_id) / "draft.json"
+    if not draft.is_file():
+        raise EntryNotFound(f"run {run_id} wrote no draft")
+    return read_entry(draft)
+
+
+def use_run_draft(paths: CuratorPaths, run_id: str) -> EntrySummary:
+    """Copy a run's draft over the trait's draft in the drafts folder."""
+    entry = run_draft(paths, run_id)
+    target = paths.path("drafts", entry.id)
+    write_entry(target, entry)
+    return get_entry(paths, "drafts", entry.id).summary
+
+
+def drafting_seconds(paths: CuratorPaths) -> dict[str, list[float]]:
+    """Per model name, how long each of its finished model drafts took. A
+    draft answered from the reply cache took no model time and is left out."""
+    seconds: dict[str, list[float]] = {}
+    folders = paths.runs_dir.glob("*/run.json") if paths.runs_dir.is_dir() else []
+    for path in folders:
+        try:
+            record = read_run(path.parent)
+        except (OSError, ValueError):
+            continue
+        step = next((s for s in record.steps if s.name == "draft_llm"), None)
+        if not (
+            record.drafter == "llm" and record.llm and step and step.status == "ok"
+        ):
+            continue
+        if not any(exchange.cached for exchange in record.llm.exchanges):
+            seconds.setdefault(record.llm.model, []).append(step.seconds)
+    return seconds
 
 
 def first_pass_path(paths: CuratorPaths, trait_id: str) -> Path:

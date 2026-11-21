@@ -1,30 +1,13 @@
 {
   "$defs": {
-    "DraftMeaning": {
+    "OutcomeProse": {
       "additionalProperties": false,
+      "description": "The words of one result: why (tooltip), what it means (summary) and,\nwhen the curator left it blank, the headline. Its key, tone, label, card\ntooltip and citations are the code's.",
       "properties": {
-        "rsid": {
-          "pattern": "^rs\\d+$",
-          "title": "Rsid",
-          "type": "string"
-        },
-        "genotype": {
-          "title": "Genotype",
-          "type": "string"
-        },
-        "meaning": {
-          "minLength": 1,
-          "title": "Meaning",
-          "type": "string"
-        },
-        "effect": {
-          "minLength": 1,
-          "title": "Effect",
-          "type": "string"
-        },
-        "outcome": {
+        "headline": {
           "anyOf": [
             {
+              "minLength": 1,
               "type": "string"
             },
             {
@@ -32,100 +15,27 @@
             }
           ],
           "default": null,
-          "title": "Outcome"
-        }
-      },
-      "required": [
-        "rsid",
-        "genotype",
-        "meaning",
-        "effect"
-      ],
-      "title": "DraftMeaning",
-      "type": "object"
-    },
-    "DraftOutcome": {
-      "additionalProperties": false,
-      "properties": {
-        "key": {
-          "pattern": "^[a-z0-9_]+$",
-          "title": "Key",
-          "type": "string"
-        },
-        "tone": {
-          "enum": [
-            "likely",
-            "less_likely",
-            "uncertain"
-          ],
-          "title": "Tone",
-          "type": "string"
-        },
-        "label": {
-          "minLength": 1,
-          "title": "Label",
-          "type": "string"
-        },
-        "headline": {
-          "minLength": 1,
-          "title": "Headline",
-          "type": "string"
+          "title": "Headline"
         },
         "headline_tooltip": {
           "minLength": 1,
           "title": "Headline Tooltip",
           "type": "string"
         },
-        "card_tooltip": {
-          "minLength": 1,
-          "title": "Card Tooltip",
-          "type": "string"
-        },
         "outcome_summary": {
           "minLength": 1,
           "title": "Outcome Summary",
           "type": "string"
-        },
-        "finding_ids": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Finding Ids",
-          "type": "array"
         }
       },
       "required": [
-        "key",
-        "tone",
-        "label",
-        "headline",
         "headline_tooltip",
-        "card_tooltip",
         "outcome_summary"
       ],
-      "title": "DraftOutcome",
+      "title": "OutcomeProse",
       "type": "object"
     },
-    "DraftRule": {
-      "additionalProperties": false,
-      "properties": {
-        "genotype": {
-          "title": "Genotype",
-          "type": "string"
-        },
-        "outcome": {
-          "title": "Outcome",
-          "type": "string"
-        }
-      },
-      "required": [
-        "genotype",
-        "outcome"
-      ],
-      "title": "DraftRule",
-      "type": "object"
-    },
-    "DraftSection": {
+    "SectionProse": {
       "additionalProperties": false,
       "properties": {
         "title": {
@@ -137,26 +47,26 @@
           "minLength": 1,
           "title": "Body",
           "type": "string"
-        },
-        "finding_ids": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Finding Ids",
-          "type": "array"
         }
       },
       "required": [
         "title",
         "body"
       ],
-      "title": "DraftSection",
+      "title": "SectionProse",
       "type": "object"
     }
   },
   "additionalProperties": false,
-  "description": "Everything a drafter writes. Keys of ``marker_summaries`` are rsIDs.",
+  "description": "What the model drafter writes, in the order of the result page (the\nreader's own result first, then the trait): the schema the model sees\n(``curation/prompts/draft-entry.schema.json``); ``draft.prose_schema``\nadds the plan's outcome keys and rsIDs as required keys, and how many\nsections each layer has (``draft.SECTION_COUNTS``). No finding ids,\nkeywords or limitations (the code's).",
   "properties": {
+    "outcomes": {
+      "additionalProperties": {
+        "$ref": "#/$defs/OutcomeProse"
+      },
+      "title": "Outcomes",
+      "type": "object"
+    },
     "description": {
       "minLength": 1,
       "title": "Description",
@@ -172,14 +82,9 @@
       "title": "Technical Summary",
       "type": "string"
     },
-    "model_limit_summary": {
-      "minLength": 1,
-      "title": "Model Limit Summary",
-      "type": "string"
-    },
     "simple": {
       "items": {
-        "$ref": "#/$defs/DraftSection"
+        "$ref": "#/$defs/SectionProse"
       },
       "minItems": 1,
       "title": "Simple",
@@ -187,7 +92,7 @@
     },
     "genetic": {
       "items": {
-        "$ref": "#/$defs/DraftSection"
+        "$ref": "#/$defs/SectionProse"
       },
       "minItems": 1,
       "title": "Genetic",
@@ -195,7 +100,7 @@
     },
     "technical": {
       "items": {
-        "$ref": "#/$defs/DraftSection"
+        "$ref": "#/$defs/SectionProse"
       },
       "minItems": 1,
       "title": "Technical",
@@ -203,7 +108,7 @@
     },
     "practical_takeaway": {
       "items": {
-        "$ref": "#/$defs/DraftSection"
+        "$ref": "#/$defs/SectionProse"
       },
       "minItems": 1,
       "title": "Practical Takeaway",
@@ -211,33 +116,10 @@
     },
     "research_spotlight": {
       "items": {
-        "$ref": "#/$defs/DraftSection"
+        "$ref": "#/$defs/SectionProse"
       },
       "minItems": 1,
       "title": "Research Spotlight",
-      "type": "array"
-    },
-    "evidence_level": {
-      "enum": [
-        "strong",
-        "moderate",
-        "limited"
-      ],
-      "title": "Evidence Level",
-      "type": "string"
-    },
-    "evidence_rationale": {
-      "minLength": 1,
-      "title": "Evidence Rationale",
-      "type": "string"
-    },
-    "keywords": {
-      "items": {
-        "minLength": 1,
-        "type": "string"
-      },
-      "minItems": 1,
-      "title": "Keywords",
       "type": "array"
     },
     "marker_summaries": {
@@ -247,89 +129,20 @@
       },
       "title": "Marker Summaries",
       "type": "object"
-    },
-    "marker_finding_ids": {
-      "additionalProperties": {
-        "items": {
-          "type": "string"
-        },
-        "type": "array"
-      },
-      "title": "Marker Finding Ids",
-      "type": "object"
-    },
-    "genotype_meanings": {
-      "items": {
-        "$ref": "#/$defs/DraftMeaning"
-      },
-      "minItems": 1,
-      "title": "Genotype Meanings",
-      "type": "array"
-    },
-    "strategy": {
-      "enum": [
-        "decision_table",
-        "educational"
-      ],
-      "title": "Strategy",
-      "type": "string"
-    },
-    "primary_marker": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Primary Marker"
-    },
-    "rules": {
-      "items": {
-        "$ref": "#/$defs/DraftRule"
-      },
-      "title": "Rules",
-      "type": "array"
-    },
-    "outcomes": {
-      "items": {
-        "$ref": "#/$defs/DraftOutcome"
-      },
-      "minItems": 1,
-      "title": "Outcomes",
-      "type": "array"
-    },
-    "limitations": {
-      "items": {
-        "minLength": 1,
-        "type": "string"
-      },
-      "minItems": 1,
-      "title": "Limitations",
-      "type": "array"
     }
   },
   "required": [
+    "outcomes",
     "description",
     "simple_summary",
     "technical_summary",
-    "model_limit_summary",
     "simple",
     "genetic",
     "technical",
     "practical_takeaway",
     "research_spotlight",
-    "evidence_level",
-    "evidence_rationale",
-    "keywords",
-    "marker_summaries",
-    "genotype_meanings",
-    "strategy",
-    "outcomes",
-    "limitations"
+    "marker_summaries"
   ],
-  "title": "DraftContent",
+  "title": "DraftProse",
   "type": "object"
 }

@@ -733,7 +733,7 @@
           "curator"
         ],
         "summary": "Run Research",
-        "description": "Synchronous on purpose: a curator starts it and waits for the draft.",
+        "description": "Answers when the draft is written. The run goes on in a worker thread\nwhen the client goes away (a closed tab), so the draft still appears.",
         "operationId": "run_research_curator_research_post",
         "requestBody": {
           "content": {
@@ -768,10 +768,463 @@
           }
         }
       }
+    },
+    "/curator/models": {
+      "get": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "List Models",
+        "operationId": "list_models_curator_models_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ModelInfo"
+                  },
+                  "type": "array",
+                  "title": "Response List Models Curator Models Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/curator/runs": {
+      "get": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "List Runs",
+        "operationId": "list_runs_curator_runs_get",
+        "parameters": [
+          {
+            "name": "trait_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trait Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RunSummary"
+                  },
+                  "title": "Response List Runs Curator Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/curator/runs/{run_id}/draft": {
+      "get": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "Read Run Draft",
+        "operationId": "read_run_draft_curator_runs__run_id__draft_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TraitEntry-Output"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/curator/runs/{run_id}/redraft": {
+      "post": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "Redraft Run",
+        "description": "A new run of the same trait from this run's saved responses (no new\nsearches), drafted by the chosen model; every model reads the same input.\nThe trait's draft in the drafts folder is kept; \"use\" replaces it.",
+        "operationId": "redraft_run_curator_runs__run_id__redraft_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedraftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/curator/runs/{run_id}/use": {
+      "post": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "Use Run Draft",
+        "operationId": "use_run_draft_curator_runs__run_id__use_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntrySummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/curator/refsnp/{rsid}": {
+      "get": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "Read Refsnp",
+        "description": "dbSNP's gene and alleles for the seed form; cached like a run's.",
+        "operationId": "read_refsnp_curator_refsnp__rsid__get",
+        "parameters": [
+          {
+            "name": "rsid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rsid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefSnpInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/curator/seeds": {
+      "get": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "List Seeds",
+        "operationId": "list_seeds_curator_seeds_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Seed-Output"
+                  },
+                  "type": "array",
+                  "title": "Response List Seeds Curator Seeds Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/curator/seeds/{trait_id}": {
+      "get": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "Read Seed",
+        "operationId": "read_seed_curator_seeds__trait_id__get",
+        "parameters": [
+          {
+            "name": "trait_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trait Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Seed-Output"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "Put Seed",
+        "description": "Save the form's seed with the ticked suggestions added.",
+        "operationId": "put_seed_curator_seeds__trait_id__put",
+        "parameters": [
+          {
+            "name": "trait_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trait Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSeedRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Seed-Output"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/curator/discover": {
+      "post": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "Discover",
+        "description": "Run the searches for the form's seed and return suggestions. No model,\nno draft and no change to the seeds file; only a run folder is written.",
+        "operationId": "discover_curator_discover_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscoverRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoverResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AlleleChoice": {
+        "properties": {
+          "allele": {
+            "type": "string",
+            "title": "Allele"
+          },
+          "pair": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pair"
+          },
+          "genotypes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Genotypes"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "allele",
+          "pair",
+          "genotypes"
+        ],
+        "title": "AlleleChoice",
+        "description": "One letter the curator may pick for a marker: the studied pair it\ngives, its genotypes with no, one and two copies of the letter (the form's\nlabels) and the A/T or C/G warning."
+      },
       "AnalysisResponse": {
         "properties": {
           "upload": {
@@ -862,6 +1315,31 @@
           "approved_sha256"
         ],
         "title": "ApproveResponse"
+      },
+      "Background": {
+        "properties": {
+          "genes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Genes"
+          },
+          "wiki_title": {
+            "type": "string",
+            "title": "Wiki Title",
+            "default": ""
+          },
+          "everyday": {
+            "type": "string",
+            "title": "Everyday",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Background",
+        "description": "Plain-language background for the drafting prompt (``background.py``):\nNCBI Gene summaries by gene symbol and the trait's everyday Wikipedia\ntext. The prompt reads it; no finding cites it."
       },
       "Body_analyze_dna_analyze__post": {
         "properties": {
@@ -1051,6 +1529,40 @@
         "title": "DecisionTable",
         "description": "Genotype of the primary marker -> outcome key. Nothing is scored."
       },
+      "DiscoverRequest": {
+        "properties": {
+          "seed": {
+            "$ref": "#/components/schemas/Seed-Input"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 20
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "seed"
+        ],
+        "title": "DiscoverRequest",
+        "description": "A seed as the form holds it; discovery saves nothing."
+      },
+      "DiscoverResponse": {
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/RunRecord"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run"
+        ],
+        "title": "DiscoverResponse"
+      },
       "Educational": {
         "properties": {
           "strategy": {
@@ -1074,6 +1586,160 @@
         ],
         "title": "Educational",
         "description": "Shown and explained, but no personal outcome is derived from a genotype."
+      },
+      "Effect-Input": {
+        "properties": {
+          "rsid": {
+            "type": "string",
+            "pattern": "^rs\\d+$",
+            "title": "Rsid"
+          },
+          "allele": {
+            "type": "string",
+            "enum": [
+              "A",
+              "C",
+              "G",
+              "T"
+            ],
+            "title": "Allele"
+          },
+          "results": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Results"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "means": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Means"
+          },
+          "inheritance": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "dominant",
+                  "recessive",
+                  "unclear"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inheritance"
+          },
+          "pmid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pmid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rsid",
+          "allele"
+        ],
+        "title": "Effect",
+        "description": "The curator's statement of what the trait reads: the allele whose copies\ncount, a short result per genotype, and optionally the paper it is taken\nfrom (without one the run picks a paper).\n\n``allele`` is on the forward strand (as RefSNP lists the alleles).\n``means`` and ``inheritance`` are the older form of the statement; they\nstay optional so saved run inputs still load, and drafting no longer\nreads them: it needs ``results``."
+      },
+      "Effect-Output": {
+        "properties": {
+          "rsid": {
+            "type": "string",
+            "pattern": "^rs\\d+$",
+            "title": "Rsid"
+          },
+          "allele": {
+            "type": "string",
+            "enum": [
+              "A",
+              "C",
+              "G",
+              "T"
+            ],
+            "title": "Allele"
+          },
+          "results": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Results"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "means": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Means"
+          },
+          "inheritance": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "dominant",
+                  "recessive",
+                  "unclear"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inheritance"
+          },
+          "pmid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pmid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rsid",
+          "allele"
+        ],
+        "title": "Effect",
+        "description": "The curator's statement of what the trait reads: the allele whose copies\ncount, a short result per genotype, and optionally the paper it is taken\nfrom (without one the run picks a paper).\n\n``allele`` is on the forward strand (as RefSNP lists the alleles).\n``means`` and ``inheritance`` are the older form of the statement; they\nstay optional so saved run inputs still load, and drafting no longer\nreads them: it needs ``results``."
       },
       "EntryDetail": {
         "properties": {
@@ -1533,6 +2199,39 @@
             "type": "boolean",
             "title": "Cached",
             "default": false
+          },
+          "load_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Load Seconds"
+          },
+          "prompt_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Seconds"
+          },
+          "write_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Write Seconds"
           }
         },
         "additionalProperties": false,
@@ -1836,6 +2535,78 @@
         ],
         "title": "MarkerStatusItem"
       },
+      "ModelInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "default": {
+            "type": "boolean",
+            "title": "Default"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "runs": {
+            "type": "integer",
+            "title": "Runs",
+            "default": 0
+          },
+          "median_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Seconds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "provider",
+          "model",
+          "notes",
+          "default",
+          "available"
+        ],
+        "title": "ModelInfo",
+        "description": "One model the curator can draft with, and whether it can be used now."
+      },
       "Outcome": {
         "properties": {
           "tone": {
@@ -2045,6 +2816,85 @@
         ],
         "title": "Provenance"
       },
+      "RedraftRequest": {
+        "properties": {
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RedraftRequest",
+        "description": "Draft a saved run again with another model, from the same research."
+      },
+      "RefSnpInfo": {
+        "properties": {
+          "rsid": {
+            "type": "string",
+            "title": "Rsid"
+          },
+          "gene": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gene"
+          },
+          "reference_allele": {
+            "type": "string",
+            "title": "Reference Allele"
+          },
+          "alleles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Alleles"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/AlleleChoice"
+            },
+            "type": "array",
+            "title": "Choices"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rsid",
+          "gene",
+          "reference_allele",
+          "alleles",
+          "choices",
+          "url"
+        ],
+        "title": "RefSnpInfo",
+        "description": "What dbSNP says about one rsID, for the seed form."
+      },
       "ResearchRequest": {
         "properties": {
           "trait": {
@@ -2058,6 +2908,17 @@
             "title": "Use Llm",
             "default": true
           },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
           "overwrite": {
             "type": "boolean",
             "title": "Overwrite",
@@ -2068,7 +2929,7 @@
             "maximum": 20.0,
             "minimum": 1.0,
             "title": "Limit",
-            "default": 10
+            "default": 20
           }
         },
         "additionalProperties": false,
@@ -2112,6 +2973,57 @@
           "draft"
         ],
         "title": "ResearchResponse"
+      },
+      "Result": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 24,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label"
+        ],
+        "title": "Result",
+        "description": "The curator's short result for one genotype (\"Fast\") and, optionally,\nits headline (\"You probably break down caffeine quickly\")."
+      },
+      "Results": {
+        "properties": {
+          "no_copies": {
+            "$ref": "#/components/schemas/Result"
+          },
+          "one_copy": {
+            "$ref": "#/components/schemas/Result"
+          },
+          "two_copies": {
+            "$ref": "#/components/schemas/Result"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "no_copies",
+          "one_copy",
+          "two_copies"
+        ],
+        "title": "Results",
+        "description": "One result per count of the allele that counts."
       },
       "Review": {
         "properties": {
@@ -2493,6 +3405,51 @@
               }
             ],
             "title": "Error"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/Suggestion-Output"
+            },
+            "type": "array",
+            "title": "Suggestions"
+          },
+          "snippet_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Snippet Ids"
+          },
+          "background": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Background"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tally": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Tally"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Metrics"
           }
         },
         "additionalProperties": false,
@@ -2505,6 +3462,101 @@
         ],
         "title": "RunRecord",
         "description": "``run.json``: what happened, how long each step took, what went wrong."
+      },
+      "RunSummary": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "trait_id": {
+            "type": "string",
+            "title": "Trait Id"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          },
+          "drafter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drafter"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "sections": {
+            "type": "integer",
+            "title": "Sections"
+          },
+          "template_slots": {
+            "type": "integer",
+            "title": "Template Slots"
+          },
+          "has_draft": {
+            "type": "boolean",
+            "title": "Has Draft"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Metrics"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run_id",
+          "trait_id",
+          "started_at",
+          "seconds",
+          "drafter",
+          "model",
+          "sections",
+          "template_slots",
+          "has_draft"
+        ],
+        "title": "RunSummary",
+        "description": "One saved run of a trait, newest first in a list."
       },
       "SaveEntryRequest": {
         "properties": {
@@ -2524,6 +3576,27 @@
           "expected_sha256"
         ],
         "title": "SaveEntryRequest"
+      },
+      "SaveSeedRequest": {
+        "properties": {
+          "seed": {
+            "$ref": "#/components/schemas/Seed-Input"
+          },
+          "accepted": {
+            "items": {
+              "$ref": "#/components/schemas/Suggestion-Input"
+            },
+            "type": "array",
+            "title": "Accepted"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "seed"
+        ],
+        "title": "SaveSeedRequest",
+        "description": "The form's seed plus the suggestions the curator ticked."
       },
       "SearchResponse": {
         "properties": {
@@ -2634,6 +3707,252 @@
         ],
         "title": "SectionView"
       },
+      "Seed-Input": {
+        "properties": {
+          "trait_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$",
+            "title": "Trait Id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "nutrition",
+              "appearance",
+              "health",
+              "behavior"
+            ],
+            "title": "Category"
+          },
+          "synonyms": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Synonyms"
+          },
+          "keywords": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Keywords"
+          },
+          "rsids": {
+            "items": {
+              "type": "string",
+              "pattern": "^rs\\d+$"
+            },
+            "type": "array",
+            "title": "Rsids"
+          },
+          "pmids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pmids"
+          },
+          "gwas_terms": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Gwas Terms"
+          },
+          "phenotype_terms": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Phenotype Terms"
+          },
+          "allele_aliases": {
+            "patternProperties": {
+              "^rs\\d+$": {
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "A",
+                    "C",
+                    "G",
+                    "T"
+                  ]
+                },
+                "propertyNames": {
+                  "minLength": 1
+                },
+                "type": "object"
+              }
+            },
+            "type": "object",
+            "title": "Allele Aliases"
+          },
+          "effect": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Effect-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "trait_id",
+          "name",
+          "category"
+        ],
+        "title": "Seed",
+        "description": "What a human knows before the pipeline runs: names, markers, must-read\npapers and, optionally, the effect the entry reads (``effect``)."
+      },
+      "Seed-Output": {
+        "properties": {
+          "trait_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$",
+            "title": "Trait Id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "nutrition",
+              "appearance",
+              "health",
+              "behavior"
+            ],
+            "title": "Category"
+          },
+          "synonyms": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Synonyms"
+          },
+          "keywords": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Keywords"
+          },
+          "rsids": {
+            "items": {
+              "type": "string",
+              "pattern": "^rs\\d+$"
+            },
+            "type": "array",
+            "title": "Rsids"
+          },
+          "pmids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pmids"
+          },
+          "gwas_terms": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Gwas Terms"
+          },
+          "phenotype_terms": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Phenotype Terms"
+          },
+          "allele_aliases": {
+            "patternProperties": {
+              "^rs\\d+$": {
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "A",
+                    "C",
+                    "G",
+                    "T"
+                  ]
+                },
+                "propertyNames": {
+                  "minLength": 1
+                },
+                "type": "object"
+              }
+            },
+            "type": "object",
+            "title": "Allele Aliases"
+          },
+          "effect": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Effect-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "trait_id",
+          "name",
+          "category"
+        ],
+        "title": "Seed",
+        "description": "What a human knows before the pipeline runs: names, markers, must-read\npapers and, optionally, the effect the entry reads (``effect``)."
+      },
       "Source": {
         "properties": {
           "id": {
@@ -2737,6 +4056,327 @@
           "seconds"
         ],
         "title": "StepRecord"
+      },
+      "Suggestion-Input": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "marker",
+              "paper",
+              "gwas_term",
+              "phenotype_term",
+              "allele_alias",
+              "effect"
+            ],
+            "title": "Kind"
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Value"
+          },
+          "rsid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^rs\\d+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rsid"
+          },
+          "letter": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "C",
+                  "G",
+                  "T"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Letter"
+          },
+          "pmid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pmid"
+          },
+          "results": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Results"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "means": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Means"
+          },
+          "inheritance": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "dominant",
+                  "recessive",
+                  "unclear"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inheritance"
+          },
+          "papers": {
+            "type": "integer",
+            "title": "Papers",
+            "default": 0
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestionEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "value"
+        ],
+        "title": "Suggestion",
+        "description": "A seed entry the run proposes; nothing is applied until a curator\naccepts it. ``letter`` is pre-filled for an allele name only when exactly\none letter is stated for it in the papers.\n\nAn \"effect\" suggestion is a supporting finding that names an allele:\n``rsid`` and ``letter`` are its marker and allele, ``pmid`` its paper. The\ncurator adds ``results`` before it becomes the seed's ``effect``.\n``means`` and ``inheritance`` are kept only so old run records load."
+      },
+      "Suggestion-Output": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "marker",
+              "paper",
+              "gwas_term",
+              "phenotype_term",
+              "allele_alias",
+              "effect"
+            ],
+            "title": "Kind"
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Value"
+          },
+          "rsid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^rs\\d+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rsid"
+          },
+          "letter": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "C",
+                  "G",
+                  "T"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Letter"
+          },
+          "pmid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pmid"
+          },
+          "results": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Results"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "means": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Means"
+          },
+          "inheritance": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "dominant",
+                  "recessive",
+                  "unclear"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inheritance"
+          },
+          "papers": {
+            "type": "integer",
+            "title": "Papers",
+            "default": 0
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestionEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "value"
+        ],
+        "title": "Suggestion",
+        "description": "A seed entry the run proposes; nothing is applied until a curator\naccepts it. ``letter`` is pre-filled for an allele name only when exactly\none letter is stated for it in the papers.\n\nAn \"effect\" suggestion is a supporting finding that names an allele:\n``rsid`` and ``letter`` are its marker and allele, ``pmid`` its paper. The\ncurator adds ``results`` before it becomes the seed's ``effect``.\n``means`` and ``inheritance`` are kept only so old run records load."
+      },
+      "SuggestionEvidence": {
+        "properties": {
+          "sentence": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Sentence"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "pmid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pmid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sentence",
+          "source_id"
+        ],
+        "title": "SuggestionEvidence",
+        "description": "One sentence a suggestion rests on, and the paper it is from."
       },
       "Texts-Input": {
         "properties": {

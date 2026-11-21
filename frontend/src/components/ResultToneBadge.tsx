@@ -7,9 +7,11 @@ type Props = {
   tooltip?: string;
 };
 
+// "Slow" or "Darker eyes" is a trait, not bad news: likely and less likely
+// share one neutral badge; uncertain stays amber.
 const toneClasses: Record<OutcomeTone, string> = {
-  likely: 'ui-badge-success',
-  less_likely: 'ui-badge-danger',
+  likely: 'ui-badge-neutral',
+  less_likely: 'ui-badge-neutral',
   uncertain: 'ui-badge-warning',
 };
 

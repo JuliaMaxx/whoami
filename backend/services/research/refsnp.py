@@ -40,6 +40,10 @@ class ResolveError(ValueError):
     """RefSNP did not return a usable record for this rsID."""
 
 
+class RefSnpUnavailable(ResolveError):
+    """RefSNP was busy or down (HTTP 429 or 5xx): try again later."""
+
+
 class Site(NamedTuple):
     """One chromosome placement and the SPDI alleles RefSNP lists on it."""
 
@@ -77,6 +81,8 @@ def _record(rsid: str, cache_dir: Path, fetch: Fetch) -> dict[str, Any]:
         return _parse(rsid, path.read_bytes(), f"cached {path}")
     url = REFSNP_URL.format(number=rsid[2:])
     status, body = fetch(url)
+    if status == 429 or status >= 500:
+        raise RefSnpUnavailable(f"{rsid}: RefSNP answered HTTP {status} for {url}")
     if status != 200:
         raise ResolveError(f"{rsid}: RefSNP answered HTTP {status} for {url}")
     record = _parse(rsid, body, url)

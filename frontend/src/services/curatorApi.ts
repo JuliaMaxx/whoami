@@ -3,12 +3,20 @@ import type {
   ApproveRequest,
   ApproveResponse,
   CuratorStatus,
+  DiscoverRequest,
+  DiscoverResponse,
   EntryDetail,
   EntryLocation,
   EntrySummary,
+  ModelInfo,
+  RedraftRequest,
+  RefSnpInfo,
   ResearchRequest,
   ResearchResponse,
+  RunSummary,
   SaveEntryRequest,
+  SaveSeedRequest,
+  Seed,
   TraitEntry,
   ValidationError,
 } from '../types/api';
@@ -152,4 +160,76 @@ export function runCuratorResearch(
   signal?: AbortSignal,
 ) {
   return request<ResearchResponse>('/research', jsonInit('POST', body), signal);
+}
+
+// The models of curation/models.json, whether each answers now, and how long
+// its drafts took so far.
+export function fetchCuratorModels(signal?: AbortSignal) {
+  return request<ModelInfo[]>('/models', {}, signal);
+}
+
+// The saved runs of one trait, newest first.
+export function fetchCuratorRuns(traitId: string, signal?: AbortSignal) {
+  return request<RunSummary[]>(
+    `/runs?trait_id=${encodeURIComponent(traitId)}`,
+    {},
+    signal,
+  );
+}
+
+export function fetchRunDraft(runId: string, signal?: AbortSignal) {
+  return request<TraitEntry>(
+    `/runs/${encodeURIComponent(runId)}/draft`,
+    {},
+    signal,
+  );
+}
+
+// Drafts a saved run again with another model from the same research; the
+// trait's draft in the drafts folder is kept.
+export function redraftRun(
+  runId: string,
+  body: RedraftRequest,
+  signal?: AbortSignal,
+) {
+  return request<ResearchResponse>(
+    `/runs/${encodeURIComponent(runId)}/redraft`,
+    jsonInit('POST', body),
+    signal,
+  );
+}
+
+// Copies a run's draft over the trait's draft in the drafts folder.
+export function adoptRunDraft(runId: string, signal?: AbortSignal) {
+  return request<EntrySummary>(
+    `/runs/${encodeURIComponent(runId)}/use`,
+    { method: 'POST' },
+    signal,
+  );
+}
+
+// dbSNP's gene and alleles of one rsID, and the pair each letter gives.
+export function fetchRefSnp(rsid: string, signal?: AbortSignal) {
+  return request<RefSnpInfo>(`/refsnp/${encodeURIComponent(rsid)}`, {}, signal);
+}
+
+export function fetchCuratorSeeds(signal?: AbortSignal) {
+  return request<Seed[]>('/seeds', {}, signal);
+}
+
+// Runs the searches for the form's seed and returns suggestions; the backend
+// saves nothing but a run folder.
+export function discoverCuratorSeed(
+  body: DiscoverRequest,
+  signal?: AbortSignal,
+) {
+  return request<DiscoverResponse>('/discover', jsonInit('POST', body), signal);
+}
+
+export function saveCuratorSeed(body: SaveSeedRequest, signal?: AbortSignal) {
+  return request<Seed>(
+    `/seeds/${encodeURIComponent(body.seed.trait_id)}`,
+    jsonInit('PUT', body),
+    signal,
+  );
 }

@@ -1,0 +1,720 @@
+{
+  "schema_version": "1.0",
+  "id": "eye_color",
+  "name": "Eye Color",
+  "category": "appearance",
+  "keywords": [
+    "eye",
+    "color",
+    "eye color",
+    "iris",
+    "HERC2",
+    "OCA2",
+    "blue eyes",
+    "brown eyes",
+    "eye colour",
+    "iris color",
+    "iris pigmentation",
+    "rs12913832"
+  ],
+  "evidence_level": "strong",
+  "evidence_rationale": "Strong: the GWAS Catalog lists a genome-wide association of rs12913832 with Eye color (hue) (GWAS Catalog study GCST007456), and several more.",
+  "texts": {
+    "description": "Eye color is the pigmentation of the iris, which is the colored part of the eye. It is determined by the amount and type of melanin, a pigment, in the iris.",
+    "simple_summary": "Your eye color is determined by the HERC2 gene, which has different alleles that can result in darker or blue eyes.",
+    "technical_summary": "Your eye color is determined by the HERC2 gene, which has the rs12913832 marker with alleles A and G. The A allele is associated with darker eye colors, while the G allele is associated with blue eyes.",
+    "model_limit_summary": "This result is based on one marker, rs12913832 in HERC2. It counts copies of the G allele reported in the included research and does not model other genes, non-genetic factors, severity or risk.",
+    "layers": {
+      "simple": [
+        {
+          "title": "What the research reports",
+          "body": "For eye color, the research reports the following. In the GWAS Catalog, rs12913832 (effect allele not reported) is associated with Eye color (hue) (p = 1e-92). In the GWAS Catalog, rs12913832 (effect allele not reported) is associated with Eye color (brightness) (p = 1e-200). In the GWAS Catalog, rs12913832 (effect allele not reported) is associated with Eye color (p = 1e-200). This entry explains those findings; it does not predict how strongly anyone is affected. It is educational, not medical advice.",
+          "finding_ids": [
+            "f12",
+            "f13",
+            "f14"
+          ]
+        }
+      ],
+      "genetic": [
+        {
+          "title": "The enzyme behind it",
+          "body": "The HERC2 gene, with the rs12913832 marker, influences eye color by affecting the production of an enzyme that regulates melanin production in the iris.",
+          "finding_ids": [
+            "f26",
+            "f27",
+            "f28",
+            "f29",
+            "f30"
+          ]
+        }
+      ],
+      "technical": [
+        {
+          "title": "How the copies of the allele lead to each result",
+          "body": "The HERC2 gene with the rs12913832 marker has two alleles, A and G. Having two copies of the A allele results in darker eye colors, while having two copies of the G allele results in blue eyes. Having one or no copies of the G allele results in darker eye colors.",
+          "finding_ids": [
+            "f26",
+            "f27",
+            "f28",
+            "f29",
+            "f30"
+          ]
+        }
+      ]
+    },
+    "practical_takeaway": [
+      {
+        "title": "What people with each result often notice in daily life",
+        "body": "People with blue eyes often notice that their eyes stand out more and may be more sensitive to light. People with darker eyes may notice that their eyes are less sensitive to light and may have a wider range of colors, from brown to green.",
+        "finding_ids": [
+          "f26",
+          "f27",
+          "f28",
+          "f29",
+          "f30"
+        ]
+      }
+    ],
+    "research_spotlight": [
+      {
+        "title": "What the research found",
+        "body": "A single SNP in the HERC2 gene, specifically the rs12913832 marker, was found to be strongly associated with eye color. This SNP helps determine whether a person will have blue or darker eye colors.",
+        "finding_ids": [
+          "f26",
+          "f27",
+          "f28",
+          "f29",
+          "f30"
+        ]
+      }
+    ]
+  },
+  "markers": [
+    {
+      "rsid": "rs12913832",
+      "gene": "HERC2",
+      "summary": "This marker in the HERC2 gene is crucial for determining eye color, with the G allele leading to blue eyes and the A allele leading to darker eye colors.",
+      "alleles": [
+        "A",
+        "G"
+      ],
+      "placements": [
+        {
+          "genome_build": "GRCh37",
+          "chromosome": "15",
+          "position": 28365618
+        },
+        {
+          "genome_build": "GRCh38",
+          "chromosome": "15",
+          "position": 28120472
+        }
+      ],
+      "genotype_meanings": [
+        {
+          "genotype": "AA",
+          "meaning": "No copy of the G allele: You may have darker eyes.",
+          "effect": "Darker eyes",
+          "outcome": "no_copies"
+        },
+        {
+          "genotype": "AG",
+          "meaning": "One copy of the G allele: You may have darker eyes.",
+          "effect": "Darker eyes",
+          "outcome": "one_copy"
+        },
+        {
+          "genotype": "GG",
+          "meaning": "Two copies of the G allele: You likely have blue eyes.",
+          "effect": "Blue eyes",
+          "outcome": "two_copies"
+        }
+      ],
+      "finding_ids": [
+        "f1",
+        "f12",
+        "f13",
+        "f14",
+        "f15",
+        "f16",
+        "f17",
+        "f18",
+        "f19",
+        "f22",
+        "f23",
+        "f24",
+        "f25"
+      ]
+    }
+  ],
+  "interpretation": {
+    "strategy": "decision_table",
+    "primary_marker": "rs12913832",
+    "rules": [
+      {
+        "genotype": "AA",
+        "outcome": "no_copies"
+      },
+      {
+        "genotype": "AG",
+        "outcome": "one_copy"
+      },
+      {
+        "genotype": "GG",
+        "outcome": "two_copies"
+      }
+    ],
+    "outcomes": {
+      "no_copies": {
+        "tone": "less_likely",
+        "label": "Darker eyes",
+        "headline": "You may have darker eyes.",
+        "headline_tooltip": "Your copies of the HERC2 gene make your eyes appear darker in color.",
+        "card_tooltip": "Your rs12913832 genotype has no copy of the G allele. Educational, not medical advice.",
+        "outcome_summary": "You are likely to have darker eyes, which could range from brown to green.",
+        "finding_ids": [
+          "f25",
+          "f12"
+        ]
+      },
+      "one_copy": {
+        "tone": "less_likely",
+        "label": "Darker eyes",
+        "headline": "You may have darker eyes.",
+        "headline_tooltip": "Your copies of the HERC2 gene make your eyes appear darker in color.",
+        "card_tooltip": "Your rs12913832 genotype has one copy of the G allele. Educational, not medical advice.",
+        "outcome_summary": "You are likely to have darker eyes, which could range from brown to green.",
+        "finding_ids": [
+          "f25",
+          "f12"
+        ]
+      },
+      "two_copies": {
+        "tone": "likely",
+        "label": "Blue eyes",
+        "headline": "You likely have blue eyes.",
+        "headline_tooltip": "Your copies of the HERC2 gene make your eyes appear blue in color.",
+        "card_tooltip": "Your rs12913832 genotype has two copies of the G allele. Educational, not medical advice.",
+        "outcome_summary": "You are likely to have blue eyes, which is a lighter color than darker eye colors.",
+        "finding_ids": [
+          "f25",
+          "f12"
+        ]
+      },
+      "unavailable": {
+        "tone": "uncertain",
+        "label": "Unavailable",
+        "headline": "This trait could not be checked in your file.",
+        "headline_tooltip": "The marker that decides this trait was not in the file, had no call, or could not be matched to a known genome position.",
+        "card_tooltip": "For eye color, the marker that decides the outcome could not be read from your file.",
+        "outcome_summary": "Nothing about this trait is inferred when its primary marker cannot be read; the included research is shown for context only.",
+        "finding_ids": []
+      }
+    }
+  },
+  "evidence": {
+    "sources": [
+      {
+        "id": "dbsnp_rs12913832",
+        "name": "dbSNP rs12913832",
+        "url": "https://www.ncbi.nlm.nih.gov/snp/rs12913832",
+        "reference": "NCBI dbSNP, RefSNP rs12913832",
+        "notes": "Marker placements and alleles.",
+        "doi": null,
+        "pmid": null
+      },
+      {
+        "id": "pmid_18252222",
+        "name": "Sturm et al. 2008",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/18252222/",
+        "reference": "American journal of human genetics 2008; 82:424-431",
+        "notes": "A single SNP in an evolutionary conserved region within intron 86 of the HERC2 gene determines human blue-brown eye color.",
+        "doi": "10.1016/j.ajhg.2007.11.005",
+        "pmid": "18252222"
+      },
+      {
+        "id": "pmid_18172690",
+        "name": "Eiberg et al. 2008",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/18172690/",
+        "reference": "Human genetics 2008; 123:177-187",
+        "notes": "Blue eye color in humans may be caused by a perfectly associated founder mutation in a regulatory element located within the HERC2 gene inhibiting OCA2 expression.",
+        "doi": "10.1007/s00439-007-0460-x",
+        "pmid": "18172690"
+      },
+      {
+        "id": "pmid_18483556",
+        "name": "Han et al. 2008",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/18483556/",
+        "reference": "PLoS genetics 2008; 4:e1000074",
+        "notes": "A genome-wide association study identifies novel alleles associated with hair color and skin pigmentation.",
+        "doi": "10.1371/journal.pgen.1000074",
+        "pmid": "18483556"
+      },
+      {
+        "id": "pmid_20585627",
+        "name": "Eriksson et al. 2010",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/20585627/",
+        "reference": "PLoS genetics 2010; 6:e1000993",
+        "notes": "Web-based, participant-driven studies yield novel genetic associations for common traits.",
+        "doi": "10.1371/journal.pgen.1000993",
+        "pmid": "20585627"
+      },
+      {
+        "id": "pmid_29025994",
+        "name": "Crawford et al. 2017",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/29025994/",
+        "reference": "Science (New York, N.Y.) 2017; 358:eaan8433",
+        "notes": "Loci associated with skin pigmentation identified in African populations.",
+        "doi": "10.1126/science.aan8433",
+        "pmid": "29025994"
+      },
+      {
+        "id": "pmid_41872255",
+        "name": "Abbatangelo et al. 2026",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/41872255/",
+        "reference": "Scientific reports 2026; 16:14610",
+        "notes": "A comparative GWAS of eye colour in light and dark eye genetic backgrounds defined by HERC2 rs12913832 polymorphism in a Canadian cohort of European ancestry.",
+        "doi": "10.1038/s41598-026-44580-8",
+        "pmid": "41872255"
+      },
+      {
+        "id": "pmid_36672889",
+        "name": "Farré et al. 2023",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/36672889/",
+        "reference": "Genes 2023; 14:149",
+        "notes": "Skin Phototype and Disease: A Comprehensive Genetic Approach to Pigmentary Traits Pleiotropy Using PRS in the GCAT Cohort.",
+        "doi": "10.3390/genes14010149",
+        "pmid": "36672889"
+      },
+      {
+        "id": "gwas_GCST007456",
+        "name": "GWAS Catalog study GCST007456",
+        "url": "https://www.ebi.ac.uk/gwas/studies/GCST007456",
+        "reference": "NHGRI-EBI GWAS Catalog, study GCST007456",
+        "notes": "Associations reported for Eye color (hue).",
+        "doi": null,
+        "pmid": "30664655"
+      },
+      {
+        "id": "gwas_GCST007455",
+        "name": "GWAS Catalog study GCST007455",
+        "url": "https://www.ebi.ac.uk/gwas/studies/GCST007455",
+        "reference": "NHGRI-EBI GWAS Catalog, study GCST007455",
+        "notes": "Associations reported for Eye color (brightness).",
+        "doi": null,
+        "pmid": "30664655"
+      },
+      {
+        "id": "gwas_GCST007453",
+        "name": "GWAS Catalog study GCST007453",
+        "url": "https://www.ebi.ac.uk/gwas/studies/GCST007453",
+        "reference": "NHGRI-EBI GWAS Catalog, study GCST007453",
+        "notes": "Associations reported for Eye color.",
+        "doi": null,
+        "pmid": "30664655"
+      },
+      {
+        "id": "gwas_GCST001929",
+        "name": "GWAS Catalog study GCST001929",
+        "url": "https://www.ebi.ac.uk/gwas/studies/GCST001929",
+        "reference": "NHGRI-EBI GWAS Catalog, study GCST001929",
+        "notes": "Associations reported for Eye color.",
+        "doi": null,
+        "pmid": "23548203"
+      },
+      {
+        "id": "gwas_GCST000685",
+        "name": "GWAS Catalog study GCST000685",
+        "url": "https://www.ebi.ac.uk/gwas/studies/GCST000685",
+        "reference": "NHGRI-EBI GWAS Catalog, study GCST000685",
+        "notes": "Associations reported for Eye color traits.",
+        "doi": null,
+        "pmid": "20463881"
+      }
+    ],
+    "findings": [
+      {
+        "id": "f1",
+        "source_id": "dbsnp_rs12913832",
+        "statement": "rs12913832 is a A to G change in HERC2.",
+        "locator": "RefSNP record",
+        "support": "context",
+        "rsid": "rs12913832",
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f2",
+        "source_id": "pmid_36672889",
+        "statement": "In the GWAS Catalog, the A allele of rs7494942 is associated with Eye color (p = 4e-186; effect 0.626421 unit increase; sample: 4,987 Iberian ancestry individuals).",
+        "locator": "GWAS Catalog association 104179403, study GCST90255684",
+        "support": "context",
+        "rsid": "rs7494942",
+        "allele": "A",
+        "phenotype": "Eye color",
+        "population": "4,987 Iberian ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f3",
+        "source_id": "pmid_36672889",
+        "statement": "In the GWAS Catalog, the T allele of rs28784029 is associated with Eye color (p = 2e-150; effect 0.833056 unit decrease; sample: 4,987 Iberian ancestry individuals).",
+        "locator": "GWAS Catalog association 104179176, study GCST90255684",
+        "support": "context",
+        "rsid": "rs28784029",
+        "allele": "T",
+        "phenotype": "Eye color",
+        "population": "4,987 Iberian ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f4",
+        "source_id": "pmid_36672889",
+        "statement": "In the GWAS Catalog, the G allele of rs4778138 is associated with Eye color (p = 7e-122; effect 0.549645 unit increase; sample: 4,987 Iberian ancestry individuals).",
+        "locator": "GWAS Catalog association 104179264, study GCST90255684",
+        "support": "context",
+        "rsid": "rs4778138",
+        "allele": "G",
+        "phenotype": "Eye color",
+        "population": "4,987 Iberian ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f5",
+        "source_id": "pmid_36672889",
+        "statement": "In the GWAS Catalog, the A allele of rs4778241 is associated with Eye color (p = 3e-120; effect 0.530439 unit increase; sample: 4,987 Iberian ancestry individuals).",
+        "locator": "GWAS Catalog association 104179269, study GCST90255684",
+        "support": "context",
+        "rsid": "rs4778241",
+        "allele": "A",
+        "phenotype": "Eye color",
+        "population": "4,987 Iberian ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f6",
+        "source_id": "pmid_36672889",
+        "statement": "In the GWAS Catalog, the T allele of rs2525919 is associated with Eye color (p = 7e-97; effect 0.555648 unit increase; sample: 4,987 Iberian ancestry individuals).",
+        "locator": "GWAS Catalog association 104179159, study GCST90255684",
+        "support": "context",
+        "rsid": "rs2525919",
+        "allele": "T",
+        "phenotype": "Eye color",
+        "population": "4,987 Iberian ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f7",
+        "source_id": "pmid_36672889",
+        "statement": "In the GWAS Catalog, the A allele of rs7174027 is associated with Eye color (p = 1e-85; effect 0.511366 unit increase; sample: 4,987 Iberian ancestry individuals).",
+        "locator": "GWAS Catalog association 104179356, study GCST90255684",
+        "support": "context",
+        "rsid": "rs7174027",
+        "allele": "A",
+        "phenotype": "Eye color",
+        "population": "4,987 Iberian ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f8",
+        "source_id": "pmid_36672889",
+        "statement": "In the GWAS Catalog, the A allele of rs58843292 is associated with Eye color (p = 8e-67; effect 0.494042 unit increase; sample: 4,987 Iberian ancestry individuals).",
+        "locator": "GWAS Catalog association 104179322, study GCST90255684",
+        "support": "context",
+        "rsid": "rs58843292",
+        "allele": "A",
+        "phenotype": "Eye color",
+        "population": "4,987 Iberian ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f9",
+        "source_id": "pmid_36672889",
+        "statement": "In the GWAS Catalog, the T allele of rs62007489 is associated with Eye color (p = 7e-59; effect 0.482686 unit decrease; sample: 4,987 Iberian ancestry individuals).",
+        "locator": "GWAS Catalog association 104179327, study GCST90255684",
+        "support": "context",
+        "rsid": "rs62007489",
+        "allele": "T",
+        "phenotype": "Eye color",
+        "population": "4,987 Iberian ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f10",
+        "source_id": "pmid_36672889",
+        "statement": "In the GWAS Catalog, the T allele of rs34022588 is associated with Eye color (p = 1e-55; effect 0.424355 unit increase; sample: 4,987 Iberian ancestry individuals).",
+        "locator": "GWAS Catalog association 104179182, study GCST90255684",
+        "support": "context",
+        "rsid": "rs34022588",
+        "allele": "T",
+        "phenotype": "Eye color",
+        "population": "4,987 Iberian ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f11",
+        "source_id": "pmid_36672889",
+        "statement": "In the GWAS Catalog, the C allele of rs34823980 is associated with Eye color (p = 6e-50; effect 0.60983 unit increase; sample: 4,987 Iberian ancestry individuals).",
+        "locator": "GWAS Catalog association 104179200, study GCST90255684",
+        "support": "context",
+        "rsid": "rs34823980",
+        "allele": "C",
+        "phenotype": "Eye color",
+        "population": "4,987 Iberian ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f12",
+        "source_id": "gwas_GCST007456",
+        "statement": "In the GWAS Catalog, rs12913832 (effect allele not reported) is associated with Eye color (hue) (p = 1e-92).",
+        "locator": "GWAS Catalog association 37790344, study GCST007456",
+        "support": "supports",
+        "rsid": "rs12913832",
+        "allele": null,
+        "phenotype": "Eye color (hue)",
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f13",
+        "source_id": "gwas_GCST007455",
+        "statement": "In the GWAS Catalog, rs12913832 (effect allele not reported) is associated with Eye color (brightness) (p = 1e-200).",
+        "locator": "GWAS Catalog association 37790315, study GCST007455",
+        "support": "supports",
+        "rsid": "rs12913832",
+        "allele": null,
+        "phenotype": "Eye color (brightness)",
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f14",
+        "source_id": "gwas_GCST007453",
+        "statement": "In the GWAS Catalog, rs12913832 (effect allele not reported) is associated with Eye color (p = 1e-200).",
+        "locator": "GWAS Catalog association 37790245, study GCST007453",
+        "support": "supports",
+        "rsid": "rs12913832",
+        "allele": null,
+        "phenotype": "Eye color",
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f15",
+        "source_id": "gwas_GCST001929",
+        "statement": "In the GWAS Catalog, the G allele of rs12913832 is associated with Eye color (p = 1e-158; effect 2.84 unit decrease).",
+        "locator": "GWAS Catalog association 34069, study GCST001929",
+        "support": "supports",
+        "rsid": "rs12913832",
+        "allele": "G",
+        "phenotype": "Eye color",
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f16",
+        "source_id": "gwas_GCST001929",
+        "statement": "In the GWAS Catalog, the A allele of rs12913832 is associated with Eye color (p = 1e-177; effect 2.82 unit increase).",
+        "locator": "GWAS Catalog association 34051, study GCST001929",
+        "support": "supports",
+        "rsid": "rs12913832",
+        "allele": "A",
+        "phenotype": "Eye color",
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f17",
+        "source_id": "pmid_20585627",
+        "statement": "In the GWAS Catalog, the A allele of rs12913832 is associated with Eye color (p = 3e-52; odds ratio 8.43).",
+        "locator": "GWAS Catalog association 15595, study GCST000710",
+        "support": "supports",
+        "rsid": "rs12913832",
+        "allele": "A",
+        "phenotype": "Eye color",
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f18",
+        "source_id": "pmid_20585627",
+        "statement": "In the GWAS Catalog, the A allele of rs12913832 is associated with Eye color (p = 1e-300; effect 2.49 unit increase).",
+        "locator": "GWAS Catalog association 15590, study GCST000710",
+        "support": "supports",
+        "rsid": "rs12913832",
+        "allele": "A",
+        "phenotype": "Eye color",
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f19",
+        "source_id": "gwas_GCST000685",
+        "statement": "In the GWAS Catalog, rs12913832 (effect allele not reported) is associated with Eye color traits (p = 1e-300).",
+        "locator": "GWAS Catalog association 15409, study GCST000685",
+        "support": "supports",
+        "rsid": "rs12913832",
+        "allele": null,
+        "phenotype": "Eye color traits",
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f20",
+        "source_id": "pmid_18252222",
+        "statement": "A single SNP in an evolutionary conserved region within intron 86 of the HERC2 gene determines human blue-brown eye color.",
+        "locator": "Title",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f21",
+        "source_id": "pmid_18172690",
+        "statement": "Blue eye color in humans may be caused by a perfectly associated founder mutation in a regulatory element located within the HERC2 gene inhibiting OCA2 expression.",
+        "locator": "Title",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f22",
+        "source_id": "pmid_18252222",
+        "statement": "We conclude that the conserved region around rs12913832 represents a regulatory region controlling constitutive expression of OCA2 and that the C allele at rs12913832 leads to decreased expression of OCA2, particularly within iris melanocytes, which we postulate to be the ultimate cause of blue eye color.",
+        "locator": "Abstract (sentence scan)",
+        "support": "supports",
+        "rsid": "rs12913832",
+        "allele": "C",
+        "phenotype": "Eye Color",
+        "population": null,
+        "quote": "We conclude that the conserved region around rs12913832 represents a regulatory region controlling constitutive expression of OCA2 and that the C allele at rs12913832 leads to decreased expression of OCA2, particularly within iris melanocytes, which we postulate to be the ultimate cause of blue eye color."
+      },
+      {
+        "id": "f23",
+        "source_id": "pmid_41872255",
+        "statement": "We present a stratified analysis of iris pigmentation genetics in individuals with an expected “blue eye” background (rs12913832:GG genotype) and individuals with an expected “brown eye” background (rs12913832:AA + AG) in a sample of European ancestry from the Canadian Partnership for Tomorrow’s Health (CanPath) cohort.",
+        "locator": "Abstract (sentence scan)",
+        "support": "supports",
+        "rsid": "rs12913832",
+        "allele": "G",
+        "phenotype": "iris pigmentation",
+        "population": null,
+        "quote": "We present a stratified analysis of iris pigmentation genetics in individuals with an expected “blue eye” background (rs12913832:GG genotype) and individuals with an expected “brown eye” background (rs12913832:AA + AG) in a sample of European ancestry from the Canadian Partnership for Tomorrow’s Health (CanPath) cohort."
+      },
+      {
+        "id": "f24",
+        "source_id": "pmid_41872255",
+        "statement": "We identified variants in SLC45A2, TYRP1, TYR, SLC24A4 and TSPAN10, which may influence eye colour presentation in individuals with the rs12913832:GG genotype and variants in IRF4, TYRP1 and OCA2, which may influence eye colour presentation in individuals with the rs12913832:AA + AG genotype.",
+        "locator": "Abstract (sentence scan)",
+        "support": "supports",
+        "rsid": "rs12913832",
+        "allele": "G",
+        "phenotype": "eye colour",
+        "population": null,
+        "quote": "We identified variants in SLC45A2, TYRP1, TYR, SLC24A4 and TSPAN10, which may influence eye colour presentation in individuals with the rs12913832:GG genotype and variants in IRF4, TYRP1 and OCA2, which may influence eye colour presentation in individuals with the rs12913832:AA + AG genotype."
+      },
+      {
+        "id": "f25",
+        "source_id": "pmid_18252222",
+        "statement": "Curator-declared effect: allele G of rs12913832; no copies: Darker eyes, one copy: Darker eyes, two copies: Blue eyes.",
+        "locator": "Curator declaration",
+        "support": "supports",
+        "rsid": "rs12913832",
+        "allele": "G",
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f26",
+        "source_id": "pmid_18252222",
+        "statement": "In the present work, we describe additional fine association mapping of eye color SNPs in the intergenic region upstream of OCA2 and within the neighboring HERC2 (hect domain and RLD2) gene.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "In the present work, we describe additional fine association mapping of eye color SNPs in the intergenic region upstream of OCA2 and within the neighboring HERC2 (hect domain and RLD2) gene."
+      },
+      {
+        "id": "f27",
+        "source_id": "pmid_18172690",
+        "statement": "By linkage analysis of a large Danish family, we finemapped the blue eye color locus to a 166 Kbp region within the HERC2 gene.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "By linkage analysis of a large Danish family, we finemapped the blue eye color locus to a 166 Kbp region within the HERC2 gene."
+      },
+      {
+        "id": "f28",
+        "source_id": "pmid_18483556",
+        "statement": "A variant in the HERC2 gene upstream of the OCA2 gene showed the strongest and independent association with hair color compared with other SNPs in this region, including three previously reported SNPs.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "A variant in the HERC2 gene upstream of the OCA2 gene showed the strongest and independent association with hair color compared with other SNPs in this region, including three previously reported SNPs."
+      },
+      {
+        "id": "f29",
+        "source_id": "pmid_20585627",
+        "statement": "Replications of associations (in the genes OCA2, HERC2, SLC45A2, SLC24A4, IRF4, TYR, TYRP1, ASIP, and MC1R) for hair color, eye color, and freckling validate the Web-based, self-reporting paradigm.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "Replications of associations (in the genes OCA2, HERC2, SLC45A2, SLC24A4, IRF4, TYR, TYRP1, ASIP, and MC1R) for hair color, eye color, and freckling validate the Web-based, self-reporting paradigm."
+      },
+      {
+        "id": "f30",
+        "source_id": "pmid_29025994",
+        "statement": "Examining ethnically diverse African genomes, we identify variants in or near SLC24A5 , MFSD12 , DDB1 , TMEM138 , OCA2 , and HERC2 that are significantly associated with skin pigmentation.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "Examining ethnically diverse African genomes, we identify variants in or near SLC24A5 , MFSD12 , DDB1 , TMEM138 , OCA2 , and HERC2 that are significantly associated with skin pigmentation."
+      }
+    ]
+  },
+  "limitations": [
+    "The outcome rests on a single marker, rs12913832; other markers, other genes and non-genetic factors are not modelled.",
+    "No probability, severity or percentage is predicted; the outcome only counts copies of the G allele reported in the research.",
+    "The studies report their populations as: 4,987 Iberian ancestry individuals. The findings may not generalize to everyone.",
+    "Carrying the G allele does not guarantee eye color, and not carrying it does not exclude it.",
+    "Results are shown only when the file's position confirms the genome build and alleles are reported on the forward strand."
+  ],
+  "provenance": {
+    "method": "pipeline",
+    "run_id": "eye_color-20261118T185250Z",
+    "generator": "whoami-research/3",
+    "prompt_version": "bda130524925",
+    "drafted_at": "2026-11-18T18:54:14.791609Z",
+    "notes": null
+  },
+  "review": {
+    "status": "draft",
+    "reviewer": null,
+    "approved_at": null,
+    "approved_sha256": null
+  }
+}

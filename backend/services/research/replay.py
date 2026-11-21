@@ -5,7 +5,8 @@ Contract::
     replay(run_dir, *, work_dir=None) -> ReplayResult
 
 - ``inputs.json`` in the run folder lists every saved response (Europe PMC,
-  GWAS Catalog, RefSNP) with its URL, file and SHA-256. Each file is hashed
+  GWAS Catalog, RefSNP and the background of a model draft) with its URL,
+  file and SHA-256. Each file is hashed
   again first; a missing file or a different hash raises ``ReplayError`` and
   nothing is replayed.
 - The saved bodies are then served by URL to ``run.research`` with the model
@@ -21,9 +22,9 @@ Contract::
 (offline, verified the same way) with the model on and the model reply cache:
 every model call the earlier run finished is answered from the cache, so only
 the calls it never finished are made. The seed is the run's own, with the
-curator-declared ``phenotype_terms`` and ``allele_aliases`` of the current
-``seeds.json`` entry, so a direction declared after a run takes effect on
-resume without a single new request."""
+curator-declared ``phenotype_terms``, ``allele_aliases`` and ``effect`` of the
+current ``seeds.json`` entry, so an effect declared after a run takes effect
+on resume without a single new request."""
 
 import hashlib
 import json
@@ -122,11 +123,23 @@ def verified_answers(
 
 
 def replay(
-    run_dir: Path, *, work_dir: Path | None = None, prompts_dir: Path = PROMPTS_DIR
+    run_dir: Path,
+    *,
+    work_dir: Path | None = None,
+    prompts_dir: Path = PROMPTS_DIR,
+    seeds_path: Path = SEEDS_PATH,
 ) -> ReplayResult:
     record, inputs = load(run_dir)
     answers = verified_answers(run_dir, inputs)
     result = ReplayResult(run_id=record.run_id, verified_responses=len(answers))
+    seed = inputs.seed
+    if seed.effect is not None and seed.effect.results is None:
+        # A run from before the results existed: drafting needs them.
+        seed = current_interpretation(seed, seeds_path)
+        result.notes.append(
+            "the run's effect has no results; the effect of the current seeds "
+            "file is used"
+        )
     model_steps = {"llm_findings", "draft_llm"}
     used_model = record.drafter == "llm" or any(
         step.name in model_steps and step.status == "ok" for step in record.steps
@@ -148,7 +161,7 @@ def replay(
         fetch = ReplayFetch(answers)
         replayed = research(
             record.trait_name,
-            seed=inputs.seed,
+            seed=seed,
             limit=inputs.limit,
             runs_dir=base / "runs",
             drafts_dir=base / "drafts",
@@ -213,8 +226,13 @@ def resume(
 
 
 def current_interpretation(seed: Seed, seeds_path: Path) -> Seed:
-    """The run's seed with the phenotype terms and allele aliases the curator
-    has declared since; nothing that changes a request is taken over."""
+    """The run's seed with the phenotype terms, allele aliases and effect the
+    curator has declared since; nothing that changes a request is taken over.
+
+    The effect is built with ``model_copy``, so the seed validator does not
+    add its marker or paper: a marker or paper the run never fetched stays
+    out (its checks report it) instead of asking for a request the saved run
+    cannot answer."""
     current = next(
         (s for s in load_seeds(seeds_path) if s.trait_id == seed.trait_id), None
     )
@@ -224,6 +242,7 @@ def current_interpretation(seed: Seed, seeds_path: Path) -> Seed:
         update={
             "phenotype_terms": current.phenotype_terms,
             "allele_aliases": current.allele_aliases,
+            "effect": current.effect,
         }
     )
 

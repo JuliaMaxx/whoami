@@ -1,81 +1,167 @@
-"""Model drafter.
+"""Model drafter: the model writes the friendly text, the code everything else.
 
 Contract used by ``run.py``::
 
     prompt_version(prompts_dir) -> str
-    draft_entry(seed, resolved, alleles, sources, findings, documents, *, llm,
-                prompts_dir, provenance) -> TraitEntry
+    draft_entry(seed, resolved, alleles, sources, findings, *, llm,
+                prompts_dir, provenance, snippet_ids, notes, tally, rated,
+                background)
+        -> TraitEntry
 
-- Prompts live under ``curation/prompts/`` (system and user templates plus the
-  JSON schema of ``DraftContent``); ``prompt_version`` is a short hash of them.
-- The model answers with a ``DraftContent`` JSON object; it is validated and
-  assembled with ``assemble.assemble_entry``. On a validation error the model is
-  asked once more with the error text; a second failure raises ``DraftError``
-  and ``run.py`` falls back to the template drafter.
-- The model sees the markers, alleles, sources, findings and short paper
-  excerpts but writes none of them: a reply that names a marker outside
-  ``resolved`` or cites a finding id that does not exist is rejected. It only
-  ever cites finding ids.
-- The decision logic is ``templates.plan_entry``'s: a reply whose strategy,
-  primary marker, rules or outcome tones differ from the plan is rejected (and
-  retried once), so the model cannot invert the table.
-- The prompt stays small for a local model: only the findings the public texts
-  may cite (``templates.public_findings``), excerpts of their papers, and the
-  schema without titles or whitespace; Ollama also enforces the schema.
-- ``repair`` replaces a summary, genotype meaning or outcome text that breaks
-  the no-quantity or "included research" rule with the template drafter's text
-  for the same slot, so one bad sentence never costs the whole model draft."""
+- The prompt (``curation/prompts/``) gives the facts: trait, gene, marker
+  and alleles, each result with its genotype and the curator's label (and
+  headline, if any), the effect's paper, the snippets ranked by
+  ``sentences.snippets``, what the genes do (NCBI Gene) and the trait's
+  everyday Wikipedia text (``background.py``). No finding ids, no word counts.
+- The model answers with a ``DraftProse`` object: the description, the two
+  summaries, a list of sections per layer, a summary per marker and, per
+  result, the headline tooltip, the outcome summary and the headline (only
+  when the curator left it blank). Each layer has as many sections as the
+  hand-written alcohol entry, or one more (``SECTION_COUNTS``, 17 to 22 in
+  all), each about two to four sentences; Ollama holds the reply to these
+  counts through the schema.
+- The code writes the rest: labels, tones, card tooltips, the deciding
+  marker's genotype meanings (from the final headlines), evidence, keywords,
+  limitations, the model limit summary and every citation. Sections cite the
+  snippets' findings; results cite the curator's declaration, then the GWAS
+  hit.
+- ``clean`` checks every model text sentence by sentence and drops a
+  sentence that breaks a rule: a number (none in result texts, headlines and
+  summaries; in a section only numbers a snippet states), medical advice, a
+  repeat of a sentence from an earlier slot (the same words, or mostly the
+  same content words in another order), the wrong direction (another
+  result's label in a result text, or "intermediate" under a dominant or
+  recessive reading). A text past its length is cut at the last whole
+  sentence. A summary or result text left empty gets the template's text for
+  that field only; a section left empty, or cut below ``MIN_SECTION_KEPT``
+  characters, is left out.
+- A layer that ends below its fewest sections (sections left out, or a
+  server that ignored the counts) is asked for the missing ones in one call
+  (``rewrite_sections``): the same prompt with a short request added at its
+  end, so Ollama reads only the new lines. A new section stands only if it
+  passes the same checks. A layer with no section at all gets the template's
+  section. Without research sentences the research layer needs only one.
+- A model headline is kept when it is a sentence of four words or more with
+  no digits that names its label (by stem, the words together, with no
+  negation before them: ``names_label_stem``); else
+  "Your result: <label>.". A curator's headline always wins.
+- Headlines that fell back are asked for once more in one short call
+  (``reask_headlines``): the chosen model's fallbacks passed one slot in ten,
+  nearly all bare-label headlines.
+- ``tally`` counts the slots kept and fallen back, the sentences dropped by
+  rule, the sections left out, the rewrite and the re-ask. A reply that is
+  not JSON (``LLMError``) or keeps no slot (``DraftError``) makes ``run.py``
+  use the template drafter."""
 
 import hashlib
 import json
 import re
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from pydantic import ValidationError
-
-from backend.models.trait import (
-    EDUCATIONAL,
-    UNAVAILABLE,
-    Allele,
-    Finding,
-    Provenance,
-    Source,
-    Tone,
-    TraitEntry,
-)
+from backend.models.trait import Allele, Finding, Provenance, Source, TraitEntry
 
 from .assemble import assemble_entry
-from .checks import INCLUDED_WORDING, quantity_problem
-from .llm import LLMClient
+from .checks import (
+    DECLARED_LOCATOR,
+    direction_problem,
+    quantity_problem,
+    strip_identifiers,
+    unsupported_numbers,
+)
+from .llm import LLMClient, LLMError
+from .sentences import split_sentences
 from .templates import (
+    COPIES,
+    GWAS_LOCATOR,
     OUTCOME_KEYS,
     Plan,
+    Rating,
+    build_meanings,
     draft_content,
     plan_entry,
-    public_findings,
 )
-from .types import Document, DraftContent, ResolvedMarker, Seed
+from .types import Background, DraftContent, DraftSection, ResolvedMarker, Seed
 
 SYSTEM_PROMPT = "draft-entry.system.md"
 USER_PROMPT = "draft-entry.user.md"
 SCHEMA = "draft-entry.schema.json"
-MAX_DOCUMENTS = 8
-EXCERPT_CHARS = 500
-DRAFT_MAX_TOKENS = 3000  # a whole draft took at most 1,356
+DRAFT_MAX_TOKENS = 6000  # a draft of 17-22 sections is about 2,500-3,500 tokens
+REWRITE_TOKENS_PER_SECTION = 400
 PLACEHOLDER = re.compile(r"\{\{([a-z_]+)\}\}")
-CORRECTION = """## Correction needed
-
-Your previous answer was rejected for this reason:
-
-{reason}
-
-Return the whole JSON object again with this fixed; keep everything else as it was."""
+TEXTS = ("description", "simple_summary", "technical_summary")
+# Sections per layer (fewest, most): the hand-written alcohol entry's counts.
+SECTION_COUNTS = {
+    "simple": (3, 4),
+    "genetic": (4, 5),
+    "technical": (3, 4),
+    "practical_takeaway": (3, 4),
+    "research_spotlight": (4, 5),
+}
+GROUPS = tuple(SECTION_COUNTS)
+# A section body in the schema: at least about two sentences. No maximum in
+# the schema (a long repetition slows a grammar); the cleaner cuts at 900.
+MIN_SECTION_CHARS = 180
+MIN_SECTION_KEPT = 60  # a section cut shorter by the checks is left out
+UNTITLED = "More about it"  # the title of a section whose own title broke a rule
+COPIES_OF = {key: copies for copies, key in OUTCOME_KEYS.items()}
+# The longest text each kind of slot keeps, in characters.
+MAX_CHARS = {
+    "summary": 320,
+    "section": 900,
+    "title": 80,
+    "result": 400,
+    "headline": 120,
+}
+ADVICE = re.compile(
+    r"\b(?:doses?|dosage|mg|medications?|medicines?|prescri\w*|consult\w*|"
+    r"doctors?|treatments?)\b|\bshould (?:drink|eat|avoid)\b"
+    # Telling the reader to take more or less (seen with qwen2.5:7b).
+    r"|\b(?:limit|reduce|cut (?:back|down)(?: on)?) (?:your |their )?"
+    r"(?:intake|consumption|caffeine|coffee|alcohol|dairy|milk)\b"
+    r"|\bdrink (?:less|more)\b|\b(?:want|need) to avoid\b|\benjoy more\b",
+    re.IGNORECASE,
+)
+IN_BETWEEN = re.compile(r"\b(?:intermediate|in[ -]between|medium)\b", re.IGNORECASE)
+NOT_A_WORD = re.compile(r"[^\w\s]")
+REASK_SYSTEM = (
+    "You write short headlines for whoami, a genetics explainer for curious "
+    "people. Each headline is one sentence to the reader, uses the result's "
+    "word, has no numbers and gives no advice. Return one JSON object."
+)
+REASK_MAX_TOKENS = 200
+NEGATIONS = frozenset(
+    "no not never non without don't doesn't didn't cannot can't isn't".split()
+)
+MIN_REPEAT_WORDS = 5
+MIN_HEADLINE_WORDS = 4
+# Two sentences repeat each other when this share of their content words is
+# the same ("The A allele makes the enzyme less active" and "The enzyme is
+# less active with the A allele"); each needs at least MIN_CONTENT_WORDS.
+SAME_CONTENT = 0.6
+MIN_CONTENT_WORDS = 6
+SMALL_WORDS = frozenset(
+    "a an the and or but of to in on at by for with from as is are was were be "
+    "been it its this that these those your you their they them which can may "
+    "so than then there what when who how".split()
+)
+# Why a section was left out, as the rewrite request says it.
+REASONS = {
+    "repeat": "it repeated an earlier point",
+    "numbers": "it used numbers the research sentences do not give",
+    "advice": "it gave advice",
+    "empty": "it was empty",
+    "short": "too little of it was left after the checks",
+}
+REWRITE_REQUEST = (
+    "## Rewrite\n\nSome sections were left out or missing. Write new ones in "
+    "the same voice and under the same rules, each on a point that none of "
+    "the sections already written makes."
+)
 
 
 class DraftError(RuntimeError):
-    """The model could not produce a valid draft, or a prompt file is unusable."""
+    """The model contributed no usable draft, or a prompt file is unusable."""
 
 
 def prompt_version(prompts_dir: Path) -> str:
@@ -94,17 +180,23 @@ def draft_entry(
     alleles: dict[str, list[Allele]],
     sources: list[Source],
     findings: list[Finding],
-    documents: list[Document],
     *,
     llm: LLMClient,
     prompts_dir: Path,
     provenance: Provenance,
+    snippet_ids: list[str] | None = None,
     notes: list[str] | None = None,
+    tally: dict[str, int] | None = None,
+    rated: Rating | None = None,
+    background: Background | None = None,
 ) -> TraitEntry:
-    """The model's draft, validated, held to the plan and repaired slot by
-    slot; ``notes`` receives one line per repaired slot."""
-    system = _read(prompts_dir / SYSTEM_PROMPT)
-    schema = compact_schema(_read(prompts_dir / SCHEMA))
+    """The template's draft with the model's checked texts laid over it."""
+    plan = plan_entry(seed, resolved, alleles, findings)
+    by_id = {finding.id: finding for finding in findings}
+    snippets = [by_id[i] for i in snippet_ids or [] if i in by_id]
+    schema = prose_schema(
+        compact_schema(_read(prompts_dir / SCHEMA)), plan, resolved, bool(snippets)
+    )
     user = render_user_prompt(
         _read(prompts_dir / USER_PROMPT),
         seed,
@@ -112,42 +204,74 @@ def draft_entry(
         alleles,
         sources,
         findings,
-        documents,
+        snippets,
         schema=json.dumps(schema, separators=(",", ":")),
+        background=background,
     )
-    plan = plan_entry(seed, resolved, alleles, findings)
-    attempt, reason = user, ""
-    for _ in range(2):
-        reply = llm.complete_json(
-            system,
-            attempt,
-            max_tokens=DRAFT_MAX_TOKENS,
-            schema=schema,
-            store=False,  # cached only once it passes validation
-        )
-        reply.pop("_meta", None)
-        try:
-            content = DraftContent.model_validate(reply)
-            guard_content(content, resolved, findings)
-            guard_plan(content, plan, alleles)
-            fallback = draft_content(seed, resolved, alleles, sources, findings, plan)
-            content, repaired = repair(content, fallback)
-            if notes is not None:
-                notes.extend(repaired)
-            entry = assemble_entry(
-                seed, resolved, alleles, sources, findings, content, provenance
+    system = _read(prompts_dir / SYSTEM_PROMPT)
+    reply = llm.complete_json(
+        system,
+        user,
+        max_tokens=DRAFT_MAX_TOKENS,
+        schema=schema,
+        store=False,  # cached only once it yields a draft
+    )
+    reply.pop("_meta", None)
+    base = draft_content(seed, resolved, alleles, sources, findings, plan, rated=rated)
+    counts: dict[str, int] = {}
+    cleaner = Cleaner(plan, snippets, counts, seed.name, sources)
+    content, sections = laid_over(reply, base, plan, findings, snippets, cleaner)
+    if not counts.get("slots_model"):
+        raise DraftError("the model's reply has no usable text for any slot")
+    llm.accept()  # the reply gave usable text: cache it before asking again
+    sections = rewrite_sections(sections, system, user, schema, llm, cleaner, base)
+    content = with_sections(content, sections, base, cleaner)
+    content = reask_headlines(content, plan, seed, llm, cleaner)
+    content = content.model_copy(
+        update={
+            "genotype_meanings": build_meanings(
+                seed, resolved, alleles, plan, content.outcomes
             )
-            llm.accept()
-            return entry
-        except ValueError as error:  # pydantic's ValidationError is a ValueError
-            reason = describe(error)
-            attempt = f"{user}\n\n{CORRECTION.format(reason=reason)}"
-    raise DraftError(f"the model's draft failed validation twice; last error: {reason}")
+        }
+    )
+    entry = assemble_entry(
+        seed, resolved, alleles, sources, findings, content, provenance
+    )
+    if notes is not None:
+        notes.append(tally_note(counts))
+    if tally is not None:
+        tally.update(counts)
+    return entry
+
+
+def tally_note(counts: dict[str, int]) -> str:
+    """ "model text kept in 21 of 22 slots; 1 fell back to the template;
+    sentences dropped: repeat 3, numbers 1" """
+    kept, fell = counts.get("slots_model", 0), counts.get("slots_template", 0)
+    dropped = ", ".join(
+        f"{name.removeprefix('dropped_')} {count}"
+        for name, count in sorted(counts.items())
+        if name.startswith("dropped_") and count
+    )
+    note = (
+        f"model text kept in {kept} of {kept + fell} slots; {fell} fell back to "
+        f"the template; sentences dropped: {dropped or 'none'}"
+    )
+    if counts.get("sections_left_out"):
+        note += f"; sections left out: {counts['sections_left_out']}"
+    if counts.get("rewrite_calls"):
+        asked = counts.get("rewrite_kept", 0) + counts.get("rewrite_failed", 0)
+        note += f"; rewrite kept {counts.get('rewrite_kept', 0)} of {asked} sections"
+    return note
+
+
+# -- the schema ---------------------------------------------------------------
 
 
 def compact_schema(text: str) -> dict[str, Any]:
-    """The draft schema without its "title" keys: a third of the size, the
-    same constraints."""
+    """The draft schema without its "title" and "description" texts (the
+    models' docstrings, written for programmers). A property named
+    "description" is an object and stays."""
     try:
         schema = json.loads(text)
     except json.JSONDecodeError as error:
@@ -158,7 +282,7 @@ def compact_schema(text: str) -> dict[str, Any]:
             return {
                 key: strip(item)
                 for key, item in value.items()
-                if not (key == "title" and isinstance(item, str))
+                if not (key in ("title", "description") and isinstance(item, str))
             }
         if isinstance(value, list):
             return [strip(item) for item in value]
@@ -170,211 +294,73 @@ def compact_schema(text: str) -> dict[str, Any]:
     return stripped
 
 
-def repair(
-    content: DraftContent, fallback: DraftContent
-) -> tuple[DraftContent, list[str]]:
-    """Replace each summary, genotype meaning and outcome text that breaks a
-    wording rule (a number or quantity word; an outcome that does not say "in
-    the included research") with ``fallback``'s text for the same slot.
-    Returns the repaired content and one note per replaced slot."""
-    notes: list[str] = []
-    update: dict[str, Any] = {}
-    for name in ("simple_summary", "technical_summary", "model_limit_summary"):
-        problem = quantity_problem(getattr(content, name))
-        if problem:
-            update[name] = getattr(fallback, name)
-            notes.append(f"model text of {name} replaced by the template's: {problem}")
-    spare = {(m.rsid, _genotype(m.genotype)): m for m in fallback.genotype_meanings}
-    meanings = []
-    for meaning in content.genotype_meanings:
-        problem = quantity_problem(meaning.meaning) or quantity_problem(meaning.effect)
-        spare_meaning = spare.get((meaning.rsid, _genotype(meaning.genotype)))
-        if problem and spare_meaning is not None:
-            meaning = meaning.model_copy(
-                update={
-                    "meaning": spare_meaning.meaning,
-                    "effect": spare_meaning.effect,
-                }
-            )
-            notes.append(
-                f"model meaning of {meaning.rsid} {meaning.genotype} replaced by the "
-                f"template's: {problem}"
-            )
-        meanings.append(meaning)
-    update["genotype_meanings"] = meanings
-    templates = {outcome.key: outcome for outcome in fallback.outcomes}
-    outcomes = []
-    for outcome in content.outcomes:
-        if outcome.key == UNAVAILABLE:  # written by assemble_entry, not checked
-            outcomes.append(outcome)
-            continue
-        texts = [
-            outcome.headline_tooltip,
-            outcome.card_tooltip,
-            outcome.outcome_summary,
-        ]
-        problem = next(
-            (
-                found
-                for text in [outcome.label, outcome.headline, *texts]
-                if (found := quantity_problem(text))
-            ),
-            None,
-        )
-        if problem is None and not INCLUDED_WORDING.search(" ".join(texts)):
-            problem = 'it does not say "in the included research"'
-        spare_outcome = templates.get(outcome.key)
-        if problem and spare_outcome is not None:
-            outcome = spare_outcome.model_copy(
-                update={"finding_ids": outcome.finding_ids}
-            )
-            notes.append(
-                f"model outcome {outcome.key} replaced by the template's: {problem}"
-            )
-        outcomes.append(outcome)
-    update["outcomes"] = outcomes
-    return content.model_copy(update=update), notes
-
-
-def guard_content(
-    content: DraftContent,
+def prose_schema(
+    schema: dict[str, Any],
+    plan: Plan,
     resolved: dict[str, ResolvedMarker],
-    findings: list[Finding],
-) -> None:
-    """The model may not add markers, choose a primary marker that is not one,
-    or cite findings that do not exist. Raises ``ValueError``."""
-    markers = ", ".join(resolved)
-    named = [
-        (f"genotype_meanings[{index}]", meaning.rsid)
-        for index, meaning in enumerate(content.genotype_meanings)
-    ]
-    named += [("marker_summaries", rsid) for rsid in content.marker_summaries]
-    named += [("marker_finding_ids", rsid) for rsid in content.marker_finding_ids]
-    if content.strategy == "decision_table" and content.primary_marker:
-        named.append(("primary_marker", content.primary_marker))
-    for slot, rsid in named:
-        if rsid not in resolved:
-            raise ValueError(
-                f"{slot} names {rsid}, which is not one of the markers ({markers}); "
-                "do not add markers"
-            )
-    known = {finding.id for finding in findings}
-    for slot, ids in citations(content):
-        unknown = sorted(set(ids) - known)
-        if unknown:
-            raise ValueError(
-                f"{slot} cites unknown finding ids {unknown}; cite only the ids "
-                "listed under Findings"
-            )
+    has_snippets: bool = True,
+) -> dict[str, Any]:
+    """The schema with this plan's outcome keys and the markers' rsIDs as
+    named, required properties (a grammar built from the schema, Ollama's,
+    enforces only the properties it can see), each layer's number of
+    sections and each section's least length. A result whose headline the
+    curator wrote is not asked for one. Without research sentences the
+    research layer needs one section, so the model is not pushed to invent
+    studies."""
+    schema = json.loads(json.dumps(schema))  # a copy
+    properties = schema.setdefault("properties", {})
+    section = schema.get("$defs", {}).get("SectionProse", {})
+    body = section.get("properties", {}).get("body")
+    if body is not None:
+        body["minLength"] = MIN_SECTION_CHARS
+    for group, (fewest, most) in SECTION_COUNTS.items():
+        if group == "research_spotlight" and not has_snippets:
+            fewest = 1
+        properties[group] = {
+            "type": "array",
+            "items": {"$ref": "#/$defs/SectionProse"},
+            "minItems": fewest,
+            "maxItems": most,
+        }
+    outcome = schema.get("$defs", {}).get("OutcomeProse", {})
+    keyed: dict[str, Any] = {}
+    for key in outcome_keys(plan):
+        item = json.loads(json.dumps(outcome))
+        copies = COPIES_OF.get(key)
+        # No headline is asked when the curator wrote one, nor for an
+        # educational entry (its headline is the code's).
+        fixed = copies is None or plan.result(copies).headline is not None
+        if fixed:
+            item.get("properties", {}).pop("headline", None)
+        item["required"] = [
+            name
+            for name in ("headline", "headline_tooltip", "outcome_summary")
+            if name in item.get("properties", {})
+        ]
+        keyed[key] = item
+    properties["outcomes"] = _named(keyed)
+    properties["marker_summaries"] = _named(
+        {rsid: {"type": "string", "minLength": 1} for rsid in resolved}
+    )
+    return schema
 
 
-def expected_table(
-    plan: Plan, alleles: dict[str, list[Allele]]
-) -> tuple[dict[str, str], dict[str, Tone]]:
-    """The rules (genotype -> outcome key) and outcome tones the plan allows."""
+def _named(items: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "type": "object",
+        "properties": items,
+        "required": list(items),
+        "additionalProperties": False,
+    }
+
+
+def outcome_keys(plan: Plan) -> list[str]:
     if plan.strategy == "educational":
-        return {}, {EDUCATIONAL: "uncertain"}
-    allele = plan.effect[plan.primary]
-    rules: dict[str, str] = {}
-    tones: dict[str, Tone] = {}
-    for genotype in plan.genotypes(plan.primary, alleles):
-        copies = genotype.count(allele)
-        rules[_genotype(genotype)] = OUTCOME_KEYS[copies]
-        tones[OUTCOME_KEYS[copies]] = plan.tone(copies)
-    return rules, tones
+        return ["educational"]
+    return [OUTCOME_KEYS[copies] for copies in (0, 1, 2)]
 
 
-def guard_plan(
-    content: DraftContent, plan: Plan, alleles: dict[str, list[Allele]]
-) -> None:
-    """The model writes the words of the table, never its logic: strategy,
-    primary marker, every rule and every outcome tone must be the plan's, and
-    only the primary marker's genotype meanings may name an outcome (a context
-    marker's outcome would be shown as agreeing or disagreeing).
-    Raises ``ValueError``."""
-    if content.strategy != plan.strategy:
-        raise ValueError(
-            f'strategy is "{content.strategy}"; the plan says "{plan.strategy}"'
-        )
-    rules, tones = expected_table(plan, alleles)
-    deciding = plan.primary if plan.strategy == "decision_table" else None
-    for meaning in content.genotype_meanings:
-        if meaning.rsid != deciding and meaning.outcome is not None:
-            raise ValueError(
-                f"genotype meaning {meaning.genotype} of {meaning.rsid} has outcome "
-                f'"{meaning.outcome}"; only the primary marker\'s meanings carry an '
-                'outcome, every other meaning has "outcome": null'
-            )
-    if plan.strategy == "decision_table":
-        if content.primary_marker != plan.primary:
-            raise ValueError(
-                f"primary_marker is {content.primary_marker}; the plan says "
-                f"{plan.primary}"
-            )
-        written: dict[str, str] = {}
-        for rule in content.rules:
-            written[_genotype(rule.genotype)] = rule.outcome
-        if written != rules:
-            raise ValueError(
-                f"rules are {written}; the plan says exactly {rules} (genotype -> "
-                "outcome key)"
-            )
-        for meaning in content.genotype_meanings:
-            if meaning.rsid != plan.primary or meaning.outcome is None:
-                continue
-            expected = rules.get(_genotype(meaning.genotype))
-            if meaning.outcome != expected:
-                raise ValueError(
-                    f"genotype meaning {meaning.genotype} of {meaning.rsid} has "
-                    f'outcome "{meaning.outcome}"; its rule says "{expected}"'
-                )
-    elif content.rules:
-        raise ValueError("an educational entry has no rules; return rules: []")
-    written_tones = {
-        outcome.key: outcome.tone
-        for outcome in content.outcomes
-        if outcome.key != UNAVAILABLE  # added by assemble_entry when missing
-    }
-    if written_tones != tones:
-        raise ValueError(
-            f"outcomes are {written_tones} (key: tone); the plan says exactly "
-            f"{tones}"
-        )
-
-
-def _genotype(genotype: str) -> str:
-    return "".join(sorted(genotype.strip().upper()))
-
-
-def citations(content: DraftContent) -> Iterator[tuple[str, list[str]]]:
-    """Every place of a draft that cites findings."""
-    groups = {
-        "simple": content.simple,
-        "genetic": content.genetic,
-        "technical": content.technical,
-        "practical_takeaway": content.practical_takeaway,
-        "research_spotlight": content.research_spotlight,
-    }
-    for slot, sections in groups.items():
-        for index, section in enumerate(sections):
-            yield f"{slot}[{index}]", section.finding_ids
-    for outcome in content.outcomes:
-        yield f"outcome {outcome.key}", outcome.finding_ids
-    for rsid, ids in content.marker_finding_ids.items():
-        yield f"marker_finding_ids[{rsid}]", ids
-
-
-def describe(error: ValueError) -> str:
-    """The validation problems as one readable text for the retry prompt."""
-    if isinstance(error, ValidationError):
-        text = "\n".join(
-            f"- {'.'.join(str(part) for part in item['loc']) or 'content'}: "
-            f"{item['msg']}"
-            for item in error.errors()
-        )
-    else:
-        text = str(error)
-    return text[:3000]
+# -- the prompt ---------------------------------------------------------------
 
 
 def render_user_prompt(
@@ -384,45 +370,120 @@ def render_user_prompt(
     alleles: dict[str, list[Allele]],
     sources: list[Source],
     findings: list[Finding],
-    documents: list[Document],
+    snippets: list[Finding],
     *,
     schema: str,
+    background: Background | None = None,
 ) -> str:
-    """Fill the ``{{placeholders}}`` of the user template with the fixed facts."""
+    """Fill the ``{{placeholders}}`` of the user template with the facts."""
     plan = plan_entry(seed, resolved, alleles, findings)
-    cited = public_findings(findings, resolved)
-    papers = {finding.source_id for finding in cited}
-    documents = [d for d in documents if _source_id(d) in papers]
+    background = background or Background()
+    by_source = {source.id: source for source in sources}
+    declared = next((f for f in findings if f.locator == DECLARED_LOCATOR), None)
+    paper = by_source.get(declared.source_id) if declared else None
     fields = {
         "trait_name": seed.name,
-        "trait_id": seed.trait_id,
-        "category": seed.category,
-        "synonyms": ", ".join(seed.synonyms) or "none recorded",
-        "keywords": ", ".join(seed.keywords) or "none recorded",
-        "markers": "\n".join(_marker_lines(resolved, alleles, cited, plan)),
-        "plan": "\n".join(_plan_lines(plan, resolved, alleles)),
-        "sources": "\n".join(
-            f"- {source.id}: {source.name}; {source.reference}"
-            for source in sources
-            if source.id in papers
+        "facts": "\n".join(_fact_lines(seed, resolved, alleles, plan)),
+        "results": "\n".join(_result_lines(plan, alleles)),
+        "paper": (
+            f"{paper.name}: {paper.notes.split(' Linked automatically')[0]}"
+            if paper
+            else "None given."
         ),
-        "findings": json.dumps(
-            [f.model_dump(mode="json", exclude_none=True) for f in cited],
-            ensure_ascii=False,
-        ),
-        "documents": "\n".join(_document_lines(documents))
-        or "No paper text was fetched.",
+        "snippets": "\n".join(
+            f"{number}. {finding.quote or finding.statement} "
+            f"({_source_name(finding, by_source)})"
+            for number, finding in enumerate(snippets, 1)
+        )
+        or "None found.",
+        "genes": "\n".join(
+            f"- {symbol}: {summary}" for symbol, summary in background.genes.items()
+        )
+        or "None found.",
+        "everyday": background.everyday or "None found.",
+        "sections": "\n".join(_section_lines(schema)),
         "schema": schema.strip(),
     }
-    text = template
-    for key, value in fields.items():
-        text = text.replace("{{" + key + "}}", value)
-    unfilled = PLACEHOLDER.findall(text)
-    if unfilled:
+    unknown = [key for key in PLACEHOLDER.findall(template) if key not in fields]
+    if unknown:
         raise DraftError(
-            f"the user prompt template has unknown placeholders: {unfilled}"
+            f"the user prompt template has unknown placeholders: {unknown}"
         )
-    return text
+    # One pass, so a "{{...}}" inside a paper or Wikipedia text is left alone.
+    return PLACEHOLDER.sub(lambda match: fields[match.group(1)], template)
+
+
+def _section_lines(schema: str) -> list[str]:
+    """ "- simple: 3 or 4 sections", one line per layer, from the schema."""
+    properties = json.loads(schema or "{}").get("properties", {})
+    lines = []
+    for group in GROUPS:
+        layer = properties.get(group, {})
+        if "minItems" in layer:
+            lines.append(
+                f"- {group}: {layer['minItems']} or {layer['maxItems']} sections"
+            )
+    return lines
+
+
+def _source_name(finding: Finding, by_source: dict[str, Source]) -> str:
+    source = by_source.get(finding.source_id)
+    return source.name if source else finding.source_id
+
+
+def _fact_lines(
+    seed: Seed,
+    resolved: dict[str, ResolvedMarker],
+    alleles: dict[str, list[Allele]],
+    plan: Plan,
+) -> list[str]:
+    marker = resolved[plan.primary]
+    first, second = alleles[plan.primary]
+    lines = [
+        f"- Trait: {seed.name}"
+        + (f" (also called {', '.join(seed.synonyms)})" if seed.synonyms else ""),
+        f"- Gene: {marker.gene or 'none (an intergenic region)'}",
+        f"- Marker: {plan.primary}, alleles {first} and {second}",
+    ]
+    if plan.strategy == "decision_table":
+        counted = plan.effect[plan.primary]
+        lines.append(f"- The result counts copies of the {counted} allele")
+    others = [rsid for rsid in resolved if rsid != plan.primary]
+    if others:
+        lines.append(f"- Other markers, shown for context only: {', '.join(others)}")
+    return lines
+
+
+def _result_lines(plan: Plan, alleles: dict[str, list[Allele]]) -> list[str]:
+    """ "- one_copy, AC (one copy of A): Slow, the same result as CC" """
+    if plan.strategy == "educational":
+        return [
+            "- No genotype is turned into a result: this entry explains the "
+            'marker. Write the single outcome "educational" and give no '
+            "genotype a direction (faster, higher, more)."
+        ]
+    genotypes = plan.genotypes(plan.primary, alleles)
+    allele = plan.effect[plan.primary]
+    labels = [plan.result(copies).label.casefold() for copies in (0, 1, 2)]
+    lines = []
+    for copies in (0, 1, 2):
+        result = plan.result(copies)
+        line = (
+            f"- {OUTCOME_KEYS[copies]}, {genotypes[copies]} ({COPIES[copies]} of "
+            f"{allele}): {result.label}"
+        )
+        shared = [genotypes[other] for other in (0, 2) if labels[other] == labels[1]]
+        if copies == 1 and shared:
+            line += f", the same result as {shared[0]}"
+        if result.headline:
+            line += f'; headline fixed: "{result.headline}"'
+        else:
+            line += (
+                "; its headline is a short sentence to the reader with the word "
+                f'"{result.label.lower()}"'
+            )
+        lines.append(line)
+    return lines
 
 
 def _read(path: Path) -> str:
@@ -432,86 +493,503 @@ def _read(path: Path) -> str:
         raise DraftError(f"prompt file {path.name} cannot be read: {error}") from error
 
 
-def _marker_lines(
-    resolved: dict[str, ResolvedMarker],
-    alleles: dict[str, list[Allele]],
-    findings: list[Finding],
+# -- checking the reply ------------------------------------------------------
+
+
+def _text(value: Any) -> str:
+    return " ".join(value.split()) if isinstance(value, str) else ""
+
+
+def _words(sentence: str) -> list[str]:
+    return NOT_A_WORD.sub(" ", sentence.casefold()).split()
+
+
+def _masked(text: str, label: str, labels: list[str]) -> str:
+    """The text in lower case with every longer label that holds this one
+    blanked out ("non-taster" when the label is "Taster")."""
+    plain, wanted = text.casefold(), label.casefold()
+    for other in labels:
+        longer = other.casefold()
+        if longer != wanted and wanted in longer:
+            plain = plain.replace(longer, " ")
+    return plain
+
+
+def names_label(text: str, label: str, labels: list[str]) -> bool:
+    """The text names the label as the start of a word ("slow" in "slowly",
+    not in "breakfast"), not inside a longer label ("Taster" in
+    "non-taster")."""
+    plain = _masked(text, label, labels)
+    return re.search(rf"(?<!\w){re.escape(label.casefold())}", plain) is not None
+
+
+def headline_problem(
+    headline: str, label: str, others: list[str] | tuple[str, ...] = ()
+) -> str | None:
+    """Why a model headline cannot stand, or None: it is a sentence of four
+    words or more, has no digits and names its label (``names_label_stem``:
+    "slowly" for "Slow", "flushing" for "Flushes")."""
+    if any(char.isdigit() for char in strip_identifiers(headline)):
+        return "it has a number"
+    if len(headline.split()) < MIN_HEADLINE_WORDS:
+        return "it is not a sentence"  # "slow" alone says no more than the label
+    if not names_label_stem(headline, label, list(others)):
+        return f'it does not say "{label}"'
+    return None
+
+
+def names_label_stem(text: str, label: str, labels: list[str]) -> bool:
+    """Like ``names_label``, with the label's words matched by their stems,
+    together and in order ("flushing" for "Flushes", "digest lactose" for
+    "Digests lactose"; a synonym such as "quickly" for "Fast" does not count).
+    A negation word of the label must be whole ("no" is not "not"). A
+    negation just before it ("do not flush") reverses it, so it does not
+    count, unless the label itself is negative ("No flush")."""
+    plain = _masked(text, label, labels)
+    words = re.findall(r"\w+", label.casefold())
+    parts = []
+    for word in words:
+        if word in NEGATIONS:
+            parts.append(rf"{re.escape(word)}\b")  # "no" is not "not" or "now"
+            continue
+        stem = re.sub(r"(?:es|s|ing|ed)$", "", word) if len(word) > 4 else word
+        parts.append(rf"{re.escape(stem)}\w*")
+    negative = bool(words) and words[0] in NEGATIONS
+    for match in re.finditer(rf"(?<!\w){r'\W+'.join(parts)}", plain):
+        before = re.findall(r"[\w']+", plain[: match.start()])[-3:]
+        if negative or not any(word in NEGATIONS for word in before):
+            return True
+    return False
+
+
+class Cleaner:
+    """Checks the model's texts sentence by sentence, in the order of the page,
+    and counts what it keeps, drops and replaces."""
+
+    def __init__(
+        self,
+        plan: Plan,
+        snippets: list[Finding],
+        counts: dict[str, int],
+        trait_name: str,
+        sources: list[Source] | None = None,
+    ) -> None:
+        self.plan = plan
+        # A section may use a number its snippets state, as the checks read
+        # them: the sentence and its paper's citation ("Cornelis et al. 2006").
+        by_source = {source.id: source for source in sources or []}
+        backing = []
+        for finding in snippets:
+            backing += [finding.quote or finding.statement, finding.locator]
+            source = by_source.get(finding.source_id)
+            if source is not None:
+                backing += [source.name, source.reference]
+        self.backing = " ".join(backing)
+        self.snippet_ids = [finding.id for finding in snippets]  # sections cite them
+        self.counts = counts
+        self.trait_name = trait_name
+        self.earlier: list[list[str]] = []  # the kept sentences' words so far
+        self.fallen_headlines: set[str] = set()  # outcome keys asked again
+        # Sections left out: (layer, title, why), for the rewrite request.
+        self.left_out: list[tuple[str, str, str]] = []
+        self.last_rule = ""  # the last rule a sentence broke in ``kept``
+        self.labels = (
+            [plan.result(copies).label for copies in (0, 1, 2)]
+            if plan.strategy == "decision_table"
+            else []
+        )
+
+    def count(self, name: str) -> None:
+        self.counts[name] = self.counts.get(name, 0) + 1
+
+    def repeats(self, words: list[str]) -> bool:
+        content = {word for word in words if word not in SMALL_WORDS}
+        for other in self.earlier:
+            short, long = sorted((words, other), key=len)
+            if len(short) >= MIN_REPEAT_WORDS and (
+                f" {' '.join(short)} " in f" {' '.join(long)} "  # whole words
+            ):
+                return True
+            # The same point in other order: most content words shared.
+            theirs = {word for word in other if word not in SMALL_WORDS}
+            if (
+                min(len(content), len(theirs)) >= MIN_CONTENT_WORDS
+                and len(content & theirs) / len(content | theirs) >= SAME_CONTENT
+            ):
+                return True
+        return False
+
+    def problem_in_title(self, title: str) -> bool:
+        """A section title with a number or advice is not kept."""
+        return bool(quantity_problem(title) or ADVICE.search(title))
+
+    def problem(self, sentence: str, kind: str, label: str | None) -> str | None:
+        """The rule a sentence breaks, or None."""
+        if kind == "section":
+            if unsupported_numbers(sentence, self.backing):
+                return "numbers"
+        elif quantity_problem(sentence):
+            return "numbers"
+        if ADVICE.search(sentence):
+            return "advice"
+        if self.repeats(_words(sentence)):
+            return "repeat"
+        if label is not None:
+            others = [x for x in self.labels if x.casefold() != label.casefold()]
+            named = [x for x in others if names_label(sentence, x, self.labels)]
+            if named and not names_label(sentence, label, self.labels):
+                return "direction"
+            # Under a dominant or recessive reading one copy is never "in
+            # between"; a result's own label ("Medium") does not count.
+            own = re.sub(re.escape(label), " ", sentence, flags=re.IGNORECASE)
+            if self.plan.inheritance != "unclear" and IN_BETWEEN.search(own):
+                return "direction"
+        if (
+            kind == "marker"
+            and self.plan.strategy == "educational"
+            and direction_problem(sentence, [self.trait_name])
+        ):
+            return "direction"
+        return None
+
+    def clean(
+        self,
+        text: str,
+        kind: str,
+        fallback: str,
+        label: str | None = None,
+    ) -> str:
+        """The text with every rule-breaking sentence dropped and cut to its
+        length; the fallback when nothing is left (an empty text included)."""
+        kept = self.kept(text, kind, label)
+        if not kept:
+            self.count("slots_template")
+            return fallback
+        self.count("slots_model")
+        return kept
+
+    def kept(self, text: str, kind: str, label: str | None = None) -> str:
+        """The sentences of ``text`` that break no rule, up to its length;
+        "" when none does. Kept sentences count as on the page from now on."""
+        limit = MAX_CHARS["summary" if kind in ("marker", "summary") else kind]
+        kept: list[str] = []
+        self.last_rule = "empty"
+        for sentence in split_sentences(text) if text else []:
+            rule = self.problem(sentence, kind, label)
+            if rule:
+                self.count(f"dropped_{rule}")
+                self.last_rule = rule
+                continue
+            if len(" ".join([*kept, sentence])) > limit:
+                self.count("dropped_length")
+                break
+            kept.append(sentence)
+        self.earlier.extend(_words(sentence) for sentence in kept)
+        return " ".join(kept)
+
+    def sections(
+        self, group: str, items: list[Any], cited: list[str]
+    ) -> list[DraftSection]:
+        """The model's sections of one layer that keep enough text, each
+        citing the snippets; a section left empty or cut below
+        ``MIN_SECTION_KEPT`` characters is left out and noted in
+        ``left_out``."""
+        kept = []
+        for item in items[: SECTION_COUNTS[group][1]]:
+            item = item if isinstance(item, dict) else {}
+            title = _text(item.get("title"))
+            if len(title) > MAX_CHARS["title"]:  # cut at a whole word
+                title = title[: MAX_CHARS["title"]].rsplit(" ", 1)[0]
+            if not title or self.problem_in_title(title):
+                title = UNTITLED
+            mark = len(self.earlier)
+            body = self.kept(_text(item.get("body")), "section")
+            if len(body) >= MIN_SECTION_KEPT:
+                self.count("slots_model")
+                kept.append(DraftSection(title=title, body=body, finding_ids=cited))
+                continue
+            if body:  # a short rest: its words are not on the page after all
+                self.last_rule = "short"
+                del self.earlier[mark:]
+            self.count("sections_left_out")
+            self.left_out.append((group, title, self.last_rule))
+        return kept
+
+
+def laid_over(
+    reply: dict[str, Any],
+    base: DraftContent,
     plan: Plan,
-) -> list[str]:
-    lines = []
-    for rsid, marker in resolved.items():
-        first, second = alleles[rsid]
-        genotypes = ", ".join(plan.genotypes(rsid, alleles))
-        ids = ", ".join(f.id for f in findings if f.rsid == rsid) or "none"
-        lines.append(
-            f"- {rsid} in {marker.gene or 'an intergenic region'}: studied alleles "
-            f"{first} and {second}; genotypes to cover: {genotypes}; findings "
-            f"about it: {ids}"
+    findings: list[Finding],
+    snippets: list[Finding],
+    cleaner: Cleaner,
+) -> tuple[DraftContent, dict[str, list[DraftSection]]]:
+    """``base`` (the template's content) with every model text that survives
+    the checks laid over it, slot by slot in the order of the result page:
+    the reader's own result first, so a sentence repeated later is dropped
+    from the trait's texts, not from the result. The sections are returned
+    apart, per layer (a layer may be short or empty here), for
+    ``rewrite_sections`` and ``with_sections``."""
+    update: dict[str, Any] = {
+        "outcomes": _outcomes(reply, base, plan, findings, cleaner)
+    }
+    for name in TEXTS:
+        update[name] = cleaner.clean(
+            _text(reply.get(name)), "summary", getattr(base, name)
         )
-    return lines
+    sections = {}
+    for group in GROUPS:
+        items = reply.get(group)
+        sections[group] = cleaner.sections(
+            group,
+            items if isinstance(items, list) else [],
+            _cited(group, base, cleaner),
+        )
+    written = reply.get("marker_summaries")
+    written = written if isinstance(written, dict) else {}
+    update["marker_summaries"] = {
+        rsid: cleaner.clean(_text(written.get(rsid)), "marker", text)
+        for rsid, text in base.marker_summaries.items()
+    }
+    return base.model_copy(update=update), sections
 
 
-def _plan_lines(
-    plan: Plan, resolved: dict[str, ResolvedMarker], alleles: dict[str, list[Allele]]
-) -> list[str]:
-    if plan.strategy == "educational":
-        return [
-            '- strategy: "educational" (no supporting finding names an allele of '
-            "any marker for the trait itself); primary_marker: null; rules: []",
-            '- outcomes: exactly one, with key "educational" and tone "uncertain", '
-            "citing the findings it rests on",
-            '- every genotype meaning has "outcome": null',
-        ]
-    allele = plan.effect[plan.primary]
-    rules = ", ".join(
-        f'{genotype} -> "{OUTCOME_KEYS[genotype.count(allele)]}" '
-        f"(tone {plan.tone(genotype.count(allele))})"
-        for genotype in plan.genotypes(plan.primary, alleles)
-    )
-    lines = [
-        f'- strategy: "decision_table"; primary_marker: "{plan.primary}"',
-        f"- counted allele: {allele}, named by supporting finding "
-        f"{plan.support[plan.primary][0].id}; outcome keys by copies of {allele}: "
-        f"{rules}",
-        "- rules: exactly those three genotype -> outcome pairs; every genotype "
-        f"meaning of {plan.primary} carries the same outcome key as its rule",
-        '- outcomes: exactly those three keys (the "unavailable" outcome is added '
-        "for you; do not write it)",
+def rewrite_sections(
+    sections: dict[str, list[DraftSection]],
+    system: str,
+    user: str,
+    schema: dict[str, Any],
+    llm: LLMClient,
+    cleaner: Cleaner,
+    base: DraftContent,
+) -> dict[str, list[DraftSection]]:
+    """One more call for the layers below their fewest sections (the
+    schema's ``minItems``): the first prompt again (Ollama keeps it read)
+    with a request at its end that names what those layers lost and why and
+    the titles already written. A new section passes the same checks as the
+    first ones; one that fails counts in ``rewrite_failed`` only."""
+    counts = cleaner.counts
+    fewest = {group: schema["properties"][group]["minItems"] for group in sections}
+    needed = {
+        group: fewest[group] - len(kept)
+        for group, kept in sections.items()
+        if len(kept) < fewest[group]
+    }
+    if not needed:
+        return sections
+    titles = [section.title for kept in sections.values() for section in kept]
+    request = [
+        REWRITE_REQUEST,
+        "",
+        *(
+            f'- Left out from {group}: "{title}", because {REASONS.get(why, why)}.'
+            for group, title, why in cleaner.left_out
+            if group in needed
+        ),
+        f"- The sections already written have these titles: "
+        f"{'; '.join(titles) or 'none'}.",
+        "- Write exactly: "
+        + ", ".join(f"{count} for {group}" for group, count in needed.items())
+        + ".",
     ]
-    if plan.dominant:
-        lines.append(
-            "- one copy counts as likely because a supporting finding describes the "
-            "effect as dominant; say so in the one_copy texts"
+    reply_schema = {
+        "$defs": schema.get("$defs", {}),
+        **_named(
+            {
+                group: {
+                    "type": "array",
+                    "items": {"$ref": "#/$defs/SectionProse"},
+                    "minItems": count,
+                    "maxItems": count,
+                }
+                for group, count in needed.items()
+            }
+        ),
+    }
+    counts["rewrite_calls"] = counts.get("rewrite_calls", 0) + 1
+    try:
+        reply = llm.complete_json(
+            system,
+            user + "\n\n" + "\n".join(request),
+            max_tokens=REWRITE_TOKENS_PER_SECTION * sum(needed.values()),
+            schema=reply_schema,
         )
-    else:
-        lines.append(
-            "- one copy is uncertain: the included studies do not settle whether one "
-            "copy is enough; say so in the one_copy texts"
+    except LLMError:
+        counts["rewrite_failed"] = counts.get("rewrite_failed", 0) + sum(
+            needed.values()
         )
-    others = [rsid for rsid in resolved if rsid != plan.primary]
-    if others:
-        lines.append(
-            f"- context markers {', '.join(others)}: genotype meanings with "
-            '"outcome": null; no rules for them'
-        )
-    return lines
+        return sections
+    result = dict(sections)
+    for group, count in needed.items():
+        items = reply.get(group)
+        items = items[:count] if isinstance(items, list) else []
+        left_out = counts.pop("sections_left_out", 0)
+        new = cleaner.sections(group, items, _cited(group, base, cleaner))
+        counts.pop("sections_left_out", None)  # a failed rewrite is not one more
+        if left_out:
+            counts["sections_left_out"] = left_out
+        counts["rewrite_kept"] = counts.get("rewrite_kept", 0) + len(new)
+        counts["rewrite_failed"] = counts.get("rewrite_failed", 0) + count - len(new)
+        result[group] = [*sections[group], *new]
+    return result
 
 
-def _source_id(document: Document) -> str:
-    return f"pmid_{document.pmid}" if document.pmid else document.id
+def _cited(group: str, base: DraftContent, cleaner: Cleaner) -> list[str]:
+    """What a model section cites: the snippets, else the template's section."""
+    return cleaner.snippet_ids or getattr(base, group)[0].finding_ids
 
 
-def _document_lines(documents: list[Document]) -> list[str]:
-    lines = []
-    for document in documents[:MAX_DOCUMENTS]:
-        excerpt = " ".join(document.abstract.split())
-        if len(excerpt) > EXCERPT_CHARS:
-            excerpt = excerpt[:EXCERPT_CHARS].rsplit(" ", 1)[0] + " ..."
-        details = ", ".join(
-            part for part in (document.authors, document.year, document.journal) if part
+def with_sections(
+    content: DraftContent,
+    sections: dict[str, list[DraftSection]],
+    base: DraftContent,
+    cleaner: Cleaner,
+) -> DraftContent:
+    """``content`` with the model's sections; a layer left with none keeps
+    the template's section. A title used twice in one layer gets " (2)", so
+    every section of a layer has its own title."""
+    update: dict[str, list[DraftSection]] = {}
+    for group in GROUPS:
+        if sections[group]:
+            seen: dict[str, int] = {}
+            update[group] = []
+            for section in sections[group]:
+                seen[section.title] = seen.get(section.title, 0) + 1
+                if seen[section.title] > 1:
+                    title = f"{section.title} ({seen[section.title]})"
+                    section = section.model_copy(update={"title": title})
+                update[group].append(section)
+        else:
+            cleaner.count("slots_template")
+            update[group] = getattr(base, group)
+    return content.model_copy(update=update)
+
+
+def _outcomes(
+    reply: dict[str, Any],
+    base: DraftContent,
+    plan: Plan,
+    findings: list[Finding],
+    cleaner: Cleaner,
+) -> list[Any]:
+    """Each result's texts, checked against each other and later against the
+    page's texts, but not against another result's: a reader sees only their
+    own result, and two genotypes with the same result may say the same."""
+    written = reply.get("outcomes")
+    written = written if isinstance(written, dict) else {}
+    support = _result_citations(plan, findings)
+    outcomes = []
+    before, seen = list(cleaner.earlier), []
+    for outcome in base.outcomes:
+        cleaner.earlier = list(before)
+        mine = written.get(outcome.key)
+        mine = mine if isinstance(mine, dict) else {}
+        copies = COPIES_OF.get(outcome.key)
+        label = plan.result(copies).label if copies is not None else None
+        changes: dict[str, Any] = {}
+
+        def clean(field: str, kind: str, text: str | None = None) -> str:
+            written = _text(mine.get(field)) if text is None else text
+            return cleaner.clean(written, kind, getattr(outcome, field), label)
+
+        fixed = plan.result(copies).headline if copies is not None else None
+        if fixed:  # the curator's headline is on the page: never repeat it
+            cleaner.earlier.append(_words(fixed))
+        elif copies is not None:
+            built = outcome.headline  # "Your result: <label>."
+            mark = len(cleaner.earlier)
+            fell = cleaner.counts.get("slots_template", 0)
+            headline = clean("headline", "headline")
+            if cleaner.counts.get("slots_template", 0) > fell:
+                cleaner.fallen_headlines.add(outcome.key)  # every sentence dropped
+            # Checked after cleaning: what remains must still name its result.
+            elif headline != built and headline_problem(
+                headline, label or "", cleaner.labels
+            ):
+                cleaner.count("dropped_label")
+                cleaner.count("slots_template")
+                cleaner.counts["slots_model"] -= 1
+                cleaner.fallen_headlines.add(outcome.key)
+                del cleaner.earlier[mark:]  # its words are not on the page
+                headline = built
+            changes["headline"] = headline
+        changes["headline_tooltip"] = clean("headline_tooltip", "result")
+        changes["outcome_summary"] = clean("outcome_summary", "result")
+        if support and copies is not None:
+            changes["finding_ids"] = support
+        outcomes.append(outcome.model_copy(update=changes))
+        seen.extend(cleaner.earlier[len(before) :])
+    cleaner.earlier = [*before, *seen]  # the page's texts repeat no result
+    return outcomes
+
+
+def reask_headlines(
+    content: DraftContent,
+    plan: Plan,
+    seed: Seed,
+    llm: LLMClient,
+    cleaner: Cleaner,
+) -> DraftContent:
+    """One short second call for the headlines that fell back to "Your
+    result: <label>." (most often the model wrote the bare label). The
+    measured fallback rate of qwen2.5:7b, 10 of 91 slots, nine of them
+    headlines, is past the plan's one in ten. The call sends only the trait
+    and the labels, so it costs seconds, not a second read of the prompt; a
+    headline it returns stands only when it passes the same sentence rules
+    and the headline check."""
+    counts = cleaner.counts
+    failed = {
+        key: plan.result(COPIES_OF[key]).label
+        for key in sorted(cleaner.fallen_headlines)
+    }
+    if not failed:
+        return content
+    user = "\n".join(
+        [
+            f"Trait: {seed.name}.",
+            "Write one headline per result: one short sentence to the reader "
+            "that uses the result's word, like \"You are probably an early "
+            'riser." for the result "Early riser".',
+            *(f'- {key}: "{label}"' for key, label in failed.items()),
+        ]
+    )
+    schema = _named({key: {"type": "string", "minLength": 1} for key in failed})
+    counts["reask_calls"] = counts.get("reask_calls", 0) + 1
+    try:
+        reply = llm.complete_json(
+            REASK_SYSTEM, user, max_tokens=REASK_MAX_TOKENS, schema=schema
         )
-        lines.append(
-            f"- {document.id} ({details or 'no citation details'}): {document.title}\n"
-            f"  {excerpt or 'No abstract text.'}"
-        )
-    return lines
+    except LLMError:
+        counts["reask_failed"] = counts.get("reask_failed", 0) + 1
+        return content  # the built headlines stay
+    outcomes = []
+    for outcome in content.outcomes:
+        text = _text(reply.get(outcome.key)) if outcome.key in failed else ""
+        label = failed.get(outcome.key, "")
+        if (
+            text
+            and len(text) <= MAX_CHARS["headline"]
+            and len(split_sentences(text)) == 1
+            and cleaner.problem(text, "headline", label) is None
+            and not headline_problem(text, label, cleaner.labels)
+        ):
+            outcome = outcome.model_copy(update={"headline": text})
+            counts["slots_template"] -= 1
+            counts["slots_model"] += 1
+            counts["reask_kept"] = counts.get("reask_kept", 0) + 1
+        outcomes.append(outcome)
+    return content.model_copy(update={"outcomes": outcomes})
+
+
+def _result_citations(plan: Plan, findings: list[Finding]) -> list[str]:
+    """The curator's declaration first, then the first GWAS hit of the
+    deciding marker for the trait."""
+    declared = [f.id for f in findings if f.locator == DECLARED_LOCATOR]
+    hits = [
+        f.id
+        for f in findings
+        if f.rsid == plan.primary
+        and f.support == "supports"
+        and f.locator.startswith(GWAS_LOCATOR)
+    ]
+    return [*declared[:1], *hits[:1]]

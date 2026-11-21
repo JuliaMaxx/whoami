@@ -1,32 +1,34 @@
-# Draft the trait entry for {{trait_name}}
+# {{trait_name}}
 
-Trait: {{trait_name}} (id `{{trait_id}}`, category `{{category}}`). Also called: {{synonyms}}. Seed keywords: {{keywords}}.
+{{facts}}
 
-## Markers (fixed facts: do not add, rename or re-allele any marker)
+## Results (fixed)
 
-{{markers}}
+{{results}}
 
-## Plan (follow it exactly)
+## The paper the effect comes from
 
-{{plan}}
+{{paper}}
 
-## Sources
+## What the genes do (NCBI Gene; explain it in plain words)
 
-{{sources}}
+{{genes}}
 
-## Findings (the only evidence; cite them by id in every `finding_ids`)
+## Everyday background (Wikipedia; for what people notice and experience, not to cite)
 
-```json
-{{findings}}
-```
+{{everyday}}
 
-## Excerpts from the included papers (background for wording only; cite findings, not excerpts)
+## Sentences from the research
 
-{{documents}}
+{{snippets}}
+
+## Sections to write
+
+{{sections}}
 
 ## Output
 
-Return one JSON object that validates against this schema, and nothing else.
+One JSON object matching this schema:
 
 ```json
 {{schema}}

@@ -1,5 +1,6 @@
 """Curator routes, mounted only when ``WHOAMI_CURATOR=1``: list, read, save and
-approve entries, and run the research pipeline for one trait."""
+approve entries, build a trait's seed from discovery suggestions, and run the
+research pipeline for one trait."""
 
 from pathlib import Path
 
@@ -7,22 +8,42 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 
 from backend.models.api import (
+    AlleleChoice,
     ApproveRequest,
     ApproveResponse,
     CatalogName,
     CatalogStatus,
     CuratorStatus,
+    DiscoverRequest,
+    DiscoverResponse,
     EntryDetail,
     EntryLocation,
     EntrySummary,
+    ModelInfo,
+    RedraftRequest,
+    RefSnpInfo,
     ResearchRequest,
     ResearchResponse,
+    RunSummary,
     SaveEntryRequest,
+    SaveSeedRequest,
 )
+from backend.models.trait import TraitEntry, all_genotypes
 from backend.services import curator
 from backend.services.catalog import Catalog, load_catalog
+from backend.services.research import models as models_module
+from backend.services.research import refsnp
+from backend.services.research.assemble import palindromic_warning, studied_alleles
 from backend.services.research.llm import LLMClient, LLMConfig
-from backend.services.research.run import research
+from backend.services.research.replay import ReplayError, resume
+from backend.services.research.run import default_fetch, research
+from backend.services.research.seeds import (
+    apply_suggestions,
+    load_seeds,
+    save_seed,
+    seeds_path,
+)
+from backend.services.research.types import Fetch, RunRecord, Seed
 
 router = APIRouter(prefix="/curator", tags=["curator"])
 
@@ -41,7 +62,11 @@ def _catalogs(request: Request) -> dict[str, Catalog]:
 @router.get("/status", response_model=CuratorStatus)
 async def read_status(request: Request) -> CuratorStatus:
     paths = _paths()
-    config = LLMConfig.from_env()
+    try:
+        profile = models_module.pick(models_module.load_models(), None)
+        base_url, model = profile.base_url, profile.model
+    except (OSError, ValueError, KeyError):  # a broken models.json: the defaults
+        base_url, model = LLMConfig.base_url, LLMConfig.model
     drafts = (
         len(list(paths.drafts_dir.glob("*.json"))) if paths.drafts_dir.is_dir() else 0
     )
@@ -53,8 +78,8 @@ async def read_status(request: Request) -> CuratorStatus:
             for catalog in _catalogs(request).values()
         ],
         drafts=drafts,
-        llm_base_url=config.base_url,
-        llm_model=config.model,
+        llm_base_url=base_url,
+        llm_model=model,
     )
 
 
@@ -138,26 +163,28 @@ def _inside(path: Path, folder: Path) -> bool:
 
 @router.post("/research", response_model=ResearchResponse)
 async def run_research(body: ResearchRequest) -> ResearchResponse:
-    """Synchronous on purpose: a curator starts it and waits for the draft."""
+    """Answers when the draft is written. The run goes on in a worker thread
+    when the client goes away (a closed tab), so the draft still appears."""
     paths = _paths()
-    llm = LLMClient(LLMConfig.from_env()) if body.use_llm else None
-    try:
-        record = await run_in_threadpool(
-            research,
-            body.trait,
-            runs_dir=paths.runs_dir,
-            drafts_dir=paths.drafts_dir,
-            cache_dir=paths.cache_dir,
-            llm_cache_dir=paths.cache_dir.parent / "llm",
-            llm=llm,
-            use_llm=body.use_llm,
-            limit=body.limit,
-            overwrite=body.overwrite,
-        )
-    except FileExistsError as error:
-        raise HTTPException(
-            409, f"a run folder of that name already exists; try again ({error})"
-        ) from error
+    llm = _client(body.model_id) if body.use_llm else None
+    record = await run_in_threadpool(
+        research,
+        body.trait,
+        seeds_path=seeds_path(),
+        runs_dir=paths.runs_dir,
+        drafts_dir=paths.drafts_dir,
+        cache_dir=paths.cache_dir,
+        llm_cache_dir=paths.cache_dir.parent / "llm",
+        llm=llm,
+        use_llm=body.use_llm,
+        limit=body.limit,
+        overwrite=body.overwrite,
+    )
+    return _response(record, paths)
+
+
+def _response(record: RunRecord, paths: curator.CuratorPaths) -> ResearchResponse:
+    """What a run wrote: the drafts-folder entry, or why there is none."""
     if record.error or not record.draft_path:
         return ResearchResponse(run=record, draft=None, message="No draft was written.")
     written = Path(record.draft_path)
@@ -177,3 +204,215 @@ async def run_research(body: ResearchRequest) -> ResearchResponse:
     except curator.CuratorError as error:
         return ResearchResponse(run=record, draft=None, message=str(error))
     return ResearchResponse(run=record, draft=draft)
+
+
+# -- models and saved runs: draft with another model, compare, use a draft ------
+
+
+def _client(model_id: str | None) -> LLMClient:
+    """The client of a model from ``curation/models.json``; 422 for an unknown
+    model or a hosted one whose key is not set."""
+    try:
+        profile = models_module.pick(models_module.load_models(), model_id)
+    except KeyError as error:
+        raise HTTPException(422, f"unknown model {model_id!r}") from error
+    except (OSError, ValueError) as error:
+        raise HTTPException(500, f"curation/models.json: {error}") from error
+    missing = models_module.missing_key(profile)
+    if missing:
+        raise HTTPException(422, f"{profile.label} needs the key in {missing}")
+    return LLMClient(models_module.config_for(profile))
+
+
+def model_infos(paths: curator.CuratorPaths) -> list[ModelInfo]:
+    """Every profile, whether it answers now, and how long its drafts took."""
+    models = models_module.load_models()
+    seconds = curator.drafting_seconds(paths)
+    infos = []
+    for profile in models.models:
+        problem = None
+        missing = models_module.missing_key(profile)
+        if missing:
+            problem = f"set the environment variable {missing}"
+        else:
+            client = LLMClient(models_module.config_for(profile))
+            if not client.available():
+                problem = client.problem or "the model does not answer"
+        times = sorted(seconds.get(profile.model, []))
+        infos.append(
+            ModelInfo(
+                id=profile.id,
+                label=profile.label,
+                provider=profile.provider,
+                model=profile.model,
+                notes=profile.notes,
+                default=profile.id == models.default,
+                available=problem is None,
+                problem=problem,
+                runs=len(times),
+                median_seconds=times[len(times) // 2] if times else None,
+            )
+        )
+    return infos
+
+
+@router.get("/models", response_model=list[ModelInfo])
+async def list_models() -> list[ModelInfo]:
+    try:
+        return await run_in_threadpool(model_infos, _paths())
+    except (OSError, ValueError) as error:
+        raise HTTPException(500, f"curation/models.json: {error}") from error
+
+
+@router.get("/runs", response_model=list[RunSummary])
+async def list_runs(trait_id: str) -> list[RunSummary]:
+    try:
+        return await run_in_threadpool(curator.list_runs, _paths(), trait_id)
+    except curator.CuratorError as error:
+        raise _http_error(error) from error
+
+
+@router.get("/runs/{run_id}/draft", response_model=TraitEntry)
+async def read_run_draft(run_id: str) -> TraitEntry:
+    try:
+        return await run_in_threadpool(curator.run_draft, _paths(), run_id)
+    except curator.CuratorError as error:
+        raise _http_error(error) from error
+
+
+@router.post("/runs/{run_id}/redraft", response_model=ResearchResponse)
+async def redraft_run(run_id: str, body: RedraftRequest) -> ResearchResponse:
+    """A new run of the same trait from this run's saved responses (no new
+    searches), drafted by the chosen model; every model reads the same input.
+    The trait's draft in the drafts folder is kept; "use" replaces it."""
+    paths = _paths()
+    try:
+        folder = curator.run_path(paths, run_id)
+    except curator.CuratorError as error:
+        raise _http_error(error) from error
+    llm = _client(body.model_id)
+    try:
+        record = await run_in_threadpool(
+            resume,
+            folder,
+            llm=llm,
+            llm_cache_dir=paths.cache_dir.parent / "llm",
+            seeds_path=seeds_path(),
+            runs_dir=paths.runs_dir,
+            drafts_dir=paths.drafts_dir,
+            cache_dir=paths.cache_dir,
+            overwrite=False,
+        )
+    except ReplayError as error:  # no saved inputs, or a changed response file
+        raise HTTPException(
+            422, f"run {run_id} cannot be redrafted: {error}"
+        ) from error
+    return _response(record, paths)
+
+
+@router.post("/runs/{run_id}/use", response_model=EntrySummary)
+async def use_run_draft(run_id: str) -> EntrySummary:
+    try:
+        return await run_in_threadpool(curator.use_run_draft, _paths(), run_id)
+    except curator.CuratorError as error:
+        raise _http_error(error) from error
+
+
+# -- seeds: the form, discovery and the curator's accepted suggestions ----------
+
+
+PALINDROMIC_NOTE = (
+    "an A/T or C/G site reads the same on both strands: check this allele "
+    "against dbSNP"
+)
+refsnp_fetch: Fetch = default_fetch  # tests replace it with a fake
+
+
+def refsnp_info(rsid: str, cache_dir: Path) -> RefSnpInfo:
+    """The marker as dbSNP lists it and, for each letter that is on the pair
+    it would give, that pair and its three genotypes, fewest copies first. A
+    letter read as a complement (a reverse-strand report) is not offered."""
+    marker = refsnp.resolve(rsid, cache_dir=cache_dir, fetch=refsnp_fetch)
+    choices = []
+    for letter in marker.alleles:
+        try:
+            pair, _ = studied_alleles(marker, letter)
+        except ValueError:
+            continue
+        if letter not in pair:
+            continue
+        genotypes = sorted(all_genotypes(pair), key=lambda g: (g.count(letter), g))
+        warning = PALINDROMIC_NOTE if palindromic_warning(rsid, pair) else None
+        choices.append(
+            AlleleChoice(
+                allele=letter, pair=list(pair), genotypes=genotypes, warning=warning
+            )
+        )
+    return RefSnpInfo(
+        rsid=marker.rsid,
+        gene=marker.gene,
+        reference_allele=marker.reference_allele,
+        alleles=list(marker.alleles),
+        choices=choices,
+        url=marker.url,
+        warnings=marker.warnings,
+    )
+
+
+@router.get("/refsnp/{rsid}", response_model=RefSnpInfo)
+async def read_refsnp(rsid: str) -> RefSnpInfo:
+    """dbSNP's gene and alleles for the seed form; cached like a run's."""
+    try:
+        return await run_in_threadpool(refsnp_info, rsid, _paths().cache_dir)
+    except refsnp.RefSnpUnavailable as error:
+        raise HTTPException(502, f"dbSNP is busy or down: {error}") from error
+    except refsnp.ResolveError as error:
+        raise HTTPException(404, str(error)) from error
+    except OSError as error:
+        raise HTTPException(502, f"dbSNP could not be reached: {error}") from error
+
+
+@router.get("/seeds", response_model=list[Seed])
+async def list_seeds() -> list[Seed]:
+    return await run_in_threadpool(load_seeds, seeds_path())
+
+
+@router.get("/seeds/{trait_id}", response_model=Seed)
+async def read_seed(trait_id: str) -> Seed:
+    seeds = await run_in_threadpool(load_seeds, seeds_path())
+    seed = next((s for s in seeds if s.trait_id == trait_id), None)
+    if seed is None:
+        raise HTTPException(404, f"no seed {trait_id!r}")
+    return seed
+
+
+@router.post("/discover", response_model=DiscoverResponse)
+async def discover(body: DiscoverRequest) -> DiscoverResponse:
+    """Run the searches for the form's seed and return suggestions. No model,
+    no draft and no change to the seeds file; only a run folder is written."""
+    paths = _paths()
+    record = await run_in_threadpool(
+        research,
+        body.seed.name,
+        seed=body.seed,
+        runs_dir=paths.runs_dir,
+        drafts_dir=paths.drafts_dir,
+        cache_dir=paths.cache_dir,
+        use_llm=False,
+        limit=body.limit,
+        discover=True,
+    )
+    return DiscoverResponse(run=record)
+
+
+@router.put("/seeds/{trait_id}", response_model=Seed)
+async def put_seed(trait_id: str, body: SaveSeedRequest) -> Seed:
+    """Save the form's seed with the ticked suggestions added."""
+    if body.seed.trait_id != trait_id:
+        raise HTTPException(422, "the seed's trait_id does not match the URL")
+    try:
+        seed = apply_suggestions(body.seed, body.accepted)
+        await run_in_threadpool(save_seed, seed, seeds_path())
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    return seed

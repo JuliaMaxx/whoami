@@ -6,20 +6,20 @@ Contract used by ``run.py``::
         -> TraitEntry
 
 Builds a ``DraftContent`` from the findings alone (no invented facts: every
-sentence names what the findings report, with "in the included research"), then
+sentence names what the findings report, with "in the research"), then
 ``assemble.assemble_entry`` turns it into a validated entry.
 
-``plan_entry`` decides what the findings allow (the marker that decides, the
-allele whose copies are counted, decision table or educational). The model
-drafter puts the same plan in its prompt, so both drafters agree on the table.
+``plan_entry`` turns the curator's declaration (``seed.effect``: marker,
+allele, a short result per genotype, paper) into the table: a decision table
+counting copies of the declared allele when its marker resolved and the
+allele is at the site, an educational entry otherwise. Findings never decide
+the direction; they are cited. The model drafter uses the same plan, so both
+drafters agree on the table.
 
-A supporting finding sets the direction ("more copies, more likely") only when
-its phenotype is the trait itself: the trait name or a synonym of the same
-polarity occurs in it as a phrase (``phenotype.names_trait``); one shared word
-("alcohol consumption") is not enough. "Lactose intolerance" is the opposite of
-"lactose digestion ability", so a finding about it never decides that table."""
+The curator's results are the outcomes' labels; what one copy means (the
+reading) follows from them. Card tooltips and the deciding marker's genotype
+meanings are always built here from the results and the final headlines."""
 
-import re
 from dataclasses import dataclass
 from typing import Literal, cast
 
@@ -35,16 +35,22 @@ from backend.models.trait import (
     all_genotypes,
 )
 
+from .acquire import names_trait_word, trait_words
 from .assemble import COMPLEMENT, assemble_entry
-from .checks import LENGTH_TARGETS, strip_identifiers, word_count
-from .phenotype import names_trait
+from .checks import DECLARED_LOCATOR, PICKED_NOTE, strip_identifiers
+from .findings import citation_name, names_marker, source_id_of
 from .types import (
+    Document,
     DraftContent,
     DraftMeaning,
     DraftOutcome,
     DraftRule,
     DraftSection,
+    Effect,
+    Inheritance,
     ResolvedMarker,
+    Result,
+    Results,
     Seed,
 )
 
@@ -52,11 +58,6 @@ Strategy = Literal["decision_table", "educational"]
 
 OUTCOME_KEYS = {0: "no_copies", 1: "one_copy", 2: "two_copies"}
 COPIES = {0: "no copy", 1: "one copy", 2: "two copies"}
-LABELS: dict[Tone, str] = {
-    "likely": "Likely",
-    "less_likely": "Less likely",
-    "uncertain": "Uncertain",
-}
 NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"]
 SUPPORT_ORDER = {"supports": 0, "contradicts": 1, "context": 2}
 FORWARD_STRAND = (
@@ -64,30 +65,56 @@ FORWARD_STRAND = (
     "and alleles are reported on the forward strand."
 )
 NOT_ADVICE = "Educational, not medical advice."
-# "dominant" or "dominantly" as a word of its own: not "codominant",
-# "co-dominant", "semi-dominant" or "predominantly".
-DOMINANT = re.compile(r"(?<![\w-])dominant(?:ly)?\b")
-NOT_DOMINANT = re.compile(
-    r"\b(?:not|non|never|neither|nor|incompletely|partially)\s+dominant|recessive"
-)
+MAX_SECTION_ITEMS = 3  # finding sentences in one template paragraph
+GWAS_LOCATOR = "GWAS Catalog association"  # how association findings start
+Rating = tuple[EvidenceLevel, str]  # an evidence level and its note
+NO_RESULTS = "enter a result for each genotype of the declared effect"
+# What one copy of the counted allele means, by the reading of the results.
+ONE_COPY: dict[Inheritance, Tone] = {
+    "dominant": "likely",
+    "recessive": "less_likely",
+    "unclear": "uncertain",
+}
+# The template's genetic layer opens with how the copies make the result.
+READING_SENTENCE: dict[Inheritance, str] = {
+    "dominant": "This trait counts how many of your two copies carry the letter "
+    "{allele}; one copy is enough to give the same result as two.",
+    "recessive": "This trait counts how many of your two copies carry the letter "
+    "{allele}; only two copies change the result, and one copy gives the same "
+    "result as none.",
+    "unclear": "This trait counts how many of your two copies carry the letter "
+    "{allele}, and each copy can change the result.",
+}
 
 
 @dataclass(frozen=True)
 class Plan:
-    """What the findings allow: the marker that decides and the allele counted."""
+    """The table the declaration allows: the marker that decides, the allele
+    counted and the curator's result per genotype."""
 
     strategy: Strategy
     primary: str
     effect: dict[str, Allele]  # per marker: the allele whose copies are counted
-    support: dict[str, list[Finding]]  # per marker: supporting findings with allele
-    dominant: bool  # a supporting statement for the primary marker says "dominant"
+    # The deciding marker's supporting findings that name the counted allele,
+    # the curator's declaration first; empty for every other marker.
+    support: dict[str, list[Finding]]
+    results: Results | None = None  # always set for a decision table
+
+    @property
+    def inheritance(self) -> Inheritance:
+        """What one copy means: computed from the results, never stored."""
+        return self.results.reading if self.results is not None else "unclear"
+
+    def result(self, copies: int) -> Result:
+        assert self.results is not None, "an educational plan has no results"
+        return self.results.by_key()[OUTCOME_KEYS[copies]]
 
     def tone(self, copies: int) -> Tone:
+        if copies == 2:
+            return "likely"
         if copies == 0:
             return "less_likely"
-        if copies == 2 or self.dominant:
-            return "likely"
-        return "uncertain"
+        return ONE_COPY[self.inheritance]
 
     def genotypes(self, rsid: str, alleles: dict[str, list[Allele]]) -> list[str]:
         """The three genotypes of a marker, fewest copies of the counted allele
@@ -102,54 +129,109 @@ def plan_entry(
     alleles: dict[str, list[Allele]],
     findings: list[Finding],
 ) -> Plan:
-    """The primary marker is the first seed marker that is resolved and has a
-    supporting finding naming an allele for the trait itself (then any resolved
-    marker with one); without such a finding anywhere the entry is educational."""
+    """A decision table when the seed declares an effect whose marker resolved
+    and whose allele (or, on a reverse-strand report, its complement) is on the
+    studied pair; otherwise educational. The supporting findings that name
+    the counted allele are cited, the declaration first."""
     if not resolved:
         raise ValueError("nothing to draft: no marker was resolved")
-    support = {
-        rsid: [
-            finding
-            for finding in findings
-            if finding.rsid == rsid and sets_direction(finding, seed)
-            # an allele that is not on the studied pair cannot be counted
-            if finding.allele in alleles[rsid]
-            or COMPLEMENT[str(finding.allele)] in alleles[rsid]
-        ]
-        for rsid in resolved
-    }
-    effect = {rsid: _effect_allele(alleles[rsid], support[rsid]) for rsid in resolved}
-    order = [rsid for rsid in seed.rsids if rsid in resolved]
+    declared = seed.effect
+    if declared is not None and declared.results is None:
+        raise ValueError(NO_RESULTS)
+    counted = (
+        on_pair(declared.allele, alleles[declared.rsid])
+        if declared is not None and declared.rsid in resolved
+        else None
+    )
+    order = [rsid for rsid in seed.marker_rsids if rsid in resolved]
     order += [rsid for rsid in resolved if rsid not in order]
-    primary = next((rsid for rsid in order if support[rsid]), order[0])
+    effect = {rsid: alleles[rsid][1] for rsid in resolved}
+    support: dict[str, list[Finding]] = {rsid: [] for rsid in resolved}
+    if declared is None or counted is None:
+        return Plan(
+            strategy="educational", primary=order[0], effect=effect, support=support
+        )
+    primary = declared.rsid
+    effect[primary] = counted
+    agreeing = [
+        finding
+        for finding in findings
+        if finding.rsid == primary
+        and finding.support == "supports"
+        and finding.allele is not None
+        and on_pair(finding.allele, alleles[primary]) == counted
+    ]
+    support[primary] = sorted(agreeing, key=lambda f: f.locator != DECLARED_LOCATOR)
     return Plan(
-        strategy="decision_table" if support[primary] else "educational",
+        strategy="decision_table",
         primary=primary,
         effect=effect,
         support=support,
-        dominant=any(says_dominant(f.statement) for f in support[primary]),
+        results=declared.results,
     )
 
 
-def says_dominant(statement: str) -> bool:
-    """The statement calls the effect dominant: the whole word, not negated and
-    not next to "recessive"."""
-    text = statement.casefold()
-    return bool(DOMINANT.search(text)) and not NOT_DOMINANT.search(text)
+def on_pair(letter: str, pair: list[Allele]) -> Allele | None:
+    """The letter on the forward strand of the studied pair: itself, else its
+    complement (a reverse-strand report), else None."""
+    if letter in pair:
+        return cast(Allele, letter)
+    flipped = COMPLEMENT.get(letter)
+    return cast(Allele, flipped) if flipped in pair else None
 
 
-def phenotype_matches(phenotype: str | None, seed: Seed) -> bool:
-    """The phenotype is the trait: same polarity as the trait name, and the
-    name or a synonym of that same polarity occurs in it as a phrase."""
-    return names_trait(phenotype, seed.name, seed.trait_terms)
+def declared_finding(
+    effect: Effect,
+    finding_id: str,
+    sources: list[Source],
+    pair: list[Allele] | None = None,
+    picked: str | None = None,
+) -> Finding | None:
+    """The curator's declaration as a supporting finding of its paper, so the
+    outcomes have something to cite; None when no source carries the paper's
+    PMID (it was not fetched, or no PMID is known), which the checks report.
+    ``picked`` is the PMID the run chose when the curator gave none; the
+    statement then says so. With the studied ``pair`` the finding names the
+    counted, forward-strand letter."""
+    pmid = effect.pmid or picked
+    if pmid is None or effect.results is None:
+        return None
+    source = next(
+        (s for s in sources if s.id == f"pmid_{pmid}"),
+        next((s for s in sources if s.pmid == pmid), None),
+    )
+    if source is None:
+        return None
+    counted = on_pair(effect.allele, pair) if pair else None
+    allele = counted or effect.allele
+    named = f"allele {allele} of {effect.rsid}"
+    if allele != effect.allele:
+        named += f" (declared as {effect.allele}, the reverse strand)"
+    statement = f"Curator-declared effect: {named}; {results_line(effect.results)}."
+    if effect.pmid is None:
+        statement += " The paper was picked by the run, not the curator."
+    return Finding(
+        id=finding_id,
+        source_id=source.id,
+        statement=statement,
+        locator=DECLARED_LOCATOR,
+        support="supports",
+        rsid=effect.rsid,
+        allele=allele,
+    )
 
 
-def sets_direction(finding: Finding, seed: Seed) -> bool:
-    """A supporting finding that names an allele for the trait itself."""
-    return (
-        finding.support == "supports"
-        and finding.allele is not None
-        and phenotype_matches(finding.phenotype, seed)
+def picked_source(source: Source) -> Source:
+    """The source of a paper the run linked to the effect by its title: its
+    note says so (the title stays first)."""
+    return source.model_copy(update={"notes": f"{source.notes} {PICKED_NOTE}"})
+
+
+def results_line(results: Results) -> str:
+    """ "no copies: Slow, one copy: Slow, two copies: Fast"."""
+    return ", ".join(
+        f"{key.replace('_', ' ')}: {result.label}"
+        for key, result in results.by_key().items()
     )
 
 
@@ -157,71 +239,24 @@ def why_educational(
     seed: Seed,
     resolved: dict[str, ResolvedMarker],
     alleles: dict[str, list[Allele]],
-    findings: list[Finding],
 ) -> list[str]:
-    """For an entry the plan makes educational, one note per marker: the
-    finding that came closest to setting the direction and the rule it missed.
-    Empty when the plan has a decision table."""
-    if not resolved or plan_entry(seed, resolved, alleles, findings).strategy != (
-        "educational"
-    ):
-        return []
-    notes = []
-    for rsid in resolved:
-        mine = [f for f in findings if f.rsid == rsid]
-        supporting = [f for f in mine if f.support == "supports"]
-        named = [f for f in supporting if f.allele]
-        context = [f for f in mine if f.support == "context" and f.allele]
-        papers = [f for f in mine if not f.source_id.startswith("dbsnp_")]
-        if named:
-            first = named[0]
-            if phenotype_matches(first.phenotype, seed):
-                reason = (
-                    f"{first.id} names allele {first.allele}, which is not on the "
-                    f"studied pair {'/'.join(alleles[rsid])}"
-                )
-            else:
-                reason = (
-                    f"{first.id} names allele {first.allele}, but its phenotype "
-                    f"{first.phenotype or '(none)'!r} does not name the trait in its "
-                    "own direction; if it does, add the phrase to the seed's "
-                    "phenotype_terms"
-                )
-        elif supporting:
-            reason = (
-                f"{supporting[0].id} supports the trait but names no allele; if its "
-                'paper names one by another name ("*1F"), add it to the seed\'s '
-                "allele_aliases"
-            )
-        elif context:
-            reason = (
-                f"{context[0].id} names allele {context[0].allele} but is context, "
-                "not evidence for the trait (see the warnings above for why)"
-            )
-        elif papers:
-            reason = (
-                f"{len(papers)} finding(s) from papers mention it, none supports the "
-                "trait"
-            )
-        else:
-            reason = "no included paper reports it"
-        notes.append(f"educational: {rsid}: {reason}")
-    return notes
-
-
-def _effect_allele(pair: list[Allele], support: list[Finding]) -> Allele:
-    """The allele the first supporting finding names, on the forward strand of
-    the studied pair; the alternate allele when no finding names one."""
-    for finding in support:
-        letter = finding.allele
-        if letter is None:
-            continue
-        if letter in pair:
-            return letter
-        flipped = cast(Allele, COMPLEMENT[letter])
-        if flipped in pair:
-            return flipped
-    return pair[1]
+    """Why the entry is educational, for the run record; empty for a
+    decision table."""
+    effect = seed.effect
+    if effect is None:
+        return [
+            "educational: the seed declares no effect; tick an effect suggestion "
+            "(or fill in the effect block) and enter a result for each genotype"
+        ]
+    if effect.rsid not in resolved:
+        return [f"educational: the declared marker {effect.rsid} was not resolved"]
+    pair = alleles[effect.rsid]
+    if on_pair(effect.allele, pair) is None:
+        return [
+            f"educational: the declared allele {effect.allele} is not on the "
+            f"studied pair {'/'.join(pair)} of {effect.rsid}"
+        ]
+    return []
 
 
 def draft_entry(
@@ -232,9 +267,12 @@ def draft_entry(
     findings: list[Finding],
     *,
     provenance: Provenance,
+    rated: Rating | None = None,
 ) -> TraitEntry:
     plan = plan_entry(seed, resolved, alleles, findings)
-    content = draft_content(seed, resolved, alleles, sources, findings, plan)
+    content = draft_content(
+        seed, resolved, alleles, sources, findings, plan, rated=rated
+    )
     return assemble_entry(
         seed, resolved, alleles, sources, findings, content, provenance
     )
@@ -247,7 +285,11 @@ def draft_content(
     sources: list[Source],
     findings: list[Finding],
     plan: Plan,
+    *,
+    rated: Rating | None = None,
 ) -> DraftContent:
+    """``rated`` is the evidence level and its note from ``evidence`` with
+    the run's papers; without it the level comes from the findings alone."""
     trait = _trait_phrase(seed)
     decides = plan.strategy == "decision_table"
     by_source = {source.id: source for source in sources}
@@ -256,24 +298,40 @@ def draft_content(
         for rsid in resolved
     }
     ordered = public_findings(findings, resolved)
+    # The template's paragraphs quote what papers report, never the curator's
+    # declaration (it is cited by the results, not shown as a sentence).
+    shown = [f for f in ordered if f.locator != DECLARED_LOCATOR] or [
+        f for f in findings if f.rsid in resolved and f.locator != DECLARED_LOCATOR
+    ][:1]
     primary = resolved[plan.primary]
     allele = plan.effect[plan.primary]
     supporting = [f.id for f in plan.support[plan.primary]] or [ordered[0].id]
     pair = "/".join(alleles[plan.primary])
 
-    simple = _sections(
-        "What the included research reports",
-        f"For {trait}, the included research reports the following.",
-        [(_reported(finding), [finding.id]) for finding in ordered],
-        [
-            "This entry explains those findings; it does not predict how strongly "
-            "anyone is affected.",
-            "It is educational, not medical advice.",
-        ],
-    )
+    # The simple and genetic layers say the result in plain words; study
+    # details (p-values, study names) stay in the technical and research ones.
+    if decides:
+        simple = [
+            DraftSection(
+                title="What your result says",
+                body=_plain_result(seed, primary, plan, alleles),
+                finding_ids=supporting,
+            )
+        ]
+    else:
+        simple = _sections(
+            "What the research reports",
+            f"For {trait}, the research reports the following.",
+            [(_reported(finding), [finding.id]) for finding in shown],
+            [
+                "This entry explains those findings; it does not predict how "
+                "strongly anyone is affected.",
+                "It is educational, not medical advice.",
+            ],
+        )
     genetic = _sections(
         "The markers",
-        "",
+        READING_SENTENCE[plan.inheritance].format(allele=allele) if decides else "",
         [
             (
                 _marker_sentence(rsid, marker, alleles, plan),
@@ -299,7 +357,7 @@ def draft_content(
     technical = _sections(
         "Evidence in detail",
         "",
-        [(_evidence_sentence(finding, by_source), [finding.id]) for finding in ordered],
+        [(_evidence_sentence(finding, by_source), [finding.id]) for finding in shown],
         [
             "Each statement names the study and the part of it where it is reported.",
             "Nothing beyond these statements is claimed here.",
@@ -307,24 +365,23 @@ def draft_content(
         ],
     )
     spotlight = _sections(
-        "The included sources",
+        "The sources",
         "",
-        _source_sentences(ordered, by_source),
+        _source_sentences(shown, by_source),
         [
             "Each source links to the place where it was published.",
-            "No source beyond the included research is used.",
+            "No source beyond the research is used.",
         ],
     )
     if decides:
         practical = (
-            f"Treat this result as a description of what the included studies "
-            f"report about {trait}, not as a prediction of how strongly you are "
-            "affected. Nothing here is medical advice; your own experience and a "
-            "clinician's view matter more than a single genotype."
+            f"This result reads one marker. Other genes and everyday factors also "
+            f"shape {trait}, so what you notice yourself is a better guide than "
+            "the genotype alone. Nothing here is medical advice."
         )
     else:
         practical = (
-            f"The included studies do not support a personal outcome for {trait} "
+            f"The studies do not support a personal outcome for {trait} "
             "from any single genotype, so this entry only explains the markers. "
             "Nothing here is medical advice; your own experience and a clinician's "
             "view matter more than a genotype."
@@ -332,30 +389,18 @@ def draft_content(
 
     others = len(resolved) - 1
     further = f" plus {_few(others)} further marker{'s' if others > 1 else ''}"
-    short = f"This trait reads {plan.primary} {_gene(primary)} (alleles {pair})"
-    reads = [f"{short}{further if others else ''};", f"{short};"]
-    extras = [
-        NOT_ADVICE,
-        "Nothing is scored.",
-        "Severity is not predicted.",
-        "Other genes are not modelled.",
-    ]
+    reads = (
+        f"This trait reads {plan.primary} {_gene(primary)} (alleles {pair})"
+        f"{further if others else ''}"
+    )
     if decides:
-        technical_summary = _fit(
-            [
-                f"{head} the included research reports {tail}"
-                for head in reads
-                for tail in (
-                    f"the {allele} allele for {trait}.",
-                    f"its {allele} allele.",
-                )
-            ],
-            extras,
-            "technical_summary",
+        technical_summary = (
+            f"{reads}; the research reports its {allele} allele for {trait}. "
+            "Other genes are not modelled."
         )
         simple_summary = (
-            f"The outcome counts copies of the {allele} allele at {plan.primary} in "
-            "the included studies."
+            f"Your result depends on how many copies of the {allele} allele you "
+            f"carry at {plan.primary}."
         )
         model_limit = (
             f"This result is based on one marker, {plan.primary} {_gene(primary)}. "
@@ -365,14 +410,9 @@ def draft_content(
         )
         outcomes = _outcomes(seed, plan, supporting)
     else:
-        technical_summary = _fit(
-            [
-                f"{head} no included study supports {tail}; nothing is derived."
-                for head in reads
-                for tail in (f"an allele of it for {trait}", "an allele of it")
-            ],
-            extras,
-            "technical_summary",
+        technical_summary = (
+            f"{reads}; no study the entry includes supports an allele of it for "
+            f"{trait}, so nothing is derived."
         )
         simple_summary = (
             "No personal outcome is derived; the markers are explained from the "
@@ -380,19 +420,18 @@ def draft_content(
         )
         model_limit = (
             f"This entry explains {_few(len(resolved))} marker"
-            f"{'s' if len(resolved) > 1 else ''} from the included research and "
+            f"{'s' if len(resolved) > 1 else ''} from the research and "
             "derives no personal outcome; it does not model other genes, "
             "non-genetic factors, severity or risk."
         )
         outcomes = [_educational_outcome(seed, [f.id for f in ordered])]
-    level, rationale = _evidence(plan, by_source, trait)
+    level, rationale = rated or evidence(seed, plan, resolved, findings, sources)
     genes = list(dict.fromkeys(m.gene for m in resolved.values() if m.gene))
     marker_word = f"marker{'s' if len(resolved) > 1 else ''}"
     return DraftContent(
         description=(
-            f"This trait describes what the included research reports about "
-            f"{trait} and its {' and '.join(genes) + ' ' if genes else ''}"
-            f"{marker_word}."
+            f"How {trait} differs between people, and what its "
+            f"{' and '.join(genes) + ' ' if genes else ''}{marker_word} show."
         ),
         simple_summary=simple_summary,
         technical_summary=technical_summary,
@@ -416,7 +455,7 @@ def draft_content(
             for rsid, marker in resolved.items()
         },
         marker_finding_ids={rsid: ids for rsid, ids in by_rsid.items() if ids},
-        genotype_meanings=_meanings(seed, resolved, alleles, plan),
+        genotype_meanings=build_meanings(seed, resolved, alleles, plan, outcomes),
         strategy=plan.strategy,
         primary_marker=plan.primary if decides else None,
         rules=(
@@ -431,6 +470,35 @@ def draft_content(
         ),
         outcomes=outcomes,
         limitations=_limitations(plan, findings, trait),
+    )
+
+
+def _plain_result(
+    seed: Seed, marker: ResolvedMarker, plan: Plan, alleles: dict[str, list[Allele]]
+) -> str:
+    """ "Eye Color is linked to one marker, rs12913832, in the HERC2 gene.
+    Everyone has two copies of this marker, one from each parent, and each
+    copy carries the letter A or G. With two copies of G the result is "Blue
+    eyes"; with one copy or none it is "Darker eyes"." """
+    first, second = alleles[plan.primary]
+    allele = plan.effect[plan.primary]
+    label = {copies: f'"{plan.result(copies).label}"' for copies in (0, 1, 2)}
+    if label[1] == label[2]:
+        results = f"With one or two copies of {allele} the result is {label[2]}; "
+        results += f"with none it is {label[0]}."
+    elif label[1] == label[0]:
+        results = f"With two copies of {allele} the result is {label[2]}; "
+        results += f"with one copy or none it is {label[0]}."
+    else:
+        results = (
+            f"With two copies of {allele} the result is {label[2]}, with one copy "
+            f"{label[1]} and with none {label[0]}."
+        )
+    gene = f"in the {marker.gene} gene" if marker.gene else "between genes"
+    return (
+        f"{seed.name} is linked to one marker, {plan.primary}, {gene}. Everyone "
+        "has two copies of this marker, one from each parent, and each copy "
+        f"carries the letter {first} or {second}. {results}"
     )
 
 
@@ -452,47 +520,22 @@ def _gene(marker: ResolvedMarker) -> str:
     return f"in {marker.gene}" if marker.gene else "in an intergenic region"
 
 
-def _fit(candidates: list[str], extras: list[str], target: str) -> str:
-    """The first candidate (longest wording first) that lands within its length
-    target once optional sentences are appended, in order, without
-    overshooting; when none does, the one closest to the target."""
-    low, high = LENGTH_TARGETS[target]
-    best, best_gap = candidates[0], -1
-    for text in candidates:
-        for extra in extras:
-            if word_count(text) >= low:
-                break
-            if word_count(text) + word_count(extra) <= high:
-                text = f"{text} {extra}"
-        count = word_count(text)
-        gap = max(low - count, count - high, 0)
-        if gap == 0:
-            return text
-        if best_gap < 0 or gap < best_gap:
-            best, best_gap = text, gap
-    return best
-
-
 def _sections(
     title: str,
     lead: str,
     items: list[tuple[str, list[str]]],
     extras: list[str],
 ) -> list[DraftSection]:
-    """One section: sentences (each tied to finding ids) packed in order until
-    the length target is reached; what does not fit is left to the evidence
-    list and the curator, never continued into "(continued)" sections."""
-    _, high = LENGTH_TARGETS["section"]
-    body = lead
+    """One section: the lead, the first ``MAX_SECTION_ITEMS`` sentences (each
+    tied to finding ids) and the closing sentences. What does not fit is left
+    to the evidence list and the curator, never continued into "(continued)"
+    sections."""
+    chosen = items[:MAX_SECTION_ITEMS]
     ids: list[str] = []
-    for sentence, finding_ids in items:
-        if ids and word_count(body) + word_count(sentence) > high:
-            break
-        body = f"{body} {sentence}".strip()
+    for _, finding_ids in chosen:
         ids.extend(i for i in finding_ids if i not in ids)
-    return [
-        DraftSection(title=title, body=_fit([body], extras, "section"), finding_ids=ids)
-    ]
+    body = " ".join([lead, *(sentence for sentence, _ in chosen), *extras]).strip()
+    return [DraftSection(title=title, body=body, finding_ids=ids)]
 
 
 def public_findings(
@@ -556,7 +599,7 @@ def _marker_sentence(
     if plan.strategy == "decision_table":
         return f"{head} it is shown for context, and no outcome is derived from it."
     return (
-        f"{head} it is explained from the included research, and no outcome is "
+        f"{head} it is explained from the research, and no outcome is "
         "derived from it."
     )
 
@@ -570,125 +613,110 @@ def _marker_summary(
 ) -> str:
     first, second = alleles[rsid]
     head = f"{rsid} {_gene(marker)} is read with the alleles {first} and {second};"
-    if plan.support[rsid]:
+    if plan.strategy == "decision_table" and rsid == plan.primary:
         return (
-            f"{head} the included research reports its {plan.effect[rsid]} allele "
+            f"{head} the research reports its {plan.effect[rsid]} allele "
             f"for {trait}."
         )
-    return (
-        f"{head} the included research lists it for context and supports no "
-        f"allele of it for {trait}."
-    )
+    return f"{head} it is shown for context, and no outcome is derived from it."
 
 
-def _meanings(
+def build_meanings(
     seed: Seed,
     resolved: dict[str, ResolvedMarker],
     alleles: dict[str, list[Allele]],
     plan: Plan,
+    outcomes: list[DraftOutcome],
 ) -> list[DraftMeaning]:
-    trait = _trait_phrase(seed)
-    meanings: list[DraftMeaning] = []
+    """Every marker's genotype meanings. The deciding marker's are built from
+    the results and the final ``outcomes``' headlines ("Two copies of the A
+    allele: You probably break down caffeine quickly.", effect "Fast"); a
+    context marker's and an educational entry's are boilerplate."""
+    headlines = {outcome.key: outcome.headline for outcome in outcomes}
+    found: list[DraftMeaning] = []
     for rsid in resolved:
         allele = plan.effect[rsid]
         decides = plan.strategy == "decision_table" and rsid == plan.primary
         for genotype in plan.genotypes(rsid, alleles):
             copies = genotype.count(allele)
             count = COPIES[copies].capitalize()
-            if plan.support[rsid]:
-                meaning = (
-                    f"{count} of the {allele} allele of {rsid}, the allele the "
-                    f"included research reports for {trait}."
-                )
+            if decides:
+                result = plan.result(copies)
+                key = OUTCOME_KEYS[copies]
+                said = headlines.get(key) or built_headline(result.label)
+                if said == built_headline(result.label):
+                    said = result.label
+                if not said.endswith((".", "!", "?")):
+                    said += "."
+                meaning = f"{count} of the {allele} allele: {said}"
+                effect = result.label
             else:
                 meaning = (
-                    f"{count} of the {allele} allele of {rsid}; no included study "
-                    f"supports an allele of this marker for {trait}, so it is "
+                    f"{count} of the {allele} allele of {rsid}; this marker is "
                     "shown for context only."
                 )
-            outcome = OUTCOME_KEYS[copies] if decides else None
-            if decides:
-                effect = f"Reported effect {LABELS[plan.tone(copies)].lower()}"
-                if copies == 1 and plan.dominant:
-                    effect += " (one copy counts)"
-            elif plan.strategy == "decision_table":
-                effect = "Context only; no outcome derived"
-            else:
-                effect = "Explained only; no outcome derived"
-            meanings.append(
+                effect = (
+                    "Context only; no outcome derived"
+                    if plan.strategy == "decision_table"
+                    else "Explained only; no outcome derived"
+                )
+            found.append(
                 DraftMeaning(
                     rsid=rsid,
                     genotype=genotype,
                     meaning=meaning,
                     effect=effect,
-                    outcome=outcome,
+                    outcome=OUTCOME_KEYS[copies] if decides else None,
                 )
             )
-    return meanings
+    return found
+
+
+def built_headline(label: str) -> str:
+    """The headline when neither the curator nor the model wrote one."""
+    return f"Your result: {label}."
+
+
+def card_tooltip(plan: Plan, copies: int) -> str:
+    """ "Your rs762551 genotype has two copies of the A allele. Educational,
+    not medical advice." """
+    allele = plan.effect[plan.primary]
+    return (
+        f"Your {plan.primary} genotype has {COPIES[copies]} of the {allele} "
+        f"allele. {NOT_ADVICE}"
+    )
 
 
 def _outcomes(seed: Seed, plan: Plan, finding_ids: list[str]) -> list[DraftOutcome]:
-    """Three outcomes keyed by copies of the counted allele. No digits, nothing
-    beyond "the included studies report this allele", always the included
-    wording."""
+    """Three outcomes keyed by copies of the counted allele: the curator's
+    result as the label, their headline if given, and plain texts built from
+    the result (the last resort when a model text is dropped). No digits."""
     trait = _trait_phrase(seed)
     rsid, allele = plan.primary, plan.effect[plan.primary]
-    headline_tooltips = {
-        0: (
-            f"Your {rsid} genotype has no copy of the {allele} allele, the allele "
-            f"the included research reports for {trait}. Other genes and "
-            "non-genetic factors are not modelled here."
-        ),
-        1: (
-            f"Your {rsid} genotype has one copy of the {allele} allele reported "
-            f"for {trait}; a supporting study describes the effect as dominant, "
-            "so one copy counts in the included research."
-            if plan.dominant
-            else f"Your {rsid} genotype has one copy of the {allele} allele reported "
-            f"for {trait}; the included studies do not settle whether one copy "
-            "is enough. No severity is predicted."
-        ),
-        2: (
-            f"Your {rsid} genotype has two copies of the {allele} allele reported "
-            f"for {trait} in the included research. How strongly anyone is "
-            "affected is not predicted here."
-        ),
-    }
-    reports = f"The included studies report the {allele} allele of {rsid} for {trait}"
-    summaries = {
-        0: (
-            f"{reports}; your genotype carries no copy, so the reported effect is "
-            "less likely."
-        ),
-        1: (
-            f"{reports} and describe its effect as dominant, so one copy counts."
-            if plan.dominant
-            else f"{reports} but do not settle whether one copy is enough to matter."
-        ),
-        2: (
-            f"{reports}; your genotype carries two copies, the most this marker "
-            "can hold."
-        ),
+    one_copy: dict[Inheritance, str] = {
+        "dominant": "one copy reads like two copies",
+        "recessive": "one copy reads like no copies",
+        "unclear": "one copy reads differently from both no copies and two copies",
     }
     outcomes: list[DraftOutcome] = []
     for copies in (0, 1, 2):
-        tone = plan.tone(copies)
+        result = plan.result(copies)
+        label = result.label
         count = COPIES[copies]
+        has = f"Your {rsid} genotype has {count} of the {allele} allele"
+        if copies == 1:
+            tooltip = f'{has}, and {one_copy[plan.inheritance]}: "{label}".'
+        else:
+            tooltip = f'{has}, which the research links to "{label}".'
         outcomes.append(
             DraftOutcome(
                 key=OUTCOME_KEYS[copies],
-                tone=tone,
-                label=LABELS[tone],
-                headline=(
-                    f"You carry {count} of the reported {allele} allele at {rsid}."
-                ),
-                headline_tooltip=headline_tooltips[copies],
-                card_tooltip=(
-                    f"For {trait}, your file shows {count} of the {allele} allele at "
-                    f"{rsid} reported in the included research; the result is "
-                    "educational, not medical advice."
-                ),
-                outcome_summary=summaries[copies],
+                tone=plan.tone(copies),
+                label=label,
+                headline=result.headline or built_headline(label),
+                headline_tooltip=tooltip,
+                card_tooltip=card_tooltip(plan, copies),
+                outcome_summary=f'For {trait}, your result is "{label}".',
                 finding_ids=finding_ids,
             )
         )
@@ -701,18 +729,18 @@ def _educational_outcome(seed: Seed, finding_ids: list[str]) -> DraftOutcome:
         key=EDUCATIONAL,
         tone="uncertain",
         label="Educational",
-        headline="This trait is explained, not predicted, from the included research.",
+        headline="This trait is explained, not predicted, from the research.",
         headline_tooltip=(
-            "No included study names an allele that supports a personal outcome "
-            f"for {trait}, so this entry explains the markers and the included "
-            "findings without deriving a result."
+            f"For {trait}, this entry explains the markers and the included "
+            "research without deriving a personal result from any single "
+            "genotype."
         ),
         card_tooltip=(
-            f"For {trait}, the markers are explained from the included research, "
+            f"For {trait}, the markers are explained from the research, "
             "but no personal outcome is derived from a genotype."
         ),
         outcome_summary=(
-            "This entry describes what the included studies report about the "
+            "This entry describes what the studies report about the "
             f"markers of {trait} without turning any genotype into a personal "
             "result."
         ),
@@ -720,36 +748,74 @@ def _educational_outcome(seed: Seed, finding_ids: list[str]) -> DraftOutcome:
     )
 
 
-def _evidence(
-    plan: Plan, by_source: dict[str, Source], trait: str
-) -> tuple[EvidenceLevel, str]:
-    """Strong: supporting findings from two or more sources; moderate: one
-    source; limited: none."""
-    names = list(
-        dict.fromkeys(
-            by_source[f.source_id].name if f.source_id in by_source else f.source_id
-            for support in plan.support.values()
-            for f in support
-        )
-    )
-    if len(names) >= 2:
-        listed = ", ".join(names[:-1]) + f" and {names[-1]}"
-        count = NUMBERS[len(names)] if len(names) < len(NUMBERS) else str(len(names))
+def evidence(
+    seed: Seed,
+    plan: Plan,
+    resolved: dict[str, ResolvedMarker],
+    findings: list[Finding],
+    sources: list[Source],
+    papers: list[Document] | None = None,
+    gwas_failed: bool = False,
+) -> Rating:
+    """The evidence level from two simple signals, with a note that says
+    which rule applied:
+
+    - strong: the GWAS Catalog lists a genome-wide association of the deciding
+      marker with the trait (a supporting GWAS finding of that marker);
+    - moderate: no such row, but two or more ``papers`` name the marker or its
+      gene and a trait word in their title or abstract;
+    - limited: anything less.
+
+    When the GWAS lookup failed, the papers decide (at most moderate) and the
+    note says so."""
+    rsid, trait = plan.primary, _trait_phrase(seed)
+    by_source = {source.id: source for source in sources}
+    hits = [
+        finding
+        for finding in findings
+        if finding.rsid == rsid
+        and finding.support == "supports"
+        and finding.locator.startswith(GWAS_LOCATOR)
+    ]
+    if hits:
+        first = hits[0]
+        study = by_source[first.source_id].name if first.source_id in by_source else ""
+        more = f", and {_few(len(hits) - 1)} more" if len(hits) > 1 else ""
         return (
             "strong",
-            f"Supporting findings for {trait} come from {count} included sources: "
-            f"{listed}.",
+            f"Strong: the GWAS Catalog lists a genome-wide association of {rsid} "
+            f"with {first.phenotype or trait} ({study}){more}.",
         )
-    if names:
+    words = trait_words(seed)
+    about = [
+        document
+        for document in papers or []
+        if names_marker(f"{document.title} {document.abstract}", rsid, resolved)
+        and names_trait_word(f"{document.title} {document.abstract}", words)
+    ]
+    failed = (
+        " The GWAS Catalog lookup failed, so the level rests on the papers alone."
+        if gwas_failed
+        else ""
+    )
+    # All of them count; only those the entry cites (its sources) are named.
+    cited = {finding.source_id for finding in findings}
+    named = [
+        citation_name(document) for document in about if source_id_of(document) in cited
+    ][:3]
+    among = f", among them {', '.join(named)}" if named else ""
+    if len(about) >= 2:
         return (
             "moderate",
-            f"Supporting findings for {trait} come from one included source, "
-            f"{names[0]}; no second included source replicates them.",
+            f"Moderate: no genome-wide GWAS association of {rsid} with {trait} is "
+            f"listed, but {len(about)} papers name the marker or its gene and the "
+            f"trait{among}.{failed}",
         )
     return (
         "limited",
-        f"No included finding supports an allele of a marker for {trait}; the "
-        "entry explains the markers without deriving an outcome.",
+        f"Limited: no genome-wide GWAS association of {rsid} with {trait} is "
+        f"listed, and fewer than two papers name the marker or its gene and the "
+        f"trait{among}.{failed}",
     )
 
 
@@ -765,12 +831,12 @@ def _limitations(plan: Plan, findings: list[Finding], trait: str) -> list[str]:
     populations = list(dict.fromkeys(f.population for f in findings if f.population))
     if populations:
         population = (
-            f"The included studies report their populations as: "
+            f"The studies report their populations as: "
             f"{'; '.join(populations)}. The findings may not generalize to everyone."
         )
     else:
         population = (
-            "The included findings do not state the populations studied, so how "
+            "The findings do not state the populations studied, so how "
             "far they generalize is unknown."
         )
     if plan.strategy == "educational":
@@ -786,7 +852,7 @@ def _limitations(plan: Plan, findings: list[Finding], trait: str) -> list[str]:
         f"The outcome rests on a single marker, {plan.primary}; other markers, "
         "other genes and non-genetic factors are not modelled.",
         f"No probability, severity or percentage is predicted; the outcome only "
-        f"counts copies of the {allele} allele reported in the included research.",
+        f"counts copies of the {allele} allele reported in the research.",
         population,
         f"Carrying the {allele} allele does not guarantee {trait}, and not carrying "
         "it does not exclude it.",

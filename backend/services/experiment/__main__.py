@@ -1,4 +1,5 @@
-"""``python -m backend.services.experiment``: the ``diff`` and ``report`` commands."""
+"""``python -m backend.services.experiment``: the ``diff``, ``report``, ``blind``
+and ``models`` commands."""
 
 import argparse
 import io
@@ -6,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+from .comparison import comparison_rows, render_comparison, write_blind, write_csv
 from .diff import DiffResult, diff_files
 from .report import (
     allele_check,
@@ -50,11 +52,37 @@ def main(argv: list[str] | None = None) -> int:
         "--root", type=Path, default=ROOT, help="project root (default: this checkout)"
     )
     report.add_argument("--out", type=Path, help="also write the markdown to this file")
+    blind = commands.add_parser(
+        "blind",
+        help="write anonymous versions of a trait (each model's newest draft and "
+        "the hand-written entry) for rating, and a separate key",
+    )
+    blind.add_argument("trait_id", help="e.g. alcohol_flush")
+    blind.add_argument(
+        "--force", action="store_true", help="replace an existing sheet and key"
+    )
+    models = commands.add_parser(
+        "models",
+        help="tabulate every automatic measure and human rating per model and trait",
+    )
+    models.add_argument("--out", type=Path, help="also write the markdown to this file")
+    models.add_argument("--csv", type=Path, help="also write the table as CSV")
+    for command in (blind, models):
+        command.add_argument(
+            "--root",
+            type=Path,
+            default=ROOT,
+            help="project root (default: this checkout)",
+        )
     args = parser.parse_args(argv)
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(errors="replace")  # entry texts may exceed the console
     if args.command == "diff":
         return _diff(args.draft, args.approved, args.json)
+    if args.command == "blind":
+        return _blind(args.root, args.trait_id, args.force)
+    if args.command == "models":
+        return _models(args.root, args.out, args.csv)
     return _report(args.root, args.out)
 
 
@@ -109,6 +137,32 @@ def _report(root: Path, out: Path | None) -> int:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(markdown, encoding="utf-8")
         print(f"written to {out}", file=sys.stderr)
+    return 0
+
+
+def _blind(root: Path, trait_id: str, force: bool) -> int:
+    try:
+        sheet, key = write_blind(root, trait_id, force)
+    except (OSError, ValueError) as error:  # FileExistsError is an OSError
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    print(f"versions to rate: {sheet}")
+    print(f"key (open after rating): {key}")
+    return 0
+
+
+def _models(root: Path, out: Path | None, as_csv: Path | None) -> int:
+    rows, problems = comparison_rows(root)
+    markdown = render_comparison(rows, problems)
+    print(markdown, end="")
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(markdown, encoding="utf-8")
+        print(f"written to {out}", file=sys.stderr)
+    if as_csv is not None:
+        as_csv.parent.mkdir(parents=True, exist_ok=True)
+        write_csv(rows, as_csv)
+        print(f"written to {as_csv}", file=sys.stderr)
     return 0
 
 

@@ -1,8 +1,12 @@
 import { type FormEvent, useId, useState } from 'react';
 
 import type { EntryUpdate } from '../../hooks/useCuratorEntry';
-import type { EntrySection, TraitEntry } from '../../types/api';
+import type { EntrySection, EvidenceLevel, TraitEntry } from '../../types/api';
 import Button from '../Button';
+
+// The run sets the level from a GWAS hit or the papers; the curator may
+// correct it before approving.
+const evidenceLevels: EvidenceLevel[] = ['strong', 'moderate', 'limited'];
 
 type Props = {
   entry: TraitEntry;
@@ -240,10 +244,10 @@ function EntryEditor({
               <p className="ui-eyebrow">edit</p>
               <h2 className="ui-section-title">Wording</h2>
               <p className="ui-item-body">
-                Only the wording is editable here. The name, category, evidence
-                level, genes, alleles, placements, rules, sources, findings and
-                each section&apos;s cited finding ids are shown for reference
-                and stay as they are; change those in the JSON file.
+                Only the wording and the evidence level are editable here. The
+                name, category, genes, alleles, placements, rules, sources,
+                findings and each section&apos;s cited finding ids are shown for
+                reference and stay as they are; change those in the JSON file.
               </p>
             </div>
             <div className="flex items-center gap-sm">
@@ -278,8 +282,27 @@ function EntryEditor({
               value={keywordsText}
               onChange={handleKeywords}
             />
+            <label className="ui-filter-label">
+              <span>Evidence level</span>
+              <select
+                className="ui-search-input font-normal"
+                value={entry.evidence_level}
+                onChange={(event) =>
+                  onChange((current) => ({
+                    ...current,
+                    evidence_level: event.target.value as EvidenceLevel,
+                  }))
+                }
+              >
+                {evidenceLevels.map((level) => (
+                  <option key={level} value={level}>
+                    {level}
+                  </option>
+                ))}
+              </select>
+            </label>
             <TextField
-              label="Evidence rationale"
+              label="Evidence note (why this level)"
               value={entry.evidence_rationale}
               onChange={(value) =>
                 onChange((current) => ({

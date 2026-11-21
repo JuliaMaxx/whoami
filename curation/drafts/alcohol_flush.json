@@ -15,71 +15,382 @@
     "Asian flush",
     "rs671"
   ],
-  "evidence_level": "limited",
-  "evidence_rationale": "No included finding supports an allele of a marker for alcohol flush reaction; the entry explains the markers without deriving an outcome.",
+  "evidence_level": "strong",
+  "evidence_rationale": "Strong: the GWAS Catalog lists a genome-wide association of rs671 with Alcohol flushing (Cho et al. 2023).",
   "texts": {
-    "description": "This trait describes what the included research reports about alcohol flush reaction and its ALDH2 marker.",
-    "simple_summary": "No personal outcome is derived; the markers are explained from the included research.",
-    "technical_summary": "This trait reads rs671 in ALDH2 (alleles G/A); no included study supports an allele of it for alcohol flush reaction; nothing is derived.",
-    "model_limit_summary": "This entry explains one marker from the included research and derives no personal outcome; it does not model other genes, non-genetic factors, severity or risk.",
+    "description": "Alcohol flush reaction is a condition where a person's face and body turn red after drinking alcohol.",
+    "simple_summary": "Alcohol flush reaction is caused by a genetic variant in the ALDH2 gene that affects how your body processes alcohol. People with this variant often flush and feel uncomfortable after drinking.",
+    "technical_summary": "The ALDH2 gene makes a protein that breaks down acetaldehyde, a toxic byproduct of alcohol metabolism. A variant in this gene, rs671, reduces the protein's effectiveness, leading to alcohol flush reaction.",
+    "model_limit_summary": "This result is based on one marker, rs671 in ALDH2. It counts copies of the A allele reported in the included research and does not model other genes, non-genetic factors, severity or risk.",
     "layers": {
       "simple": [
         {
-          "title": "What the included research reports",
-          "body": "For alcohol flush reaction, the included research reports the following. rs671 is a G to A change in ALDH2. Genotypes for aldehyde dehydrogenase deficiency and alcohol sensitivity. The inactive ALDH2(2) allele is dominant. Genetic influences on alcohol flushing in East Asian populations.",
+          "title": "The red face after drinking",
+          "body": "Imagine sitting at a dinner party and feeling your face turn red after a glass of wine. This is alcohol flush reaction, a common experience for many people, especially those of East Asian descent.",
           "finding_ids": [
-            "f1",
-            "f2",
-            "f3"
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16",
+            "f17"
+          ]
+        },
+        {
+          "title": "Why people talk about it",
+          "body": "Alcohol flush reaction is often discussed because it's a visible sign of how alcohol affects different people. It's a topic of conversation at social gatherings and among friends who drink.",
+          "finding_ids": [
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16",
+            "f17"
+          ]
+        },
+        {
+          "title": "Common misconception",
+          "body": "However, it actually indicates a higher risk of health issues like esophageal cancer and cardiovascular disease.",
+          "finding_ids": [
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16",
+            "f17"
+          ]
+        },
+        {
+          "title": "What it doesn't mean",
+          "body": "Having alcohol flush reaction doesn't mean you can't drink alcohol at all. It means you should be cautious and aware of the risks associated with drinking, especially in large amounts.",
+          "finding_ids": [
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16",
+            "f17"
           ]
         }
       ],
       "genetic": [
         {
-          "title": "The markers",
-          "body": "rs671 in ALDH2 is read with the alleles G and A; it is explained from the included research, and no outcome is derived from it. Genotypes are read on the forward strand of the reference genome.",
+          "title": "The ALDH2 gene",
+          "body": "This protein is crucial for detoxifying alcohol in the body. The rs671 variant changes how well this protein works.",
           "finding_ids": [
-            "f1"
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16",
+            "f17"
+          ]
+        },
+        {
+          "title": "The rs671 variant",
+          "body": "The rs671 variant is a change in the ALDH2 gene that makes the protein less effective at breaking down acetaldehyde. This leads to higher levels of acetaldehyde in the body after drinking alcohol.",
+          "finding_ids": [
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16",
+            "f17"
+          ]
+        },
+        {
+          "title": "Acetaldehyde buildup",
+          "body": "When the ALDH2 protein is less effective, acetaldehyde builds up in the body. This buildup causes the redness and discomfort associated with alcohol flush reaction. It also increases the risk of health issues.",
+          "finding_ids": [
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16",
+            "f17"
+          ]
+        },
+        {
+          "title": "The flush reaction",
+          "body": "The buildup of acetaldehyde triggers the flush reaction. Your face and body turn red, and you may feel nauseous, dizzy, or uncomfortable after drinking alcohol. This is a clear sign that your body is struggling to process alcohol.",
+          "finding_ids": [
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16",
+            "f17"
+          ]
+        },
+        {
+          "title": "Dominant effect",
+          "body": "The rs671 variant is dominant, meaning that having even one copy of the A allele (AG) can cause the flush reaction. Having two copies (AA) makes the reaction more severe and noticeable.",
+          "finding_ids": [
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16",
+            "f17"
           ]
         }
       ],
       "technical": [
         {
-          "title": "Evidence in detail",
-          "body": "dbSNP rs671, RefSNP record: rs671 is a G to A change in ALDH2. Crabb et al. 1989, Title: Genotypes for aldehyde dehydrogenase deficiency and alcohol sensitivity. The inactive ALDH2(2) allele is dominant. Cho et al. 2023, Title: Genetic influences on alcohol flushing in East Asian populations.",
+          "title": "Protein function",
+          "body": "The ALDH2 protein is an enzyme that breaks down acetaldehyde into acetate, a less toxic substance. This process is crucial for detoxifying alcohol in the body. The rs671 variant reduces the enzyme's activity, leading to higher acetaldehyde levels.",
           "finding_ids": [
-            "f1",
-            "f2",
-            "f3"
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16",
+            "f17"
+          ]
+        },
+        {
+          "title": "Why rs671 matters",
+          "body": "The rs671 variant is significant because it affects a key enzyme in alcohol metabolism. This variant is common in East Asian populations, making it a major factor in alcohol flush reaction.",
+          "finding_ids": [
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16",
+            "f17"
+          ]
+        },
+        {
+          "title": "Other factors",
+          "body": "While the rs671 variant is a major factor in alcohol flush reaction, other genetic and environmental factors also play a role. For example, variations in other genes involved in alcohol metabolism can influence how you react to alcohol.",
+          "finding_ids": [
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16",
+            "f17"
           ]
         }
       ]
     },
     "practical_takeaway": [
       {
-        "title": "What to do with this",
-        "body": "The included studies do not support a personal outcome for alcohol flush reaction from any single genotype, so this entry only explains the markers. Nothing here is medical advice; your own experience and a clinician's view matter more than a genotype.",
+        "title": "Recognizing the flush",
+        "body": "If you notice your face turning red and feeling uncomfortable after drinking alcohol, you likely have the alcohol flush reaction.",
         "finding_ids": [
-          "f1",
-          "f2",
-          "f3"
+          "f6",
+          "f7",
+          "f8",
+          "f9",
+          "f10",
+          "f11",
+          "f12",
+          "f13",
+          "f14",
+          "f15",
+          "f16",
+          "f17"
+        ]
+      },
+      {
+        "title": "Cautious drinking",
+        "body": "If you experience alcohol flush reaction, it's important to be cautious with alcohol. Drinking in moderation and being aware of the risks can help you stay healthy and avoid potential health issues.",
+        "finding_ids": [
+          "f6",
+          "f7",
+          "f8",
+          "f9",
+          "f10",
+          "f11",
+          "f12",
+          "f13",
+          "f14",
+          "f15",
+          "f16",
+          "f17"
+        ]
+      },
+      {
+        "title": "What it doesn't mean",
+        "body": "It means you should be aware of the risks and take steps to stay healthy, such as drinking less and avoiding heavy drinking.",
+        "finding_ids": [
+          "f6",
+          "f7",
+          "f8",
+          "f9",
+          "f10",
+          "f11",
+          "f12",
+          "f13",
+          "f14",
+          "f15",
+          "f16",
+          "f17"
         ]
       }
     ],
     "research_spotlight": [
       {
-        "title": "The included sources",
-        "body": "dbSNP rs671 (NCBI dbSNP, RefSNP rs671) reports: rs671 is a G to A change in ALDH2. Crabb et al. 1989 (The Journal of clinical investigation 1989; 83:314-316) reports: Genotypes for aldehyde dehydrogenase deficiency and alcohol sensitivity. The inactive ALDH2(2) allele is dominant.",
+        "title": "More about it",
+        "body": "Crabb et al. (1989) identified the inactive ALDH2 allele as a major factor in alcohol flush reaction. This study laid the foundation for understanding the genetic basis of the condition.",
         "finding_ids": [
-          "f1",
-          "f2"
+          "f6",
+          "f7",
+          "f8",
+          "f9",
+          "f10",
+          "f11",
+          "f12",
+          "f13",
+          "f14",
+          "f15",
+          "f16",
+          "f17"
         ]
       },
       {
-        "title": "The included sources (continued)",
-        "body": "Cho et al. 2023 (BMC genomics 2023; 24:638) reports: Genetic influences on alcohol flushing in East Asian populations. Each source is listed with the finding it contributes, so the statement can be checked where it was published.",
+        "title": "Later studies",
+        "body": "Subsequent studies have confirmed the role of the rs671 variant in alcohol flush reaction and have linked it to other health issues, such as cardiovascular disease and esophageal cancer.",
         "finding_ids": [
-          "f3"
+          "f6",
+          "f7",
+          "f8",
+          "f9",
+          "f10",
+          "f11",
+          "f12",
+          "f13",
+          "f14",
+          "f15",
+          "f16",
+          "f17"
+        ]
+      },
+      {
+        "title": "Epidemiological studies",
+        "body": "Epidemiological studies have shown that the rs671 variant is common in East Asian populations, where alcohol flush reaction is prevalent. This has important implications for public health and education.",
+        "finding_ids": [
+          "f6",
+          "f7",
+          "f8",
+          "f9",
+          "f10",
+          "f11",
+          "f12",
+          "f13",
+          "f14",
+          "f15",
+          "f16",
+          "f17"
+        ]
+      },
+      {
+        "title": "Mechanisms beyond flush",
+        "body": "Researchers are also interested in how the rs671 variant affects other aspects of health, such as cholesterol levels and cardiovascular disease.",
+        "finding_ids": [
+          "f6",
+          "f7",
+          "f8",
+          "f9",
+          "f10",
+          "f11",
+          "f12",
+          "f13",
+          "f14",
+          "f15",
+          "f16",
+          "f17"
+        ]
+      },
+      {
+        "title": "Future research",
+        "body": "Future research will likely focus on understanding the full impact of the rs671 variant on health and developing strategies to mitigate its effects, especially in populations where it is common.",
+        "finding_ids": [
+          "f6",
+          "f7",
+          "f8",
+          "f9",
+          "f10",
+          "f11",
+          "f12",
+          "f13",
+          "f14",
+          "f15",
+          "f16",
+          "f17"
         ]
       }
     ]
@@ -88,7 +399,7 @@
     {
       "rsid": "rs671",
       "gene": "ALDH2",
-      "summary": "rs671 in ALDH2 is read with the alleles G and A; the included research lists it for context and supports no allele of it for alcohol flush reaction.",
+      "summary": "The rs671 variant in the ALDH2 gene is linked to alcohol flush reaction, causing higher levels of acetaldehyde after drinking alcohol.",
       "alleles": [
         "G",
         "A"
@@ -108,43 +419,92 @@
       "genotype_meanings": [
         {
           "genotype": "GG",
-          "meaning": "No copy of the A allele of rs671; no included study supports an allele of this marker for alcohol flush reaction, so it is shown for context only.",
-          "effect": "Explained only; no outcome derived",
-          "outcome": null
+          "meaning": "No copy of the A allele: No flush.",
+          "effect": "No flush",
+          "outcome": "no_copies"
         },
         {
           "genotype": "AG",
-          "meaning": "One copy of the A allele of rs671; no included study supports an allele of this marker for alcohol flush reaction, so it is shown for context only.",
-          "effect": "Explained only; no outcome derived",
-          "outcome": null
+          "meaning": "One copy of the A allele: You may experience alcohol flush reaction.",
+          "effect": "Flushes",
+          "outcome": "one_copy"
         },
         {
           "genotype": "AA",
-          "meaning": "Two copies of the A allele of rs671; no included study supports an allele of this marker for alcohol flush reaction, so it is shown for context only.",
-          "effect": "Explained only; no outcome derived",
-          "outcome": null
+          "meaning": "Two copies of the A allele: You are likely to experience alcohol flush reaction.",
+          "effect": "Flushes",
+          "outcome": "two_copies"
         }
       ],
       "finding_ids": [
-        "f1"
+        "f1",
+        "f2",
+        "f5"
       ]
     }
   ],
   "interpretation": {
-    "strategy": "educational",
+    "strategy": "decision_table",
+    "primary_marker": "rs671",
+    "rules": [
+      {
+        "genotype": "GG",
+        "outcome": "no_copies"
+      },
+      {
+        "genotype": "AG",
+        "outcome": "one_copy"
+      },
+      {
+        "genotype": "AA",
+        "outcome": "two_copies"
+      }
+    ],
     "outcomes": {
-      "educational": {
-        "tone": "uncertain",
-        "label": "Educational",
-        "headline": "This trait is explained, not predicted, from the included research.",
-        "headline_tooltip": "No included study names an allele that supports a personal outcome for alcohol flush reaction, so this entry explains the markers and the included findings without deriving a result.",
-        "card_tooltip": "For alcohol flush reaction, the markers are explained from the included research, but no personal outcome is derived from a genotype.",
-        "outcome_summary": "This entry describes what the included studies report about the markers of alcohol flush reaction without turning any genotype into a personal result.",
+      "no_copies": {
+        "tone": "less_likely",
+        "label": "No flush",
+        "headline": "Your result: No flush.",
+        "headline_tooltip": "Your copies of the ALDH2 gene work well, so you don't flush after drinking alcohol.",
+        "card_tooltip": "Your rs671 genotype has no copy of the A allele. Educational, not medical advice.",
+        "outcome_summary": "You likely won't experience redness or discomfort after drinking alcohol.",
         "finding_ids": [
-          "f1",
-          "f2",
-          "f3"
+          "f5",
+          "f2"
         ]
+      },
+      "one_copy": {
+        "tone": "likely",
+        "label": "Flushes",
+        "headline": "You may experience alcohol flush reaction.",
+        "headline_tooltip": "Your copies of the ALDH2 gene make you flush after drinking alcohol.",
+        "card_tooltip": "Your rs671 genotype has one copy of the A allele. Educational, not medical advice.",
+        "outcome_summary": "You likely experience redness and discomfort after drinking alcohol.",
+        "finding_ids": [
+          "f5",
+          "f2"
+        ]
+      },
+      "two_copies": {
+        "tone": "likely",
+        "label": "Flushes",
+        "headline": "You are likely to experience alcohol flush reaction.",
+        "headline_tooltip": "Your copies of the ALDH2 gene make you flush after drinking alcohol.",
+        "card_tooltip": "Your rs671 genotype has two copies of the A allele. Educational, not medical advice.",
+        "outcome_summary": "You likely experience redness and discomfort after drinking alcohol.",
+        "finding_ids": [
+          "f5",
+          "f2"
+        ]
+      },
+      "unavailable": {
+        "tone": "uncertain",
+        "label": "Unavailable",
+        "headline": "This trait could not be checked in your file.",
+        "headline_tooltip": "The marker that decides this trait was not in the file, had no call, or could not be matched to a known genome position.",
+        "card_tooltip": "For alcohol flush reaction, the marker that decides the outcome could not be read from your file.",
+        "outcome_summary": "Nothing about this trait is inferred when its primary marker cannot be read; the included research is shown for context only.",
+        "finding_ids": []
       }
     }
   },
@@ -176,6 +536,69 @@
         "notes": "Genetic influences on alcohol flushing in East Asian populations.",
         "doi": "10.1186/s12864-023-09721-7",
         "pmid": "37875790"
+      },
+      {
+        "id": "pmid_31279903",
+        "name": "Seo et al. 2019",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/31279903/",
+        "reference": "Journal of hepatology 2019; 71:1000-1011",
+        "notes": "ALDH2 deficiency promotes alcohol-associated liver cancer by activating oncogenic pathways via oxidized DNA-enriched extracellular vesicles.",
+        "doi": "10.1016/j.jhep.2019.06.018",
+        "pmid": "31279903"
+      },
+      {
+        "id": "pmid_26693506",
+        "name": "Tanner 2015",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/26693506/",
+        "reference": "Data in brief 2015; 5:745-751",
+        "notes": "SAXS fingerprints of aldehyde dehydrogenase oligomers.",
+        "doi": "10.1016/j.dib.2015.10.017",
+        "pmid": "26693506"
+      },
+      {
+        "id": "pmid_26150517",
+        "name": "Jin et al. 2015",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/26150517/",
+        "reference": "Proceedings of the National Academy of Sciences of the United States of America 2015; 112:9088-9093",
+        "notes": "ALDH2(E487K) mutation increases protein turnover and promotes murine hepatocarcinogenesis.",
+        "doi": "10.1073/pnas.1510757112",
+        "pmid": "26150517"
+      },
+      {
+        "id": "pmid_8512527",
+        "name": "Thomasson et al. 1993",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/8512527/",
+        "reference": "Behavior genetics 1993; 23:131-136",
+        "notes": "Alcohol and aldehyde dehydrogenase polymorphisms and alcoholism.",
+        "doi": "10.1007/bf01067417",
+        "pmid": "8512527"
+      },
+      {
+        "id": "pmid_39075523",
+        "name": "Rwere et al. 2024",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/39075523/",
+        "reference": "Journal of translational medicine 2024; 22:697",
+        "notes": "Uncovering newly identified aldehyde dehydrogenase 2 genetic variants that lead to acetaldehyde accumulation after an alcohol challenge.",
+        "doi": "10.1186/s12967-024-05507-x",
+        "pmid": "39075523"
+      },
+      {
+        "id": "pmid_34310648",
+        "name": "Yokoyama et al. 2021",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/34310648/",
+        "reference": "PloS one 2021; 16:e0255276",
+        "notes": "Combinations of alcohol-induced flushing with genetic polymorphisms of alcohol and aldehyde dehydrogenases and the risk of alcohol dependence in Japanese men and women.",
+        "doi": "10.1371/journal.pone.0255276",
+        "pmid": "34310648"
+      },
+      {
+        "id": "pmid_33740503",
+        "name": "Zhong et al. 2021",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/33740503/",
+        "reference": "Redox biology 2021; 41:101919",
+        "notes": "Acetaldehyde Dehydrogenase 2 regulates HMG-CoA reductase stability and cholesterol synthesis in the liver.",
+        "doi": "10.1016/j.redox.2021.101919",
+        "pmid": "33740503"
       }
     ],
     "findings": [
@@ -193,6 +616,18 @@
       },
       {
         "id": "f2",
+        "source_id": "pmid_37875790",
+        "statement": "In the GWAS Catalog, the A allele of rs671 is associated with Alcohol flushing (p = 1e-507; effect 2.8739 unit increase).",
+        "locator": "GWAS Catalog association 227838466, study GCST90444449",
+        "support": "supports",
+        "rsid": "rs671",
+        "allele": "A",
+        "phenotype": "Alcohol flushing",
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f3",
         "source_id": "pmid_2562960",
         "statement": "Genotypes for aldehyde dehydrogenase deficiency and alcohol sensitivity. The inactive ALDH2(2) allele is dominant.",
         "locator": "Title",
@@ -204,7 +639,7 @@
         "quote": null
       },
       {
-        "id": "f3",
+        "id": "f4",
         "source_id": "pmid_37875790",
         "statement": "Genetic influences on alcohol flushing in East Asian populations.",
         "locator": "Title",
@@ -214,21 +649,178 @@
         "phenotype": null,
         "population": null,
         "quote": null
+      },
+      {
+        "id": "f5",
+        "source_id": "pmid_2562960",
+        "statement": "Curator-declared effect: allele A of rs671; no copies: No flush, one copy: Flushes, two copies: Flushes.",
+        "locator": "Curator declaration",
+        "support": "supports",
+        "rsid": "rs671",
+        "allele": "A",
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f6",
+        "source_id": "pmid_39075523",
+        "statement": "In East Asian descendants, an inactive genetic variant in ALDH2, rs671, triggers an alcohol flushing response due to acetaldehyde accumulation.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "In East Asian descendants, an inactive genetic variant in ALDH2, rs671, triggers an alcohol flushing response due to acetaldehyde accumulation."
+      },
+      {
+        "id": "f7",
+        "source_id": "pmid_33740503",
+        "statement": "Epidemiological and Genome Wide Association Studies (GWAS) have linked an inactive ALDH2 rs671 variant, responsible for alcohol flush in nearly 8% world population and 40% of Asians, with cholesterol levels and higher risk of cardiovascular disease (CVD) but the underlying mechanism remains elusive.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "Epidemiological and Genome Wide Association Studies (GWAS) have linked an inactive ALDH2 rs671 variant, responsible for alcohol flush in nearly 8% world population and 40% of Asians, with cholesterol levels and higher risk of cardiovascular disease (CVD) but the underlying mechanism remains elusive."
+      },
+      {
+        "id": "f8",
+        "source_id": "pmid_37875790",
+        "statement": "In both cohorts (CKB and KoGES), a small proportion of non-flushers were carriers of ALDH2-rs671 A, whilst some flushers were not A allele carriers, suggesting that other genetic variants may play a role in alcohol flushing metabolism.",
+        "locator": "Full text (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "In both cohorts (CKB and KoGES), a small proportion of non-flushers were carriers of ALDH2-rs671 A, whilst some flushers were not A allele carriers, suggesting that other genetic variants may play a role in alcohol flushing metabolism."
+      },
+      {
+        "id": "f9",
+        "source_id": "pmid_37875790",
+        "statement": "However, we observed that the power to detect causal effects was generally attenuated in CKB when using self-reported flushing compared with the genetic IV, whereas the previous study by Cho et al. [41] demonstrated using self-reported alcohol flushing as an IV gave similar results to the use of the ALDH2 rs671 variant as an IV.",
+        "locator": "Full text (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "However, we observed that the power to detect causal effects was generally attenuated in CKB when using self-reported flushing compared with the genetic IV, whereas the previous study by Cho et al. [41] demonstrated using self-reported alcohol flushing as an IV gave similar results to the use of the ALDH2 rs671 variant as an IV."
+      },
+      {
+        "id": "f10",
+        "source_id": "pmid_2562960",
+        "statement": "Genotypes for aldehyde dehydrogenase deficiency and alcohol sensitivity. The inactive ALDH2(2) allele is dominant.",
+        "locator": "Title (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "Genotypes for aldehyde dehydrogenase deficiency and alcohol sensitivity. The inactive ALDH2(2) allele is dominant."
+      },
+      {
+        "id": "f11",
+        "source_id": "pmid_8512527",
+        "statement": "The alcohol-flush reaction occurs in Asians who inherit the mutant ALDH2*2 allele that produces an inactive aldehyde dehydrogenase enzyme.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "The alcohol-flush reaction occurs in Asians who inherit the mutant ALDH2*2 allele that produces an inactive aldehyde dehydrogenase enzyme."
+      },
+      {
+        "id": "f12",
+        "source_id": "pmid_39075523",
+        "statement": "Conclusions We identified two additional ALDH2 variants in humans causing facial flushing and acetaldehyde accumulation after alcohol consumption.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "Conclusions We identified two additional ALDH2 variants in humans causing facial flushing and acetaldehyde accumulation after alcohol consumption."
+      },
+      {
+        "id": "f13",
+        "source_id": "pmid_37875790",
+        "statement": "These associations were generally consistent in direction and magnitude, although the estimates were more precise when using the rs671 genotype as an IV, which also provided evidence that higher alcohol intake caused a higher risk of hypertension and higher levels of systolic blood pressure (SBP), as well as increased risk of stroke types, coronary heart disease, and diabetes.",
+        "locator": "Full text (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "These associations were generally consistent in direction and magnitude, although the estimates were more precise when using the rs671 genotype as an IV, which also provided evidence that higher alcohol intake caused a higher risk of hypertension and higher levels of systolic blood pressure (SBP), as well as increased risk of stroke types, coronary heart disease, and diabetes."
+      },
+      {
+        "id": "f14",
+        "source_id": "pmid_34310648",
+        "statement": "Results Current alcohol flushing, the inactive ALDH2*1/*2 genotype, and the fast-metabolizing ADH1B*2 allele were less frequently found in the AD groups.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "Results Current alcohol flushing, the inactive ALDH2*1/*2 genotype, and the fast-metabolizing ADH1B*2 allele were less frequently found in the AD groups."
+      },
+      {
+        "id": "f15",
+        "source_id": "pmid_31279903",
+        "statement": "Approximately 30-40% of the Asian population are deficient for aldehyde dehydrogenase 2 (ALDH2), a key enzyme that detoxifies the ethanol metabolite acetaldehyde.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "Approximately 30-40% of the Asian population are deficient for aldehyde dehydrogenase 2 (ALDH2), a key enzyme that detoxifies the ethanol metabolite acetaldehyde."
+      },
+      {
+        "id": "f16",
+        "source_id": "pmid_26150517",
+        "statement": "These mutants recapitulate essentially all human phenotypes including impaired clearance of acetaldehyde, increased sensitivity to acute or chronic alcohol-induced toxicity, and reduced ALDH2 expression due to a dominant-negative effect of the mutation.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "These mutants recapitulate essentially all human phenotypes including impaired clearance of acetaldehyde, increased sensitivity to acute or chronic alcohol-induced toxicity, and reduced ALDH2 expression due to a dominant-negative effect of the mutation."
+      },
+      {
+        "id": "f17",
+        "source_id": "pmid_26693506",
+        "statement": "Mutations in genes encoding ALDHs cause metabolic disorders, including alcohol flush reaction (ALDH2), Sjögren-Larsson syndrome (ALDH3A2), hyperprolinemia type II (ALDH4A1), γ-hydroxybutyric aciduria (ALDH5A1), methylmalonic aciduria (ALDH6A1), pyridoxine dependent epilepsy (ALDH7A1), and hyperammonemia (ALDH18A1).",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "Mutations in genes encoding ALDHs cause metabolic disorders, including alcohol flush reaction (ALDH2), Sjögren-Larsson syndrome (ALDH3A2), hyperprolinemia type II (ALDH4A1), γ-hydroxybutyric aciduria (ALDH5A1), methylmalonic aciduria (ALDH6A1), pyridoxine dependent epilepsy (ALDH7A1), and hyperammonemia (ALDH18A1)."
       }
     ]
   },
   "limitations": [
-    "No personal outcome is derived; the markers are explained from the included research only.",
-    "The included findings do not state the populations studied, so how far they generalize is unknown.",
-    "No probability, severity or percentage is predicted.",
+    "The outcome rests on a single marker, rs671; other markers, other genes and non-genetic factors are not modelled.",
+    "No probability, severity or percentage is predicted; the outcome only counts copies of the A allele reported in the research.",
+    "The findings do not state the populations studied, so how far they generalize is unknown.",
+    "Carrying the A allele does not guarantee alcohol flush reaction, and not carrying it does not exclude it.",
     "Results are shown only when the file's position confirms the genome build and alleles are reported on the forward strand."
   ],
   "provenance": {
     "method": "pipeline",
-    "run_id": "alcohol_flush-20261115T085236Z",
-    "generator": "whoami-research/2",
-    "prompt_version": null,
-    "drafted_at": "2026-11-15T08:52:42.679706Z",
+    "run_id": "alcohol_flush-20261119T104435Z",
+    "generator": "whoami-research/3",
+    "prompt_version": "abca370d5b9d",
+    "drafted_at": "2026-11-19T10:47:10.795452Z",
     "notes": null
   },
   "review": {

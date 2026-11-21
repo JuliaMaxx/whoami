@@ -203,9 +203,179 @@ export interface paths {
         put?: never;
         /**
          * Run Research
-         * @description Synchronous on purpose: a curator starts it and waits for the draft.
+         * @description Answers when the draft is written. The run goes on in a worker thread
+         *     when the client goes away (a closed tab), so the draft still appears.
          */
         post: operations["run_research_curator_research_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/curator/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Models */
+        get: operations["list_models_curator_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/curator/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Runs */
+        get: operations["list_runs_curator_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/curator/runs/{run_id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Run Draft */
+        get: operations["read_run_draft_curator_runs__run_id__draft_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/curator/runs/{run_id}/redraft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Redraft Run
+         * @description A new run of the same trait from this run's saved responses (no new
+         *     searches), drafted by the chosen model; every model reads the same input.
+         *     The trait's draft in the drafts folder is kept; "use" replaces it.
+         */
+        post: operations["redraft_run_curator_runs__run_id__redraft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/curator/runs/{run_id}/use": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Use Run Draft */
+        post: operations["use_run_draft_curator_runs__run_id__use_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/curator/refsnp/{rsid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Refsnp
+         * @description dbSNP's gene and alleles for the seed form; cached like a run's.
+         */
+        get: operations["read_refsnp_curator_refsnp__rsid__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/curator/seeds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Seeds */
+        get: operations["list_seeds_curator_seeds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/curator/seeds/{trait_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Seed */
+        get: operations["read_seed_curator_seeds__trait_id__get"];
+        /**
+         * Put Seed
+         * @description Save the form's seed with the ticked suggestions added.
+         */
+        put: operations["put_seed_curator_seeds__trait_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/curator/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discover
+         * @description Run the searches for the form's seed and return suggestions. No model,
+         *     no draft and no change to the seeds file; only a run folder is written.
+         */
+        post: operations["discover_curator_discover_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -216,6 +386,22 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AlleleChoice
+         * @description One letter the curator may pick for a marker: the studied pair it
+         *     gives, its genotypes with no, one and two copies of the letter (the form's
+         *     labels) and the A/T or C/G warning.
+         */
+        AlleleChoice: {
+            /** Allele */
+            allele: string;
+            /** Pair */
+            pair: string[];
+            /** Genotypes */
+            genotypes: string[];
+            /** Warning */
+            warning?: string | null;
+        };
         /**
          * AnalysisResponse
          * @description Every catalog trait evaluated against one upload, plus how it was read.
@@ -251,6 +437,28 @@ export interface components {
             path: string;
             /** Approved Sha256 */
             approved_sha256: string;
+        };
+        /**
+         * Background
+         * @description Plain-language background for the drafting prompt (``background.py``):
+         *     NCBI Gene summaries by gene symbol and the trait's everyday Wikipedia
+         *     text. The prompt reads it; no finding cites it.
+         */
+        Background: {
+            /** Genes */
+            genes?: {
+                [key: string]: string;
+            };
+            /**
+             * Wiki Title
+             * @default
+             */
+            wiki_title: string;
+            /**
+             * Everyday
+             * @default
+             */
+            everyday: string;
         };
         /** Body_analyze_dna_analyze__post */
         Body_analyze_dna_analyze__post: {
@@ -331,6 +539,22 @@ export interface components {
             };
         };
         /**
+         * DiscoverRequest
+         * @description A seed as the form holds it; discovery saves nothing.
+         */
+        DiscoverRequest: {
+            seed: components["schemas"]["Seed-Input"];
+            /**
+             * Limit
+             * @default 20
+             */
+            limit: number;
+        };
+        /** DiscoverResponse */
+        DiscoverResponse: {
+            run: components["schemas"]["RunRecord"];
+        };
+        /**
          * Educational
          * @description Shown and explained, but no personal outcome is derived from a genotype.
          */
@@ -344,6 +568,60 @@ export interface components {
             outcomes: {
                 [key: string]: components["schemas"]["Outcome"];
             };
+        };
+        /**
+         * Effect
+         * @description The curator's statement of what the trait reads: the allele whose copies
+         *     count, a short result per genotype, and optionally the paper it is taken
+         *     from (without one the run picks a paper).
+         *
+         *     ``allele`` is on the forward strand (as RefSNP lists the alleles).
+         *     ``means`` and ``inheritance`` are the older form of the statement; they
+         *     stay optional so saved run inputs still load, and drafting no longer
+         *     reads them: it needs ``results``.
+         */
+        "Effect-Input": {
+            /** Rsid */
+            rsid: string;
+            /**
+             * Allele
+             * @enum {string}
+             */
+            allele: "A" | "C" | "G" | "T";
+            results?: components["schemas"]["Results"] | null;
+            /** Means */
+            means?: string | null;
+            /** Inheritance */
+            inheritance?: ("dominant" | "recessive" | "unclear") | null;
+            /** Pmid */
+            pmid?: string | null;
+        };
+        /**
+         * Effect
+         * @description The curator's statement of what the trait reads: the allele whose copies
+         *     count, a short result per genotype, and optionally the paper it is taken
+         *     from (without one the run picks a paper).
+         *
+         *     ``allele`` is on the forward strand (as RefSNP lists the alleles).
+         *     ``means`` and ``inheritance`` are the older form of the statement; they
+         *     stay optional so saved run inputs still load, and drafting no longer
+         *     reads them: it needs ``results``.
+         */
+        "Effect-Output": {
+            /** Rsid */
+            rsid: string;
+            /**
+             * Allele
+             * @enum {string}
+             */
+            allele: "A" | "C" | "G" | "T";
+            results?: components["schemas"]["Results"] | null;
+            /** Means */
+            means?: string | null;
+            /** Inheritance */
+            inheritance?: ("dominant" | "recessive" | "unclear") | null;
+            /** Pmid */
+            pmid?: string | null;
         };
         /** EntryDetail */
         EntryDetail: {
@@ -484,6 +762,12 @@ export interface components {
              * @default false
              */
             cached: boolean;
+            /** Load Seconds */
+            load_seconds?: number | null;
+            /** Prompt Seconds */
+            prompt_seconds?: number | null;
+            /** Write Seconds */
+            write_seconds?: number | null;
         };
         /** LLMRecord */
         LLMRecord: {
@@ -566,6 +850,35 @@ export interface components {
              */
             status: "found" | "missing" | "no_call" | "partial" | "conflicting" | "unsupported" | "build_mismatch";
         };
+        /**
+         * ModelInfo
+         * @description One model the curator can draft with, and whether it can be used now.
+         */
+        ModelInfo: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string;
+            /** Notes */
+            notes: string;
+            /** Default */
+            default: boolean;
+            /** Available */
+            available: boolean;
+            /** Problem */
+            problem?: string | null;
+            /**
+             * Runs
+             * @default 0
+             */
+            runs: number;
+            /** Median Seconds */
+            median_seconds?: number | null;
+        };
         /** Outcome */
         Outcome: {
             /**
@@ -634,6 +947,34 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
+        /**
+         * RedraftRequest
+         * @description Draft a saved run again with another model, from the same research.
+         */
+        RedraftRequest: {
+            /** Model Id */
+            model_id?: string | null;
+        };
+        /**
+         * RefSnpInfo
+         * @description What dbSNP says about one rsID, for the seed form.
+         */
+        RefSnpInfo: {
+            /** Rsid */
+            rsid: string;
+            /** Gene */
+            gene: string | null;
+            /** Reference Allele */
+            reference_allele: string;
+            /** Alleles */
+            alleles: string[];
+            /** Choices */
+            choices: components["schemas"]["AlleleChoice"][];
+            /** Url */
+            url: string;
+            /** Warnings */
+            warnings?: string[];
+        };
         /** ResearchRequest */
         ResearchRequest: {
             /** Trait */
@@ -643,6 +984,8 @@ export interface components {
              * @default true
              */
             use_llm: boolean;
+            /** Model Id */
+            model_id?: string | null;
             /**
              * Overwrite
              * @default false
@@ -650,7 +993,7 @@ export interface components {
             overwrite: boolean;
             /**
              * Limit
-             * @default 10
+             * @default 20
              */
             limit: number;
         };
@@ -660,6 +1003,26 @@ export interface components {
             draft: components["schemas"]["EntrySummary"] | null;
             /** Message */
             message?: string | null;
+        };
+        /**
+         * Result
+         * @description The curator's short result for one genotype ("Fast") and, optionally,
+         *     its headline ("You probably break down caffeine quickly").
+         */
+        Result: {
+            /** Label */
+            label: string;
+            /** Headline */
+            headline?: string | null;
+        };
+        /**
+         * Results
+         * @description One result per count of the allele that counts.
+         */
+        Results: {
+            no_copies: components["schemas"]["Result"];
+            one_copy: components["schemas"]["Result"];
+            two_copies: components["schemas"]["Result"];
         };
         /** Review */
         Review: {
@@ -783,12 +1146,67 @@ export interface components {
             draft_path?: string | null;
             /** Error */
             error?: string | null;
+            /** Suggestions */
+            suggestions?: components["schemas"]["Suggestion-Output"][];
+            /** Snippet Ids */
+            snippet_ids?: string[];
+            background?: components["schemas"]["Background"] | null;
+            /** Tally */
+            tally?: {
+                [key: string]: number;
+            };
+            /** Metrics */
+            metrics?: {
+                [key: string]: number | string;
+            };
+        };
+        /**
+         * RunSummary
+         * @description One saved run of a trait, newest first in a list.
+         */
+        RunSummary: {
+            /** Run Id */
+            run_id: string;
+            /** Trait Id */
+            trait_id: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Seconds */
+            seconds: number;
+            /** Drafter */
+            drafter: string | null;
+            /** Model */
+            model: string | null;
+            /** Sections */
+            sections: number;
+            /** Template Slots */
+            template_slots: number;
+            /** Has Draft */
+            has_draft: boolean;
+            /** Error */
+            error?: string | null;
+            /** Metrics */
+            metrics?: {
+                [key: string]: number | string;
+            };
         };
         /** SaveEntryRequest */
         SaveEntryRequest: {
             entry: components["schemas"]["TraitEntry-Input"];
             /** Expected Sha256 */
             expected_sha256: string;
+        };
+        /**
+         * SaveSeedRequest
+         * @description The form's seed plus the suggestions the curator ticked.
+         */
+        SaveSeedRequest: {
+            seed: components["schemas"]["Seed-Input"];
+            /** Accepted */
+            accepted?: components["schemas"]["Suggestion-Input"][];
         };
         /** SearchResponse */
         SearchResponse: {
@@ -832,6 +1250,80 @@ export interface components {
             /** Body */
             body: string;
         };
+        /**
+         * Seed
+         * @description What a human knows before the pipeline runs: names, markers, must-read
+         *     papers and, optionally, the effect the entry reads (``effect``).
+         */
+        "Seed-Input": {
+            /** Trait Id */
+            trait_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "nutrition" | "appearance" | "health" | "behavior";
+            /** Synonyms */
+            synonyms?: string[];
+            /** Keywords */
+            keywords?: string[];
+            /** Rsids */
+            rsids?: string[];
+            /** Pmids */
+            pmids?: string[];
+            /** Gwas Terms */
+            gwas_terms?: string[];
+            /** Phenotype Terms */
+            phenotype_terms?: string[];
+            /** Allele Aliases */
+            allele_aliases?: {
+                [key: string]: {
+                    [key: string]: "A" | "C" | "G" | "T";
+                };
+            };
+            effect?: components["schemas"]["Effect-Input"] | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /**
+         * Seed
+         * @description What a human knows before the pipeline runs: names, markers, must-read
+         *     papers and, optionally, the effect the entry reads (``effect``).
+         */
+        "Seed-Output": {
+            /** Trait Id */
+            trait_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "nutrition" | "appearance" | "health" | "behavior";
+            /** Synonyms */
+            synonyms?: string[];
+            /** Keywords */
+            keywords?: string[];
+            /** Rsids */
+            rsids?: string[];
+            /** Pmids */
+            pmids?: string[];
+            /** Gwas Terms */
+            gwas_terms?: string[];
+            /** Phenotype Terms */
+            phenotype_terms?: string[];
+            /** Allele Aliases */
+            allele_aliases?: {
+                [key: string]: {
+                    [key: string]: "A" | "C" | "G" | "T";
+                };
+            };
+            effect?: components["schemas"]["Effect-Output"] | null;
+            /** Notes */
+            notes?: string | null;
+        };
         /** Source */
         Source: {
             /** Id */
@@ -862,6 +1354,107 @@ export interface components {
             seconds: number;
             /** Detail */
             detail?: string | null;
+        };
+        /**
+         * Suggestion
+         * @description A seed entry the run proposes; nothing is applied until a curator
+         *     accepts it. ``letter`` is pre-filled for an allele name only when exactly
+         *     one letter is stated for it in the papers.
+         *
+         *     An "effect" suggestion is a supporting finding that names an allele:
+         *     ``rsid`` and ``letter`` are its marker and allele, ``pmid`` its paper. The
+         *     curator adds ``results`` before it becomes the seed's ``effect``.
+         *     ``means`` and ``inheritance`` are kept only so old run records load.
+         */
+        "Suggestion-Input": {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "marker" | "paper" | "gwas_term" | "phenotype_term" | "allele_alias" | "effect";
+            /** Value */
+            value: string;
+            /** Rsid */
+            rsid?: string | null;
+            /** Letter */
+            letter?: ("A" | "C" | "G" | "T") | null;
+            /** Pmid */
+            pmid?: string | null;
+            results?: components["schemas"]["Results"] | null;
+            /** Means */
+            means?: string | null;
+            /** Inheritance */
+            inheritance?: ("dominant" | "recessive" | "unclear") | null;
+            /**
+             * Papers
+             * @default 0
+             */
+            papers: number;
+            /** Question */
+            question?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Evidence */
+            evidence?: components["schemas"]["SuggestionEvidence"][];
+        };
+        /**
+         * Suggestion
+         * @description A seed entry the run proposes; nothing is applied until a curator
+         *     accepts it. ``letter`` is pre-filled for an allele name only when exactly
+         *     one letter is stated for it in the papers.
+         *
+         *     An "effect" suggestion is a supporting finding that names an allele:
+         *     ``rsid`` and ``letter`` are its marker and allele, ``pmid`` its paper. The
+         *     curator adds ``results`` before it becomes the seed's ``effect``.
+         *     ``means`` and ``inheritance`` are kept only so old run records load.
+         */
+        "Suggestion-Output": {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "marker" | "paper" | "gwas_term" | "phenotype_term" | "allele_alias" | "effect";
+            /** Value */
+            value: string;
+            /** Rsid */
+            rsid?: string | null;
+            /** Letter */
+            letter?: ("A" | "C" | "G" | "T") | null;
+            /** Pmid */
+            pmid?: string | null;
+            results?: components["schemas"]["Results"] | null;
+            /** Means */
+            means?: string | null;
+            /** Inheritance */
+            inheritance?: ("dominant" | "recessive" | "unclear") | null;
+            /**
+             * Papers
+             * @default 0
+             */
+            papers: number;
+            /** Question */
+            question?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Evidence */
+            evidence?: components["schemas"]["SuggestionEvidence"][];
+        };
+        /**
+         * SuggestionEvidence
+         * @description One sentence a suggestion rests on, and the paper it is from.
+         */
+        SuggestionEvidence: {
+            /** Sentence */
+            sentence: string;
+            /** Source Id */
+            source_id: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /** Pmid */
+            pmid?: string | null;
         };
         /** Texts */
         "Texts-Input": {
@@ -1630,6 +2223,304 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResearchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_models_curator_models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelInfo"][];
+                };
+            };
+        };
+    };
+    list_runs_curator_runs_get: {
+        parameters: {
+            query: {
+                trait_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_run_draft_curator_runs__run_id__draft_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraitEntry-Output"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    redraft_run_curator_runs__run_id__redraft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    use_run_draft_curator_runs__run_id__use_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntrySummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_refsnp_curator_refsnp__rsid__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rsid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefSnpInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_seeds_curator_seeds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Seed-Output"][];
+                };
+            };
+        };
+    };
+    read_seed_curator_seeds__trait_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trait_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Seed-Output"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_seed_curator_seeds__trait_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trait_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSeedRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Seed-Output"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discover_curator_discover_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscoverRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoverResponse"];
                 };
             };
             /** @description Validation Error */

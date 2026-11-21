@@ -7,26 +7,21 @@ A/A-genotype and star-allele evidence the rules could not read."""
 
 from typing import Any
 
-from backend.models.trait import Allele, Finding, Placement
+from backend.models.trait import Finding, Placement
 from backend.services.research.checks import normalize_text
 from backend.services.research.findings import (
-    llm_findings,
-    model_finding,
-    paper_source,
+    checked_finding,
     quote_names,
     relevance,
 )
 from backend.services.research.phenotype import about_trait, names_trait
-from backend.services.research.templates import plan_entry, why_educational
+from backend.services.research.suggest import suggest_seed
 from backend.services.research.types import (
     Acquisition,
     Document,
     ResolvedMarker,
     Seed,
 )
-
-from . import fakes
-from .test_findings import PROMPTS
 
 
 def caffeine_seed(**extra: Any) -> Seed:
@@ -72,7 +67,7 @@ def read(
     item: dict[str, Any], paper: Document, seed: Seed | None = None
 ) -> tuple[Finding | None, Acquisition]:
     acquired = Acquisition()
-    finding = model_finding(
+    finding = checked_finding(
         item,
         "f9",
         f"pmid_{paper.pmid}",
@@ -104,7 +99,7 @@ RATS = document(
 )
 
 
-def test_only_papers_about_a_marker_are_read_rsid_hits_first() -> None:
+def test_relevance_ranks_rsid_hits_before_gene_hits() -> None:
     seed, resolved = caffeine_seed(), caffeine_resolved()
     broilers = document(
         "41654875",
@@ -119,24 +114,6 @@ def test_only_papers_about_a_marker_are_read_rsid_hits_first() -> None:
     assert relevance(broilers, seed, resolved) is None, "gene, but no variant word"
     assert relevance(gene, seed, resolved) == 1
     assert relevance(rsid, seed, resolved) == 0
-
-    papers = [SACHSE, RATS, broilers, gene, rsid]
-    acquired = Acquisition(documents=papers)
-    transport = fakes.FakeTransport([(200, {"findings": []})] * 5)
-    llm_findings(
-        seed,
-        acquired,
-        resolved,
-        [paper_source(paper) for paper in papers],
-        [],
-        llm=fakes.client(transport),
-        prompts_dir=PROMPTS,
-    )
-    asked = [request["messages"][1]["content"] for request in transport.requests]
-    assert len(asked) == 3, "the rats and broiler papers are never sent"
-    assert "PMID 10233211" in asked[0], "the seed paper first"
-    assert "(PMID 2)" in asked[1] and "(PMID 1)" in asked[2], "rsID hit before gene"
-    assert any("skipped 2 of 4" in w for w in acquired.warnings)
 
 
 def test_a_study_of_another_trait_or_without_the_marker_is_context() -> None:
@@ -280,31 +257,13 @@ def test_a_curator_declared_allele_name_is_read_and_overrides_the_model() -> Non
         "A",
     )
     assert any("curator-declared allele name" in w for w in acquired.warnings)
-    assert plan_entry(
-        seed, caffeine_resolved(), {"rs762551": ["C", "A"]}, [finding]
-    ).strategy == ("decision_table")
-
-
-def test_why_educational_names_the_closest_finding_and_the_rule() -> None:
-    seed, resolved = caffeine_seed(), caffeine_resolved()
-    alleles: dict[str, list[Allele]] = {"rs762551": ["C", "A"]}
-    near = Finding(
-        id="f4",
-        source_id="pmid_10233211",
-        statement="The A allele went with high inducibility.",
-        locator="Abstract",
-        support="supports",
-        rsid="rs762551",
-        allele="A",
-        phenotype="CYP1A2 high inducibility",
-    )
-    [note] = why_educational(seed, resolved, alleles, [near])
-    assert note.startswith("educational: rs762551: f4 names allele A")
-    assert "phenotype_terms" in note
-    declared = caffeine_seed(phenotype_terms=["high inducibility"])
-    assert why_educational(declared, resolved, alleles, [near]) == []
-    [none] = why_educational(seed, resolved, alleles, [])
-    assert none == "educational: rs762551: no included paper reports it"
+    # Findings no longer decide the table; this one is offered as an effect.
+    [effect] = [
+        s
+        for s in suggest_seed(seed, Acquisition(), caffeine_resolved(), [finding])
+        if s.kind == "effect"
+    ]
+    assert (effect.rsid, effect.letter) == ("rs762551", "A")
 
 
 def test_a_direction_the_quote_gives_but_the_phenotype_hides_sets_nothing() -> None:

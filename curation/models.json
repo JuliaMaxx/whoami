@@ -1,0 +1,39 @@
+{
+  "notes": "The models the curator can draft with (backend/services/research/models.py). A hosted model reads its key from the environment variable named in api_key_env; no key is ever written here. Check the hosted model name and its free-tier limits before a measured run: they change.",
+  "default": "qwen2.5-7b",
+  "models": [
+    {
+      "id": "qwen2.5-7b",
+      "label": "Qwen 2.5 7B (local)",
+      "provider": "ollama",
+      "base_url": "http://127.0.0.1:11434",
+      "model": "qwen2.5:7b",
+      "notes": "about 4.7 GB; fits a 6 GB GPU"
+    },
+    {
+      "id": "qwen2.5-14b",
+      "label": "Qwen 2.5 14B (local)",
+      "provider": "ollama",
+      "base_url": "http://127.0.0.1:11434",
+      "model": "qwen2.5:14b",
+      "notes": "about 9 GB; fits a 12 GB GPU, else part runs on the CPU"
+    },
+    {
+      "id": "qwen2.5-32b",
+      "label": "Qwen 2.5 32B (local)",
+      "provider": "ollama",
+      "base_url": "http://127.0.0.1:11434",
+      "model": "qwen2.5:32b",
+      "notes": "about 20 GB; mostly on the CPU with a 6-12 GB GPU, so slow"
+    },
+    {
+      "id": "gemini-flash",
+      "label": "Gemini 2.5 Flash (Google, free tier)",
+      "provider": "openai",
+      "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "model": "gemini-2.5-flash",
+      "api_key_env": "GEMINI_API_KEY",
+      "notes": "hosted; the free tier limits requests per minute and per day; only public papers and Wikipedia text are sent"
+    }
+  ]
+}

@@ -3,8 +3,7 @@
 Contract used by ``run.py``::
 
     structured_findings(seed, acquisition, resolved) -> (sources, findings)
-    llm_findings(seed, acquisition, resolved, sources, findings, *, llm,
-                 prompts_dir) -> list[Finding]
+    pick_paper(seed, documents, resolved) -> Document | None
 
 - Sources: one ``dbsnp_<rsid>`` source per resolved marker and one per
   document (id ``pmid_<pmid>`` or the document id), with reference text built
@@ -14,10 +13,9 @@ Contract used by ``run.py``::
   a finding for a marker that is not resolved is kept as ``context``.
   A GWAS row "supports" only when its own reported trait matches the seed name
   or a synonym; the searched ontology term is shared by every row it returned.
-- Model-assisted findings read the seed papers and at most five other papers
-  whose title or abstract names a marker (``relevance``); every finding
-  carries a verbatim ``quote`` of at least eight words that must be found in
-  the document text, otherwise it is dropped with a warning. A
+- ``checked_finding`` validates a candidate finding read from a paper (the
+  sentence scan's): it needs a verbatim ``quote`` of at least eight words
+  that is found in the document text, otherwise it is dropped. A
   "supports" finding with an allele keeps them only when its quote names the
   marker (rsID or gene) and ties the allele letter to an effect ("A allele",
   "-13910T", the changed side of "G>A", a homozygous "A/A genotype" or a
@@ -31,20 +29,15 @@ Contract used by ``run.py``::
   sequence."""
 
 import re
-import time
-from pathlib import Path
 from typing import Any, cast
 
 from backend.models.trait import Allele, Finding, Source, Support
 
+from .acquire import names_trait_word, trait_words
 from .checks import normalize_text
-from .llm import LLMClient, LLMError, LLMUnavailable
 from .phenotype import about_trait, quote_states_phenotype, undeclared_direction
 from .types import Acquisition, Document, GwasAssociation, ResolvedMarker, Seed
 
-MAX_DOCUMENT_CHARS = 12_000  # abstract plus full text shown to the model
-MAX_MODEL_FINDINGS = 6  # per document
-MAX_EXTRA_DOCUMENTS = 5  # papers read by the model beyond the seed papers
 MIN_QUOTE_WORDS = 8  # a shorter quote ("ALDH2") proves nothing
 SUPPORTS = ("supports", "contradicts", "context")
 ALLELES = ("A", "C", "G", "T")
@@ -62,32 +55,6 @@ COMPARISON = re.compile(
     r"(?:\w+\W+){0,3}$",
     re.IGNORECASE,
 )
-FINDINGS_MAX_TOKENS = 1500  # six findings with quotes took at most 1,136
-# The reply format, enforced by the server where it can (Ollama's ``format``).
-FINDINGS_SCHEMA: dict[str, Any] = {
-    "type": "object",
-    "properties": {
-        "findings": {
-            "type": "array",
-            "maxItems": MAX_MODEL_FINDINGS,
-            "items": {
-                "type": "object",
-                "properties": {
-                    "statement": {"type": "string"},
-                    "quote": {"type": "string"},
-                    "support": {"type": "string", "enum": list(SUPPORTS)},
-                    "rsid": {"type": ["string", "null"]},
-                    "allele": {"type": ["string", "null"]},
-                    "phenotype": {"type": ["string", "null"]},
-                    "population": {"type": ["string", "null"]},
-                    "locator": {"type": ["string", "null"]},
-                },
-                "required": ["statement", "quote", "support"],
-            },
-        }
-    },
-    "required": ["findings"],
-}
 
 
 def structured_findings(
@@ -97,8 +64,30 @@ def structured_findings(
     sources = [dbsnp_source(marker) for marker in resolved.values()]
     sources.extend(paper_source(document) for document in acquisition.documents)
     fetched = {document.pmid for document in acquisition.documents if document.pmid}
+    # Only the study's own trait counts: every row under a searched ontology
+    # term carries that term, so comparing it would make every row "supports".
+    terms = [seed.name, *seed.trait_terms]
+    # The deciding marker's rows are about the trait when their trait is its
+    # name, a synonym, a phenotype term or a GWAS term the curator chose.
+    # GWAS terms count only for that marker: rows of other markers under a
+    # searched term may well be about a neighbouring trait. Its rows found
+    # only by the search by rsID join only when they are about the trait.
+    primary = seed.effect.rsid if seed.effect is not None else None
+    marker_terms = [*terms, *seed.gwas_terms]
+
+    def about(association: GwasAssociation) -> bool:
+        own = association.rsid == primary
+        return gwas_hit(association, marker_terms if own else terms, resolved)
+
+    known = {association.association_id for association in acquisition.associations}
+    marker_rows = [
+        association
+        for association in acquisition.marker_associations
+        if association.association_id not in known and about(association)
+    ]
+    rows = [*acquisition.associations, *marker_rows]
     studies: dict[str, Source] = {}
-    for association in acquisition.associations:
+    for association in rows:
         if association.pmid not in fetched:
             source = study_source(association)
             studies.setdefault(source.id, source)
@@ -107,17 +96,10 @@ def structured_findings(
     findings: list[Finding] = []
     for marker in resolved.values():
         findings.append(marker_finding(f"f{len(findings) + 1}", marker))
-    # Only the study's own trait counts: every row under a searched ontology
-    # term carries that term, so comparing it would make every row "supports".
-    terms = [seed.name, *seed.trait_terms]
-    for association in acquisition.associations:
+    for association in rows:
         if association.rsid is None:
             continue
-        supports = (
-            association.rsid in resolved
-            and bool(association.reported_trait)
-            and any(_overlap(term, association.reported_trait) for term in terms)
-        )
+        supports = about(association)
         if association.pmid in fetched:
             source_id = f"pmid_{association.pmid}"
         else:
@@ -144,11 +126,49 @@ def structured_findings(
     return sources, findings
 
 
+def gwas_hit(
+    association: GwasAssociation, terms: list[str], resolved: dict[str, ResolvedMarker]
+) -> bool:
+    """A row of a resolved marker whose own reported trait is the trait: its
+    name, a synonym, a phenotype term or a GWAS term (``_overlap``)."""
+    return (
+        association.rsid in resolved
+        and bool(association.reported_trait)
+        and any(_overlap(term, association.reported_trait) for term in terms)
+    )
+
+
+def pick_paper(
+    seed: Seed, documents: list[Document], resolved: dict[str, ResolvedMarker]
+) -> Document | None:
+    """The paper the effect is cited to when the curator gave no PMID: the
+    first whose title names the deciding marker (rsID or gene) and a trait
+    word; when no title does, the first whose title has a trait word and
+    whose abstract names the marker (lactase papers rarely put rs4988235 or
+    MCM6 in the title). The seed's papers come first, then the others, most
+    cited first."""
+    if seed.effect is None or seed.effect.rsid not in resolved:
+        return None  # an unresolved marker is its own error; no PMID fixes it
+    rsid = seed.effect.rsid
+    words = trait_words(seed)
+    seeds = [d for d in documents if d.origin == "seed"]
+    others = [d for d in documents if d.origin != "seed"]
+    others.sort(key=lambda document: -document.cited)  # stable: ties keep order
+    ordered = [
+        d for d in [*seeds, *others] if d.pmid and names_trait_word(d.title, words)
+    ]
+    return next(
+        (d for d in ordered if names_marker(d.title, rsid, resolved)),
+        next((d for d in ordered if names_marker(d.abstract, rsid, resolved)), None),
+    )
+
+
 def _overlap(term: str, trait: str) -> bool:
-    """Case-insensitive containment either way: a seed name or synonym inside
-    the catalog's trait label, or the label inside the name."""
+    """Case-insensitive containment: a seed name or synonym inside the
+    catalog's trait label, or a label of two words or more inside the name
+    (a one-word label such as "Alcohol" is not "Alcohol Flush Reaction")."""
     first, second = term.casefold(), trait.casefold()
-    return first in second or second in first
+    return first in second or (len(second.split()) > 1 and second in first)
 
 
 # -- sources ----------------------------------------------------------------
@@ -287,106 +307,6 @@ def association_finding(
     )
 
 
-# -- model findings ---------------------------------------------------------
-
-
-def llm_findings(
-    seed: Seed,
-    acquisition: Acquisition,
-    resolved: dict[str, ResolvedMarker],
-    sources: list[Source],
-    findings: list[Finding],
-    *,
-    llm: LLMClient,
-    prompts_dir: Path,
-    deadline: float | None = None,
-) -> list[Finding]:
-    """Findings the model reads out of each paper, kept only with a verbatim quote.
-
-    The seed papers are read first, then at most ``MAX_EXTRA_DOCUMENTS`` papers
-    whose title or abstract is about a marker (``relevance``): those naming an
-    rsID before those naming a gene with a word of variation. Other papers are
-    never sent to the model. ``deadline`` (a ``time.perf_counter()`` value)
-    stops the loop early."""
-    system = (prompts_dir / "findings.system.md").read_text(encoding="utf-8")
-    template = (prompts_dir / "findings.user.md").read_text(encoding="utf-8")
-    source_ids = {source.id for source in sources}
-    next_id = next_finding_id(findings)
-    found: list[Finding] = []
-    readable = [
-        document
-        for document in acquisition.documents
-        if document_text(document) and source_id_of(document) in source_ids
-    ]
-    seeds = [document for document in readable if document.origin == "seed"]
-    others = [document for document in readable if document.origin != "seed"]
-    ranked = sorted(
-        (rank, index, document)
-        for index, document in enumerate(others)
-        if (rank := relevance(document, seed, resolved)) is not None
-    )
-    relevant = [document for _, _, document in ranked]
-    if len(relevant) < len(others):
-        acquisition.warnings.append(
-            f"model findings skipped {len(others) - len(relevant)} of "
-            f"{len(others)} searched papers whose title and abstract name no "
-            "marker or gene with a variant"
-        )
-    if len(relevant) > MAX_EXTRA_DOCUMENTS:
-        acquisition.warnings.append(
-            f"model findings read {len(seeds)} seed paper(s) and the first "
-            f"{MAX_EXTRA_DOCUMENTS} of {len(relevant)} relevant other papers"
-        )
-    for document in [*seeds, *relevant[:MAX_EXTRA_DOCUMENTS]]:
-        if deadline is not None and time.perf_counter() > deadline:
-            acquisition.warnings.append(
-                f"model findings stopped at {document.id}: the run deadline passed"
-            )
-            break
-        text = document_text(document)
-        source_id = source_id_of(document)
-        user = fill(
-            template,
-            {
-                "trait_name": seed.name,
-                "synonyms": ", ".join(seed.synonyms) or "none",
-                "rsids": ", ".join(resolved) or "none",
-                "document_label": document_label(document),
-                "document_text": text,
-            },
-        )
-        try:
-            reply = llm.complete_json(
-                system, user, max_tokens=FINDINGS_MAX_TOKENS, schema=FINDINGS_SCHEMA
-            )
-        except LLMUnavailable as error:
-            acquisition.warnings.append(
-                f"model findings stopped at {document.id}: {error}"
-            )
-            break
-        except LLMError as error:
-            acquisition.warnings.append(
-                f"model findings skipped for {document.id}: {error}"
-            )
-            continue
-        items = reply.get("findings")
-        for item in (items if isinstance(items, list) else [])[:MAX_MODEL_FINDINGS]:
-            finding = model_finding(
-                item,
-                f"f{next_id}",
-                source_id,
-                document,
-                text,
-                resolved,
-                acquisition,
-                seed=seed,
-            )
-            if finding is not None:
-                found.append(finding)
-                next_id += 1
-    return found
-
-
 def relevance(
     document: Document, seed: Seed, resolved: dict[str, ResolvedMarker]
 ) -> int | None:
@@ -395,7 +315,7 @@ def relevance(
     word of variation ("polymorphism", "genotype", "allele", ...), None neither
     (a paper about caffeine in broilers is not read)."""
     text = f"{document.title} {document.abstract}"
-    rsids = {*resolved, *seed.rsids}
+    rsids = {*resolved, *seed.marker_rsids}
     if any(
         re.search(rf"(?<![A-Za-z0-9]){rsid}(?![0-9])", text, re.IGNORECASE)
         for rsid in rsids
@@ -414,26 +334,7 @@ def next_finding_id(findings: list[Finding]) -> int:
     return max(numbers, default=0) + 1
 
 
-def document_text(document: Document) -> str:
-    """Abstract plus full text, capped, exactly as the model sees it."""
-    parts = [part for part in (document.abstract, document.full_text) if part]
-    return "\n\n".join(parts)[:MAX_DOCUMENT_CHARS]
-
-
-def document_label(document: Document) -> str:
-    details = [f"PMID {document.pmid}" if document.pmid else "", document.year or ""]
-    inside = ", ".join(part for part in details if part)
-    return f"{document.title} ({inside})" if inside else document.title
-
-
-def fill(template: str, values: dict[str, str]) -> str:
-    """Replace ``{{name}}`` placeholders; braces elsewhere are left alone."""
-    for key, value in values.items():
-        template = template.replace("{{" + key + "}}", value)
-    return template
-
-
-def model_finding(
+def checked_finding(
     item: Any,
     finding_id: str,
     source_id: str,
@@ -444,7 +345,8 @@ def model_finding(
     *,
     seed: Seed,
 ) -> Finding | None:
-    """One reply item, validated; None (with a warning) when it cannot be trusted.
+    """One candidate finding (a model reply item or a sentence-scan candidate),
+    validated; None (with a warning) when it cannot be trusted.
 
     A "supports" finding stays one only when its quote ties the allele to the
     marker (``quote_names``) and states its phenotype (or, for the trait itself,
@@ -562,14 +464,17 @@ def model_finding(
 
 
 def names_marker(text: str, rsid: str, resolved: dict[str, ResolvedMarker]) -> bool:
-    """The text names the marker by its rsID or its gene."""
+    """The text names the marker by its rsID (any case) or its gene symbol
+    (exact case: the gene CLOCK, not the word "clock")."""
     marker = resolved.get(rsid)
     if marker is None:
         return False
-    names = [rsid, *([marker.gene] if marker.gene else [])]
-    return any(
-        re.search(rf"(?<![A-Za-z0-9]){re.escape(name)}(?![0-9])", text, re.IGNORECASE)
-        for name in names
+    edge = r"(?<![A-Za-z0-9])"
+    if re.search(rf"{edge}{re.escape(rsid)}(?![0-9])", text, re.IGNORECASE):
+        return True
+    gene = marker.gene
+    return bool(gene) and bool(
+        re.search(rf"{edge}{re.escape(str(gene))}(?![0-9])", text)
     )
 
 

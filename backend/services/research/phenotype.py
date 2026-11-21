@@ -1,4 +1,4 @@
-"""Is a phenotype the trait itself? Shared by the plan, the model findings and
+"""Is a phenotype the trait itself? Shared by the plan, the sentence scan and
 the checks.
 
 A phenotype names the trait when the trait name or one of its synonyms occurs

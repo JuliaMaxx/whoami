@@ -45,12 +45,30 @@ $env:WHOAMI_CURATOR = "1"; py -3.12 -m uvicorn backend.main:app --reload
 The app then shows a `Curator` link: list drafts and catalog entries, preview
 an entry exactly as the public pages render it, edit every text slot, read the
 findings and the automatic checks, run the research pipeline for a trait, and
-approve into a catalog. A research run with a local model can take tens of
-minutes and the page waits for it; for long runs prefer the command below,
-which can be resumed. Approval writes a SHA-256 of the content into the
+approve into a catalog. A research run takes a few minutes (the model's draft
+under two, the rest is the network); the page may be closed meanwhile, since
+the run finishes on the server (reload to see the draft). Approval writes a SHA-256 of the content into the
 entry. An approved file saved through the curator is withdrawn at once and
 shown as "needs re-approval"; a file edited elsewhere (an editor, a script)
 stops being served at the next start of the API.
+
+### Building a seed
+
+The curator page starts a trait from a short form: its name, one or two
+everyday names for it (strongly recommended: "Caffeine Processing Speed" alone
+finds no paper), optionally known rsIDs and PMIDs. **Discover** runs the
+searches without a model (about a minute) and proposes, each with the sentence
+it comes from: markers, must-read papers, GWAS Catalog terms, trait phrases
+("rapid caffeine metabolizer") and allele names ("*1F", with its letter
+pre-filled only when a paper states it). Nothing is saved until you tick
+suggestions and press **Save & discover again** (after adding markers) or
+**Save & draft**; the seed is stored in `curation/seeds.json`. From the
+terminal:
+
+```powershell
+py -3.12 -m backend.services.research discover "Caffeine Processing Speed" --also-known-as "caffeine metabolism"
+py -3.12 -m backend.services.research accept curation/runs/<run_id>   # y/n per suggestion
+```
 
 The same operations from the terminal:
 
@@ -93,22 +111,92 @@ where it stopped:
 py -3.12 -m backend.services.research resume curation/runs/<run_id>
 ```
 
-The model reads the seed papers and at most five more whose title or abstract
-names a marker (papers naming the rsID first). A finding counts as evidence
-only when it names a listed marker and the trait; a run that ends educational
-says per marker which finding came closest and why it did not count. Two
-optional fields of a trait in `curation/seeds.json` are yours to fill when a
-paper describes the trait in other words or names an allele another way:
-`phenotype_terms` (phrases that mean the trait in its own direction, for
-example `"rapid caffeine metabolizer"`) and `allele_aliases`
-(`{"rs762551": {"*1F": "A"}}`, forward strand). `resume` picks up both without
-asking anything again.
+The **effect** of a trait is stated by the curator, not guessed from the
+findings: `effect` in `curation/seeds.json` names the marker, the allele on
+the forward strand (the seed form looks the rsID up in dbSNP and offers its
+letters), a short result for each genotype (at most 24 characters, no digits,
+optionally with a headline) and, optionally, the PMID of the paper that states
+it. With it the draft is a decision table whose results are the labels on the
+cards ("Fast", "Slow"); without it the entry only explains the markers and the
+run suggests effects. What one copy means is worked out from the results: the
+same as two copies reads as dominant (likely), the same as none as recessive
+(less likely), anything else as unclear (uncertain). Two copies are always
+likely and none less likely, so the likelihood filter keeps working; on the
+cards, likely and less likely share one neutral badge and uncertain is amber.
 
-Drafting uses a local model through Ollama when one answers
-(`ollama pull llama3.1:8b`), any OpenAI-compatible endpoint with
-`WHOAMI_LLM_BASE_URL`, `WHOAMI_LLM_MODEL` and `WHOAMI_LLM_API_KEY`, and a
-deterministic template drafter otherwise (`--no-llm` forces it). Prompts live
-under `curation/prompts/`; see `curation/prompts/README.md`.
+```json
+"effect": {"rsid": "rs762551", "allele": "A", "results": {"no_copies": {"label": "Slow"}, "one_copy": {"label": "Slow"}, "two_copies": {"label": "Fast"}}, "pmid": "16522833"}
+```
+
+The older `means` and `inheritance` fields still load (saved run inputs carry
+them), but drafting refuses an effect without `results`.
+
+Without a PMID the run picks the effect's paper itself: the first paper whose
+title names the marker (or its gene) and a word of the trait's name (else one
+whose title has such a word and whose abstract names the marker). The
+editor then asks you to check that it states the effect; if no title fits,
+approval is blocked until you enter a PMID. The evidence level is strong when
+the GWAS Catalog lists a genome-wide association of the deciding marker with
+the trait, moderate when two or more papers name the marker or its gene and
+the trait, limited otherwise; you can change it in the editor.
+
+The pipeline finds and cites the evidence. A **sentence scan** reads every
+fetched paper without a model: a sentence that names the rsID (or a declared
+allele name), the trait or one of its phrases and exactly one allele, with no
+negation ("not associated"), becomes a supporting finding marked "(sentence
+scan)"; its quote must name the allele and state the trait. Each such finding is
+offered as an effect suggestion with its sentence (Discover runs the scan
+too), and the checks warn when one names the other allele of a declared
+effect.
+
+The model no longer reads papers: it only writes the friendly texts from the
+facts, the results and 3-5 sentences chosen by rule. Searches fetch 10 papers
+per term; `--limit 20` widens them. Markers are only the seed's: a
+GWAS lead marker is a suggestion, never added on its own. Two optional fields
+help the scan read papers that describe the trait in other words or name an
+allele another way: `phenotype_terms` (phrases that mean the trait in its own
+direction, for example `"rapid caffeine metabolizer"`) and `allele_aliases`
+(`{"rs762551": {"*1F": "A"}}`, forward strand). `resume` picks up these and
+the `effect` without asking anything again.
+
+Drafting uses a model from `curation/models.json`, chosen in the curator UI
+(the "Model that writes the text" list): Qwen 2.5 7B, 14B or 32B through a
+local Ollama (`ollama pull qwen2.5:14b`), or Gemini 2.5 Flash through Google's
+free tier, which reads its key from the environment variable `GEMINI_API_KEY`
+(never from a file). Temperature is 0, so the same prompt gives the same draft
+as far as the server allows. "No model" uses the deterministic template
+drafter. The command line still reads `WHOAMI_LLM_BASE_URL`,
+`WHOAMI_LLM_MODEL` and `WHOAMI_LLM_API_KEY` (`--no-llm` forces the template).
+The prompt gets the facts, the results, up to 12 research sentences ranked by
+how much they tell, what the genes do (NCBI Gene) and the trait's everyday
+Wikipedia text, and asks for as many sections as the hand-written alcohol
+entry (17 to 22). Prompts live under `curation/prompts/`; see
+`curation/prompts/README.md`. Wikipedia asks automated clients for a
+contact: set `WHOAMI_CONTACT` to a URL or address of yours to add it to the
+user agent.
+
+### Comparing models
+
+In the curator, open a trait's **Runs** tab. "Redraft" drafts a saved run
+again with the chosen model from the same saved research (no new searches),
+so every model reads the same input; "Use this draft" makes a run's draft the
+trait's draft; ticking two runs shows them side by side with their measures.
+Every run keeps its automatic measures in `run.json` (`metrics`: sections,
+words, readability, jargon and everyday words, copying from the sources,
+speed, the share of the model on the GPU) and its slot tally (`tally`).
+
+```powershell
+# blind versions of a trait for rating (each model's newest draft and the
+# hand-written entry), with the key in a separate file
+py -3.12 -m backend.services.experiment blind alcohol_flush
+# fill curation/model-ratings.csv by version letter, then:
+py -3.12 -m backend.services.experiment models --out curation/model-comparison.md --csv curation/model-comparison.csv
+```
+
+The run-day protocol is in `curation/EXPERIMENT.md` ("Model comparison").
+Readability scores reward short plain sentences, not interesting ones (the
+hand-written alcohol entry scores harder than a short model draft), so the
+blind human ratings are the main quality evidence.
 
 ## Checks
 
