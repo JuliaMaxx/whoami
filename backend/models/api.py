@@ -9,6 +9,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstrai
 from backend.services.research.types import RunRecord, Seed, Suggestion
 
 from .common import EvidenceLevel, SearchResultKind, TraitCategory
+from .draft import DraftEntry, MissingItem
 from .trait import GenomeBuild, Tone, TraitEntry
 
 Strategy = Literal["decision_table", "educational"]
@@ -267,25 +268,96 @@ class EntrySummary(ApiModel):
     warnings: int = Field(ge=0)
     modified_at: AwareDatetime
     error: str | None = None
+    # A half-written manual draft: how many things are still missing.
+    missing: int = Field(default=0, ge=0)
+    # What a save or a delete must send as ``expected_sha256``: the content
+    # hash, or for an invalid file the SHA-256 of its bytes.
+    content_sha256: str | None = None
+    rsids: list[str] = Field(default_factory=list)  # for the list's search
+
+
+class Coverage(ApiModel):
+    """How many of the entry's fields are linked to a source or a finding."""
+
+    linked: int = Field(ge=0)
+    total: int = Field(ge=0)
 
 
 class EntryDetail(ApiModel):
+    """One entry for the curator. ``entry`` and ``preview`` are there when it
+    is complete; ``draft`` is the editable form of every manual entry, and
+    ``missing`` lists what a half-written one still lacks."""
+
     summary: EntrySummary
-    entry: TraitEntry
-    preview: TraitCatalogDetail
+    entry: TraitEntry | None
+    draft: DraftEntry | None = None
+    preview: TraitCatalogDetail | None
     checks: list[CheckItem]
+    missing: list[MissingItem] = Field(default_factory=list)
+    coverage: Coverage
     content_sha256: str
+    # The first-pass copy of this manual draft exists: it is taken once.
+    first_pass_taken: bool = False
 
 
 Sha256 = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 
 
 class SaveEntryRequest(ApiModel):
-    entry: TraitEntry
+    """Exactly one of ``entry`` (a complete entry) and ``draft`` (a manual
+    entry in its editable form, which a manual draft may save half-written)."""
+
+    entry: TraitEntry | None = None
+    draft: DraftEntry | None = None
     # The content_sha256 of the file the curator opened; the save is refused
     # (409) when the file on disk has changed since. A file on disk that does
     # not parse has no hash; saving over it repairs it.
     expected_sha256: Sha256
+
+
+class NewDraftRequest(ApiModel):
+    """A new, empty manual draft."""
+
+    trait_id: str = Field(pattern=r"^[a-z0-9_]+$", max_length=80)
+    name: str = Field(min_length=1, max_length=200)
+    category: TraitCategory
+
+
+class FirstPassResponse(ApiModel):
+    path: str
+
+
+class PreviewRequest(ApiModel):
+    """An entry as the editor holds it, saved or not: exactly one of a
+    complete ``entry`` and a manual ``draft`` (which may be half-written)."""
+
+    entry: TraitEntry | None = None
+    draft: DraftEntry | None = None
+
+
+class PreviewResult(ApiModel):
+    """What a visitor with one genotype of the primary marker (or without the
+    marker in their file: ``genotype`` None) sees."""
+
+    key: str  # the genotype, "not_in_file" or "educational"
+    genotype: str | None
+    outcome: str
+    label: str  # "CC → Wet"
+    card: "TraitAnalysisSummary"
+    page: "TraitAnalysisDetail"
+
+
+class PreviewResponse(ApiModel):
+    """The public pages of an entry. ``problem`` says why there are none yet
+    (a half-written draft without markers, alleles, positions or rules)."""
+
+    trait_detail: TraitCatalogDetail | None
+    trait_summary: TraitCatalogSummary | None
+    results: list[PreviewResult]
+    # The rsID page of each marker, as it would be with the entry approved.
+    rsid_pages: list[RsidDetail] = Field(default_factory=list)
+    problem: str | None = None
+    missing: list[MissingItem] = Field(default_factory=list)
 
 
 class ApproveRequest(ApiModel):
@@ -335,6 +407,12 @@ class ModelInfo(ApiModel):
     median_seconds: float | None = None  # their median drafting time
 
 
+# running: going on in this API; failed: an error, or stopped without one
+# (killed, or still drafting from the command line); warnings: finished with
+# warnings or check findings.
+RunStatus = Literal["running", "ok", "warnings", "failed", "cancelled"]
+
+
 class RunSummary(ApiModel):
     """One saved run of a trait, newest first in a list."""
 
@@ -350,12 +428,32 @@ class RunSummary(ApiModel):
     # False while the model drafts, or when the run was killed then: its
     # research is saved, so a redraft resumes it.
     finished: bool = True
+    # Every search of the run was made, so a redraft has its saved research.
+    # False for a run cancelled or failed during the searches.
+    researched: bool = True
     # The run is still going in this API (not stopped): it has no draft yet
     # and is not redrafted meanwhile.
     drafting: bool = False
     error: str | None = None
     # The draft's automatic measures (words, readability, speed, ...).
     metrics: dict[str, float | str] = Field(default_factory=dict)
+    status: RunStatus = "ok"
+    warning_count: int = 0  # the run's own warnings
+    check_errors: int = 0  # the automatic checks of its draft
+    check_warnings: int = 0
+
+
+class ActiveRunInfo(ApiModel):
+    """A run going on in this API right now."""
+
+    run_id: str
+    kind: Literal["research", "redraft", "discover"]
+    trait_id: str
+    trait_name: str
+    model: str | None
+    started_at: AwareDatetime
+    step: str | None  # the step it is in
+    cancelling: bool  # cancelled, waiting for its next check point
 
 
 class ResearchResponse(ApiModel):

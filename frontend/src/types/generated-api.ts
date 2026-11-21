@@ -157,6 +157,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/curator/entries/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Draft
+         * @description A new, empty manual draft; 409 when the trait already has a draft.
+         */
+        post: operations["create_draft_curator_entries_drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/curator/entries/drafts/{trait_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Draft
+         * @description Delete a draft for good (no trash folder). ``expected_sha256`` is the
+         *     hash the page showed; 409 when the file changed since.
+         */
+        delete: operations["delete_draft_curator_entries_drafts__trait_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/curator/entries/drafts/{trait_id}/first-pass": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take First Pass
+         * @description Copy a complete manual draft to curation/first-pass/manual, once.
+         */
+        post: operations["take_first_pass_curator_entries_drafts__trait_id__first_pass_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/curator/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Entry
+         * @description The public pages of an entry as the editor holds it, saved or not. The
+         *     rsID pages are built with the served catalog of the entry's method.
+         */
+        post: operations["preview_entry_curator_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/curator/entries/{location}/{trait_id}": {
         parameters: {
             query?: never;
@@ -241,6 +323,69 @@ export interface paths {
         get: operations["list_runs_curator_runs_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/curator/runs/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Active Runs
+         * @description The runs going on in this API now; the page polls it to follow them.
+         */
+        get: operations["list_active_runs_curator_runs_active_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/curator/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Run
+         * @description A run's full record (steps, checks, warnings): live while it runs.
+         */
+        get: operations["read_run_curator_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/curator/runs/{run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel
+         * @description Stop a run at its next check point (a step, a request or a line of the
+         *     model's reply). While a local model is still loading or reading the
+         *     prompt, that is its first output. It is recorded as cancelled and writes
+         *     no draft; its research stays for a redraft.
+         */
+        post: operations["cancel_curator_runs__run_id__cancel_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -387,6 +532,34 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * ActiveRunInfo
+         * @description A run going on in this API right now.
+         */
+        ActiveRunInfo: {
+            /** Run Id */
+            run_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "research" | "redraft" | "discover";
+            /** Trait Id */
+            trait_id: string;
+            /** Trait Name */
+            trait_name: string;
+            /** Model */
+            model: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Step */
+            step: string | null;
+            /** Cancelling */
+            cancelling: boolean;
+        };
+        /**
          * AlleleChoice
          * @description One letter the curator may pick for a marker: the studied pair it
          *     gives, its genotypes with no, one and two copies of the letter (the form's
@@ -508,6 +681,16 @@ export interface components {
             /** Message */
             message: string;
         };
+        /**
+         * Coverage
+         * @description How many of the entry's fields are linked to a source or a finding.
+         */
+        Coverage: {
+            /** Linked */
+            linked: number;
+            /** Total */
+            total: number;
+        };
         /** CuratorStatus */
         CuratorStatus: {
             /** Catalogs */
@@ -553,6 +736,371 @@ export interface components {
         /** DiscoverResponse */
         DiscoverResponse: {
             run: components["schemas"]["RunRecord"];
+        };
+        /** DraftEntry */
+        "DraftEntry-Input": {
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version: "1.0";
+            /** Id */
+            id: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "nutrition" | "appearance" | "health" | "behavior";
+            /** Keywords */
+            keywords?: string[];
+            /** Evidence Level */
+            evidence_level?: ("strong" | "moderate" | "limited") | null;
+            /**
+             * Evidence Rationale
+             * @default
+             */
+            evidence_rationale: string;
+            texts?: components["schemas"]["DraftTexts-Input"];
+            /** Markers */
+            markers?: components["schemas"]["DraftMarker"][];
+            interpretation?: components["schemas"]["DraftInterpretation"];
+            evidence?: components["schemas"]["DraftEvidence"];
+            /** Limitations */
+            limitations?: string[];
+            /** Citations */
+            citations?: {
+                [key: string]: string[];
+            };
+            provenance: components["schemas"]["Provenance"];
+            review?: components["schemas"]["Review"];
+        };
+        /** DraftEntry */
+        "DraftEntry-Output": {
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version: "1.0";
+            /** Id */
+            id: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "nutrition" | "appearance" | "health" | "behavior";
+            /** Keywords */
+            keywords?: string[];
+            /** Evidence Level */
+            evidence_level?: ("strong" | "moderate" | "limited") | null;
+            /**
+             * Evidence Rationale
+             * @default
+             */
+            evidence_rationale: string;
+            texts?: components["schemas"]["DraftTexts-Output"];
+            /** Markers */
+            markers?: components["schemas"]["DraftMarker"][];
+            interpretation?: components["schemas"]["DraftInterpretation"];
+            evidence?: components["schemas"]["DraftEvidence"];
+            /** Limitations */
+            limitations?: string[];
+            /** Citations */
+            citations?: {
+                [key: string]: string[];
+            };
+            provenance: components["schemas"]["Provenance"];
+            review?: components["schemas"]["Review"];
+        };
+        /** DraftEvidence */
+        DraftEvidence: {
+            /** Sources */
+            sources?: components["schemas"]["DraftSource"][];
+            /** Findings */
+            findings?: components["schemas"]["DraftFinding"][];
+        };
+        /** DraftFinding */
+        DraftFinding: {
+            /** Id */
+            id: string;
+            /**
+             * Source Id
+             * @default
+             */
+            source_id: string;
+            /**
+             * Statement
+             * @default
+             */
+            statement: string;
+            /**
+             * Locator
+             * @default
+             */
+            locator: string;
+            /**
+             * Support
+             * @default context
+             * @enum {string}
+             */
+            support: "supports" | "contradicts" | "context";
+            /** Rsid */
+            rsid?: string | null;
+            /** Allele */
+            allele?: string | null;
+            /** Phenotype */
+            phenotype?: string | null;
+            /** Population */
+            population?: string | null;
+            /** Quote */
+            quote?: string | null;
+        };
+        /**
+         * DraftInterpretation
+         * @description Both strategies in one shape; an educational entry ignores the rules.
+         */
+        DraftInterpretation: {
+            /**
+             * Strategy
+             * @default decision_table
+             * @enum {string}
+             */
+            strategy: "decision_table" | "educational";
+            /**
+             * Primary Marker
+             * @default
+             */
+            primary_marker: string;
+            /** Rules */
+            rules?: components["schemas"]["DraftRule"][];
+            /** Outcomes */
+            outcomes?: {
+                [key: string]: components["schemas"]["DraftOutcome"];
+            };
+        };
+        /** DraftLayers */
+        DraftLayers: {
+            /** Simple */
+            simple?: components["schemas"]["DraftSection"][];
+            /** Genetic */
+            genetic?: components["schemas"]["DraftSection"][];
+            /** Technical */
+            technical?: components["schemas"]["DraftSection"][];
+        };
+        /** DraftMarker */
+        DraftMarker: {
+            /**
+             * Rsid
+             * @default
+             */
+            rsid: string;
+            /**
+             * Gene
+             * @default
+             */
+            gene: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /** Alleles */
+            alleles?: string[];
+            /** Placements */
+            placements?: components["schemas"]["DraftPlacement"][];
+            /** Genotype Meanings */
+            genotype_meanings?: components["schemas"]["DraftMeaning"][];
+            /** Finding Ids */
+            finding_ids?: string[];
+        };
+        /** DraftMeaning */
+        DraftMeaning: {
+            /** Genotype */
+            genotype: string;
+            /**
+             * Meaning
+             * @default
+             */
+            meaning: string;
+            /**
+             * Effect
+             * @default
+             */
+            effect: string;
+            /** Outcome */
+            outcome?: string | null;
+        };
+        /** DraftOutcome */
+        DraftOutcome: {
+            /**
+             * Tone
+             * @default likely
+             * @enum {string}
+             */
+            tone: "likely" | "less_likely" | "uncertain";
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /**
+             * Headline
+             * @default
+             */
+            headline: string;
+            /**
+             * Headline Tooltip
+             * @default
+             */
+            headline_tooltip: string;
+            /**
+             * Card Tooltip
+             * @default
+             */
+            card_tooltip: string;
+            /**
+             * Outcome Summary
+             * @default
+             */
+            outcome_summary: string;
+            /** Finding Ids */
+            finding_ids?: string[];
+        };
+        /** DraftPlacement */
+        DraftPlacement: {
+            /**
+             * Genome Build
+             * @enum {string}
+             */
+            genome_build: "GRCh37" | "GRCh38";
+            /**
+             * Chromosome
+             * @default
+             */
+            chromosome: string;
+            /** Position */
+            position?: number | null;
+        };
+        /** DraftRule */
+        DraftRule: {
+            /** Genotype */
+            genotype: string;
+            /**
+             * Outcome
+             * @default
+             */
+            outcome: string;
+        };
+        /** DraftSection */
+        DraftSection: {
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Body
+             * @default
+             */
+            body: string;
+            /** Finding Ids */
+            finding_ids?: string[];
+        };
+        /** DraftSource */
+        DraftSource: {
+            /** Id */
+            id: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+            /**
+             * Reference
+             * @default
+             */
+            reference: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Doi */
+            doi?: string | null;
+            /** Pmid */
+            pmid?: string | null;
+        };
+        /** DraftTexts */
+        "DraftTexts-Input": {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Simple Summary
+             * @default
+             */
+            simple_summary: string;
+            /**
+             * Technical Summary
+             * @default
+             */
+            technical_summary: string;
+            /**
+             * Model Limit Summary
+             * @default
+             */
+            model_limit_summary: string;
+            layers?: components["schemas"]["DraftLayers"];
+            /** Practical Takeaway */
+            practical_takeaway?: components["schemas"]["DraftSection"][];
+            /** Research Spotlight */
+            research_spotlight?: components["schemas"]["DraftSection"][];
+        };
+        /** DraftTexts */
+        "DraftTexts-Output": {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Simple Summary
+             * @default
+             */
+            simple_summary: string;
+            /**
+             * Technical Summary
+             * @default
+             */
+            technical_summary: string;
+            /**
+             * Model Limit Summary
+             * @default
+             */
+            model_limit_summary: string;
+            layers?: components["schemas"]["DraftLayers"];
+            /** Practical Takeaway */
+            practical_takeaway?: components["schemas"]["DraftSection"][];
+            /** Research Spotlight */
+            research_spotlight?: components["schemas"]["DraftSection"][];
         };
         /**
          * Educational
@@ -623,15 +1171,29 @@ export interface components {
             /** Pmid */
             pmid?: string | null;
         };
-        /** EntryDetail */
+        /**
+         * EntryDetail
+         * @description One entry for the curator. ``entry`` and ``preview`` are there when it
+         *     is complete; ``draft`` is the editable form of every manual entry, and
+         *     ``missing`` lists what a half-written one still lacks.
+         */
         EntryDetail: {
             summary: components["schemas"]["EntrySummary"];
-            entry: components["schemas"]["TraitEntry-Output"];
-            preview: components["schemas"]["TraitCatalogDetail"];
+            entry: components["schemas"]["TraitEntry-Output"] | null;
+            draft?: components["schemas"]["DraftEntry-Output"] | null;
+            preview: components["schemas"]["TraitCatalogDetail"] | null;
             /** Checks */
             checks: components["schemas"]["CheckItem"][];
+            /** Missing */
+            missing?: components["schemas"]["MissingItem"][];
+            coverage: components["schemas"]["Coverage"];
             /** Content Sha256 */
             content_sha256: string;
+            /**
+             * First Pass Taken
+             * @default false
+             */
+            first_pass_taken: boolean;
         };
         /**
          * EntrySummary
@@ -678,6 +1240,15 @@ export interface components {
             modified_at: string;
             /** Error */
             error?: string | null;
+            /**
+             * Missing
+             * @default 0
+             */
+            missing: number;
+            /** Content Sha256 */
+            content_sha256?: string | null;
+            /** Rsids */
+            rsids?: string[];
         };
         /** Evidence */
         Evidence: {
@@ -714,6 +1285,11 @@ export interface components {
             population?: string | null;
             /** Quote */
             quote?: string | null;
+        };
+        /** FirstPassResponse */
+        FirstPassResponse: {
+            /** Path */
+            path: string;
         };
         /** GenotypeMeaning */
         GenotypeMeaning: {
@@ -851,6 +1427,18 @@ export interface components {
             status: "found" | "missing" | "no_call" | "partial" | "conflicting" | "unsupported" | "build_mismatch";
         };
         /**
+         * MissingItem
+         * @description One thing the strict model still refuses, with the field it is about
+         *     (a ``field_paths``-style path, or a list such as ``texts.layers.simple``;
+         *     empty for the entry as a whole).
+         */
+        MissingItem: {
+            /** Path */
+            path: string;
+            /** Message */
+            message: string;
+        };
+        /**
          * ModelInfo
          * @description One model the curator can draft with, and whether it can be used now.
          */
@@ -878,6 +1466,21 @@ export interface components {
             runs: number;
             /** Median Seconds */
             median_seconds?: number | null;
+        };
+        /**
+         * NewDraftRequest
+         * @description A new, empty manual draft.
+         */
+        NewDraftRequest: {
+            /** Trait Id */
+            trait_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "nutrition" | "appearance" | "health" | "behavior";
         };
         /** Outcome */
         Outcome: {
@@ -928,6 +1531,49 @@ export interface components {
             chromosome: string;
             /** Position */
             position: number;
+        };
+        /**
+         * PreviewRequest
+         * @description An entry as the editor holds it, saved or not: exactly one of a
+         *     complete ``entry`` and a manual ``draft`` (which may be half-written).
+         */
+        PreviewRequest: {
+            entry?: components["schemas"]["TraitEntry-Input"] | null;
+            draft?: components["schemas"]["DraftEntry-Input"] | null;
+        };
+        /**
+         * PreviewResponse
+         * @description The public pages of an entry. ``problem`` says why there are none yet
+         *     (a half-written draft without markers, alleles, positions or rules).
+         */
+        PreviewResponse: {
+            trait_detail: components["schemas"]["TraitCatalogDetail"] | null;
+            trait_summary: components["schemas"]["TraitCatalogSummary"] | null;
+            /** Results */
+            results: components["schemas"]["PreviewResult"][];
+            /** Rsid Pages */
+            rsid_pages?: components["schemas"]["RsidDetail"][];
+            /** Problem */
+            problem?: string | null;
+            /** Missing */
+            missing?: components["schemas"]["MissingItem"][];
+        };
+        /**
+         * PreviewResult
+         * @description What a visitor with one genotype of the primary marker (or without the
+         *     marker in their file: ``genotype`` None) sees.
+         */
+        PreviewResult: {
+            /** Key */
+            key: string;
+            /** Genotype */
+            genotype: string | null;
+            /** Outcome */
+            outcome: string;
+            /** Label */
+            label: string;
+            card: components["schemas"]["TraitAnalysisSummary"];
+            page: components["schemas"]["TraitAnalysisDetail"];
         };
         /** Provenance */
         Provenance: {
@@ -1148,6 +1794,16 @@ export interface components {
             draft_path?: string | null;
             /** Error */
             error?: string | null;
+            /**
+             * Cancelled
+             * @default false
+             */
+            cancelled: boolean;
+            /**
+             * Researched
+             * @default false
+             */
+            researched: boolean;
             /** Suggestions */
             suggestions?: components["schemas"]["Suggestion-Output"][];
             /** Snippet Ids */
@@ -1194,6 +1850,11 @@ export interface components {
              */
             finished: boolean;
             /**
+             * Researched
+             * @default true
+             */
+            researched: boolean;
+            /**
              * Drafting
              * @default false
              */
@@ -1204,10 +1865,36 @@ export interface components {
             metrics?: {
                 [key: string]: number | string;
             };
+            /**
+             * Status
+             * @default ok
+             * @enum {string}
+             */
+            status: "running" | "ok" | "warnings" | "failed" | "cancelled";
+            /**
+             * Warning Count
+             * @default 0
+             */
+            warning_count: number;
+            /**
+             * Check Errors
+             * @default 0
+             */
+            check_errors: number;
+            /**
+             * Check Warnings
+             * @default 0
+             */
+            check_warnings: number;
         };
-        /** SaveEntryRequest */
+        /**
+         * SaveEntryRequest
+         * @description Exactly one of ``entry`` (a complete entry) and ``draft`` (a manual
+         *     entry in its editable form, which a manual draft may save half-written).
+         */
         SaveEntryRequest: {
-            entry: components["schemas"]["TraitEntry-Input"];
+            entry?: components["schemas"]["TraitEntry-Input"] | null;
+            draft?: components["schemas"]["DraftEntry-Input"] | null;
             /** Expected Sha256 */
             expected_sha256: string;
         };
@@ -1691,6 +2378,10 @@ export interface components {
             evidence: components["schemas"]["Evidence"];
             /** Limitations */
             limitations: string[];
+            /** Citations */
+            citations?: {
+                [key: string]: string[];
+            };
             provenance: components["schemas"]["Provenance"];
             review?: components["schemas"]["Review"];
         };
@@ -1728,6 +2419,10 @@ export interface components {
             evidence: components["schemas"]["Evidence"];
             /** Limitations */
             limitations: string[];
+            /** Citations */
+            citations?: {
+                [key: string]: string[];
+            };
             provenance: components["schemas"]["Provenance"];
             review?: components["schemas"]["Review"];
         };
@@ -2111,6 +2806,134 @@ export interface operations {
             };
         };
     };
+    create_draft_curator_entries_drafts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_draft_curator_entries_drafts__trait_id__delete: {
+        parameters: {
+            query: {
+                expected_sha256: string;
+            };
+            header?: never;
+            path: {
+                trait_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_first_pass_curator_entries_drafts__trait_id__first_pass_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trait_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FirstPassResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_entry_curator_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_entry_curator_entries__location___trait_id__get: {
         parameters: {
             query?: never;
@@ -2286,6 +3109,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_active_runs_curator_runs_active_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActiveRunInfo"][];
+                };
+            };
+        };
+    };
+    read_run_curator_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_curator_runs__run_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActiveRunInfo"];
                 };
             };
             /** @description Validation Error */

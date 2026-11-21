@@ -148,7 +148,10 @@ function AnalysisPage() {
 
   return (
     <div className="ui-page-stack">
-      <section className="ui-panel-gradient grid gap-xl grid-cols-1 lg:grid-cols-[auto_1fr]">
+      <section
+        className="ui-panel-gradient grid gap-xl grid-cols-1 lg:grid-cols-[auto_1fr]"
+        data-tooltip-boundary
+      >
         <div>
           <p className="ui-eyebrow">Trait analysis</p>
           <h1 className="ui-detail-title mb-lg">Trait analysis results.</h1>

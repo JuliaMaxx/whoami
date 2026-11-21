@@ -101,9 +101,11 @@ Several rows for the same trait, method and phase are summed.
 
 The pipeline keeps its own: `curation/runs/<run_id>/draft.json` is the
 untouched first pass and must never be edited; `curation/drafts/<trait_id>.json`
-is the working copy you review and approve. For a manual entry, copy the first
-complete draft to `curation/first-pass/manual/<trait_id>.json` before the
-review phase starts, so the same diff can be made for your own edits.
+is the working copy you review and approve. For a manual entry, press
+**Finish first pass** in the curator's Edit tab once the draft is complete
+(nothing missing) and before the review phase starts: it copies the draft to
+`curation/first-pass/manual/<trait_id>.json`, so the same diff can be made for
+your own edits. The copy is taken once and never replaced.
 
 ## Rate readability blind: `curation/readability.csv`
 
@@ -253,7 +255,8 @@ or looked at while doing so, so they stay the held-out test.
    the commands. Never move a run after its trait's blind sheet exists.
 1. For each trait (alcohol flush, eye colour, then the pre-registered
    ones once confirmed), run one research with the default model
-   ("Save & draft"). That run's saved research is the input of every model.
+   ("Save & run" under "New pipeline trait"; "Run again" in the Runs tab of a
+   trait that exists). That run's saved research is the input of every model.
 2. In the trait's **Runs** tab, redraft that run once with each other
    model. Do not redraft a model twice: the newest run per model is the
    version that is rated. Redrafting the same model again with the same

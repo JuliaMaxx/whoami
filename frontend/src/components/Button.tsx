@@ -8,6 +8,8 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 const variants = {
   primary: 'ui-button-primary',
   secondary: 'ui-button-secondary',
+  // Something that cannot be undone, e.g. deleting a draft.
+  danger: 'ui-button-danger',
 };
 
 function Button({

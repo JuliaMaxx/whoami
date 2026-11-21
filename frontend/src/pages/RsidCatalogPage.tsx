@@ -50,7 +50,7 @@ function RsidCatalogPage() {
 
   return (
     <div className="ui-page-stack">
-      <section className="ui-panel-gradient">
+      <section className="ui-panel-gradient" data-tooltip-boundary>
         <p className="ui-eyebrow">rsID catalog</p>
         <h1 className="ui-detail-title mb-lg">
           Browse the SNP markers behind the trait system.

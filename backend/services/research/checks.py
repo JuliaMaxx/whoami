@@ -11,6 +11,7 @@ from backend.models.trait import (
     DecisionTable,
     Finding,
     TraitEntry,
+    linked_paths,
 )
 
 from .phenotype import direction_words, is_negative, phrase_words
@@ -156,15 +157,30 @@ def _check_markers(
 
 
 def _check_citations(entry: TraitEntry, results: list[CheckResult]) -> None:
-    for slot, section in entry.sections():
-        if not section.finding_ids:
+    """A pipeline draft must ground every section and result in findings. A
+    manual entry is linked field by field instead, and an unlinked field is
+    only a warning: it never blocks approval."""
+    if entry.provenance.method == "manual":
+        _, unlinked = linked_paths(entry)
+        for path in unlinked:
             results.append(
-                _error("uncited_section", f"{slot} ({section.title!r}) cites nothing")
+                _warning("unlinked_field", f"{path} is not linked to a source")
             )
-    for key, outcome in entry.interpretation.outcomes.items():
-        if key not in (UNAVAILABLE, EDUCATIONAL) and not outcome.finding_ids:
-            results.append(_error("uncited_outcome", f"outcome {key} cites nothing"))
-    cited = {finding_id for _, ids in entry.citations() for finding_id in ids}
+    else:
+        for slot, section in entry.sections():
+            if not section.finding_ids:
+                results.append(
+                    _error(
+                        "uncited_section", f"{slot} ({section.title!r}) cites nothing"
+                    )
+                )
+        for key, outcome in entry.interpretation.outcomes.items():
+            if key not in (UNAVAILABLE, EDUCATIONAL) and not outcome.finding_ids:
+                results.append(
+                    _error("uncited_outcome", f"outcome {key} cites nothing")
+                )
+    cited = {finding_id for _, ids in entry.finding_citations() for finding_id in ids}
+    cited |= {item for ids in entry.citations.values() for item in ids}
     for finding in entry.evidence.findings:
         # Context findings (titles, snippets, other traits) are background.
         if finding.support == "supports" and finding.id not in cited:
@@ -205,7 +221,7 @@ def _check_quantities(
         results.append(
             _error(
                 f"quantity_in_{kind}",
-                f"{slot}: no quantities in {where} " f"(found {', '.join(words)})",
+                f"{slot}: no quantities in {where} (found {', '.join(words)})",
             )
         )
 

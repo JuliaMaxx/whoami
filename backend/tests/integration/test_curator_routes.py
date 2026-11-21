@@ -40,7 +40,15 @@ def workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Path
     monkeypatch.setenv("WHOAMI_DRAFTS_DIR", str(drafts))
     monkeypatch.setenv("WHOAMI_RUNS_DIR", str(runs))
     monkeypatch.setenv("WHOAMI_REFSNP_CACHE", str(cache))
-    return {"root": root, "drafts": drafts, "runs": runs, "cache": cache}
+    first_pass = tmp_path / "first-pass"
+    monkeypatch.setenv("WHOAMI_FIRST_PASS_DIR", str(first_pass))
+    return {
+        "root": root,
+        "drafts": drafts,
+        "runs": runs,
+        "cache": cache,
+        "first_pass": first_pass,
+    }
 
 
 def pipeline_draft(trait_id: str = "alcohol_flush") -> TraitEntry:
@@ -936,7 +944,15 @@ def test_one_local_draft_at_a_time_and_a_running_run_is_listed_so(
     unfinished = record.model_copy(update={"completed_at": None})
     (folder / "run.json").write_text(unfinished.model_dump_json(), encoding="utf-8")
     other = saved_run(workspace["runs"], "alcohol_flush-20261119T090000Z", "b", 1)
-    monkeypatch.setattr(run_module, "RUNNING", {record.run_id})
+    running = run_module.ActiveRun(
+        run_id=record.run_id,
+        kind="research",
+        trait_id=record.trait_id,
+        trait_name=record.trait_name,
+        started_at=record.started_at,
+        record=unfinished,
+    )
+    monkeypatch.setattr(run_module, "RUNNING", {record.run_id: running})
     monkeypatch.setattr("backend.services.curator.RUNNING", run_module.RUNNING)
     monkeypatch.setattr("backend.routes.curator.RUNNING", run_module.RUNNING)
     listed = client.get("/curator/runs", params={"trait_id": "alcohol_flush"}).json()
@@ -1051,3 +1067,401 @@ def test_redrafting_a_run_without_saved_inputs_is_refused(
         json={"model_id": "local"},
     )
     assert response.status_code == 422 and "cannot be redrafted" in response.text
+
+
+def test_a_run_whose_searches_did_not_finish_is_not_redrafted(
+    client: TestClient, workspace: dict[str, Path], models_file: Path
+) -> None:
+    """Cancelled during the searches: a completion time, no draft and no
+    research. A redraft would read no papers, so it is refused."""
+    run_id = "alcohol_flush-20261119T100000Z"
+    folder = saved_run(workspace["runs"], run_id, "m", 5)
+    listed = client.get("/curator/runs", params={"trait_id": "alcohol_flush"})
+    assert listed.json()[0]["researched"] is True, "it wrote a draft"
+    (folder / "draft.json").unlink()
+    record = RunRecord.model_validate_json((folder / "run.json").read_text("utf-8"))
+    stopped = record.model_copy(
+        update={
+            "completed_at": record.started_at,
+            "cancelled": True,
+            "error": "cancelled by the curator",
+        }
+    )
+    (folder / "run.json").write_text(stopped.model_dump_json(), encoding="utf-8")
+    listed = client.get("/curator/runs", params={"trait_id": "alcohol_flush"})
+    assert listed.json()[0]["researched"] is False
+    response = client.post(
+        f"/curator/runs/{run_id}/redraft", json={"model_id": "local"}
+    )
+    assert response.status_code == 409, response.text
+    assert "searches did not finish" in response.text
+
+
+# --- deleting drafts, manual drafts, first pass, preview, following runs ------
+
+
+def manual_draft(trait_id: str = "earwax_type") -> TraitEntry:
+    """The hand-written entry as a complete manual draft of another trait."""
+    entry = load_manual()
+    return entry.model_copy(update={"id": trait_id, "review": Review()})
+
+
+def test_a_draft_is_deleted_for_good_only_with_the_hash_it_was_opened_with(
+    client: TestClient, workspace: dict[str, Path]
+) -> None:
+    run_folder = workspace["runs"] / "alcohol_flush-test"
+    run_folder.mkdir(parents=True)
+    (run_folder / "draft.json").write_text("{}", encoding="utf-8")
+    sha = opened(client, "drafts", "alcohol_flush")
+    stale = client.delete(
+        "/curator/entries/drafts/alcohol_flush", params={"expected_sha256": "0" * 64}
+    )
+    assert stale.status_code == 409 and "changed on disk" in stale.text
+    deleted = client.delete(
+        "/curator/entries/drafts/alcohol_flush", params={"expected_sha256": sha}
+    )
+    assert deleted.status_code == 204, deleted.text
+    assert not (workspace["drafts"] / "alcohol_flush.json").exists()
+    assert (run_folder / "draft.json").is_file(), "run folders are kept"
+    again = client.delete(
+        "/curator/entries/drafts/alcohol_flush", params={"expected_sha256": sha}
+    )
+    assert again.status_code == 404
+    # A file listed as invalid is deleted with the hash the list gives.
+    (workspace["drafts"] / "broken_trait.json").write_text("{", encoding="utf-8")
+    [broken] = [
+        e for e in client.get("/curator/entries").json() if e["state"] == "invalid"
+    ]
+    response = client.delete(
+        "/curator/entries/drafts/broken_trait",
+        params={"expected_sha256": broken["content_sha256"]},
+    )
+    assert response.status_code == 204, response.text
+    # Catalog entries are never deleted.
+    assert client.delete("/curator/entries/manual/alcohol_flush").status_code == 405
+
+
+def test_a_manual_draft_is_started_saved_half_written_and_approved_when_done(
+    client: TestClient, workspace: dict[str, Path]
+) -> None:
+    body = {"trait_id": "earwax_type", "name": "Earwax Type", "category": "appearance"}
+    created = client.post("/curator/entries/drafts", json=body)
+    assert created.status_code == 201, created.text
+    detail = created.json()
+    assert detail["entry"] is None and detail["preview"] is None
+    assert detail["draft"]["provenance"]["method"] == "manual"
+    assert "unavailable" in detail["draft"]["interpretation"]["outcomes"]
+    paths = {item["path"] for item in detail["missing"]}
+    assert "texts.layers.simple" in paths and "texts.description" in paths
+    assert client.post("/curator/entries/drafts", json=body).status_code == 409
+
+    listing = {e["trait_id"]: e for e in client.get("/curator/entries").json()}
+    assert listing["earwax_type"]["state"] == "draft"
+    assert listing["earwax_type"]["missing"] == len(detail["missing"])
+
+    draft = detail["draft"]
+    draft["texts"]["description"] = "Wet or dry earwax."
+    saved = client.put(
+        "/curator/entries/drafts/earwax_type",
+        json={"draft": draft, "expected_sha256": detail["content_sha256"]},
+    )
+    assert saved.status_code == 200, saved.text
+    after = saved.json()
+    assert after["draft"]["texts"]["description"] == "Wet or dry earwax."
+    assert len(after["missing"]) == len(detail["missing"]) - 1
+
+    refused = client.post(
+        "/curator/entries/drafts/earwax_type/approve",
+        json={"reviewer": "Curator Test", "expected_sha256": after["content_sha256"]},
+    )
+    assert refused.status_code == 422 and "still missing" in refused.text
+
+    complete = manual_draft().model_dump(mode="json")
+    done = client.put(
+        "/curator/entries/drafts/earwax_type",
+        json={"draft": complete, "expected_sha256": after["content_sha256"]},
+    ).json()
+    assert done["missing"] == [] and done["entry"]["id"] == "earwax_type"
+    assert done["preview"]["id"] == "earwax_type"
+    approved = client.post(
+        "/curator/entries/drafts/earwax_type/approve",
+        json={"reviewer": "Curator Test", "expected_sha256": done["content_sha256"]},
+    )
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["summary"]["location"] == "manual"
+
+
+def test_a_catalog_entry_saved_in_draft_form_must_be_complete_and_keep_its_method(
+    client: TestClient, workspace: dict[str, Path]
+) -> None:
+    detail = client.get("/curator/entries/manual/alcohol_flush").json()
+    assert detail["draft"] is not None, "a manual entry is edited in its draft form"
+    draft = detail["draft"]
+    draft["texts"]["description"] = ""
+    response = client.put(
+        "/curator/entries/manual/alcohol_flush",
+        json={"draft": draft, "expected_sha256": detail["content_sha256"]},
+    )
+    assert response.status_code == 422 and "must be complete" in response.text
+    pipeline = client.get("/curator/entries/drafts/alcohol_flush").json()
+    assert pipeline["draft"] is None, "a pipeline entry has no draft form"
+    manual = manual_draft("alcohol_flush").model_dump(mode="json")
+    crossed = client.put(
+        "/curator/entries/drafts/alcohol_flush",
+        json={"draft": manual, "expected_sha256": pipeline["content_sha256"]},
+    )
+    assert crossed.status_code == 422 and "stays one" in crossed.text
+
+
+def test_the_first_pass_is_taken_once_from_a_complete_manual_draft(
+    client: TestClient, workspace: dict[str, Path]
+) -> None:
+    client.post(
+        "/curator/entries/drafts",
+        json={"trait_id": "earwax_type", "name": "Earwax", "category": "appearance"},
+    )
+    early = client.post("/curator/entries/drafts/earwax_type/first-pass")
+    assert early.status_code == 422 and "complete" in early.text
+    curator.write_entry(workspace["drafts"] / "earwax_type.json", manual_draft())
+    before = client.get("/curator/entries/drafts/earwax_type").json()
+    assert before["first_pass_taken"] is False
+    taken = client.post("/curator/entries/drafts/earwax_type/first-pass")
+    assert taken.status_code == 200, taken.text
+    after = client.get("/curator/entries/drafts/earwax_type").json()
+    assert after["first_pass_taken"] is True, "the page can say so"
+    copy = workspace["first_pass"] / "manual" / "earwax_type.json"
+    assert Path(taken.json()["path"]).resolve() == copy.resolve()
+    assert curator.read_entry(copy).id == "earwax_type"
+    twice = client.post("/curator/entries/drafts/earwax_type/first-pass")
+    assert twice.status_code == 409 and "taken once" in twice.text
+    pipeline = client.post("/curator/entries/drafts/alcohol_flush/first-pass")
+    assert pipeline.status_code == 422 and "run" in pipeline.text
+
+
+def test_preview_shows_the_pages_of_every_genotype_and_not_in_file(
+    client: TestClient,
+) -> None:
+    entry = pipeline_draft().model_dump(mode="json")
+    response = client.post("/curator/preview", json={"entry": entry})
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["trait_detail"]["id"] == "alcohol_flush"
+    assert body["trait_summary"]["marker_count"] == 1
+    outcomes = {r["key"]: r["outcome"] for r in body["results"]}
+    assert outcomes == {
+        "AA": "two_copies",
+        "AG": "one_copy",
+        "GG": "no_copies",
+        "not_in_file": "unavailable",
+    }
+    first = body["results"][0]
+    assert first["label"].startswith("AA → ")
+    assert first["card"]["outcome"] == "two_copies"
+    assert first["page"]["analysis"]["markers"][0]["genotype"] == "AA"
+    missing_marker = body["results"][-1]["page"]["analysis"]["markers"][0]
+    assert missing_marker["status"] == "missing"
+    # One rsID page per marker, as it would be with the entry approved.
+    [rsid_page] = body["rsid_pages"]
+    assert rsid_page["rsid"] == "rs671"
+    assert [link["trait_id"] for link in rsid_page["traits"]] == ["alcohol_flush"]
+    assert body["problem"] is None
+
+    half = client.post(
+        "/curator/entries/drafts",
+        json={"trait_id": "earwax_type", "name": "Earwax", "category": "appearance"},
+    ).json()["draft"]
+    early = client.post("/curator/preview", json={"draft": half}).json()
+    assert early["trait_detail"] is None and "marker" in early["problem"]
+    assert early["missing"], "the missing items come along"
+    assert early["rsid_pages"] == []
+    assert client.post("/curator/preview", json={}).status_code == 422
+
+
+def test_a_preview_says_which_marker_it_cannot_place() -> None:
+    """Markers with positions on different builds: the fake upload has one
+    build, so a marker without a position there reads "not in file". The
+    preview says so instead of showing that without a reason."""
+    from backend.services import preview as preview_module
+
+    entry = pipeline_draft()
+    [marker] = entry.markers
+    only_38 = marker.model_copy(
+        update={"placements": [marker.placement("GRCh38")]}
+    )
+    only_37 = marker.model_copy(
+        update={"rsid": "rs999", "placements": [marker.placement("GRCh37")]}
+    )
+    assert preview_module.unplaced(entry) is None
+    one_build = entry.model_copy(update={"markers": [only_38]})
+    assert preview_module.unplaced(one_build) is None
+    mixed = entry.model_copy(update={"markers": [only_38, only_37]})
+    problem = preview_module.unplaced(mixed)
+    assert problem and "rs671 has no GRCh37 position" in problem
+
+
+def test_a_preview_that_fails_says_why_instead_of_a_bare_error(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from backend.services import preview as preview_module
+
+    def broken(entry: TraitEntry) -> list[Any]:
+        raise RuntimeError("something unexpected")
+
+    monkeypatch.setattr(preview_module, "results", broken)
+    entry = pipeline_draft().model_dump(mode="json")
+    response = client.post("/curator/preview", json={"entry": entry})
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["trait_detail"]["id"] == "alcohol_flush", "the trait page stays"
+    assert "something unexpected" in body["problem"]
+
+
+def test_unlinked_fields_are_not_counted_as_warnings(client: TestClient) -> None:
+    """They are a coverage figure of a manual entry, shown on their own; in
+    the list's warning count they would bury the real warnings."""
+    detail = client.get("/curator/entries/manual/alcohol_flush").json()
+    warnings = [c for c in detail["checks"] if c["level"] == "warning"]
+    unlinked = [c for c in warnings if c["name"] == "unlinked_field"]
+    assert unlinked, "the checks still list them"
+    assert detail["summary"]["warnings"] == len(warnings) - len(unlinked)
+
+
+def test_pipeline_output_never_replaces_a_manual_draft(
+    client: TestClient, workspace: dict[str, Path]
+) -> None:
+    curator.write_entry(
+        workspace["drafts"] / "alcohol_flush.json", manual_draft("alcohol_flush")
+    )
+    run_id = "alcohol_flush-20261119T100000Z"
+    saved_run(workspace["runs"], run_id, "m", 5)
+    response = client.post(f"/curator/runs/{run_id}/use")
+    assert response.status_code == 409 and "manual draft" in response.text
+    kept = curator.read_entry(workspace["drafts"] / "alcohol_flush.json")
+    assert kept.provenance.method == "manual"
+    # A file that cannot be read may be a manual draft too: it is kept as well.
+    broken = workspace["drafts"] / "alcohol_flush.json"
+    broken.write_text("{ half a file", encoding="utf-8")
+    response = client.post(f"/curator/runs/{run_id}/use")
+    assert response.status_code == 409 and "cannot be read" in response.text
+    assert broken.read_text(encoding="utf-8") == "{ half a file"
+
+
+def test_runs_are_followed_live_and_cancelled(
+    client: TestClient, workspace: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = saved_run(workspace["runs"], "alcohol_flush-20261119T100000Z", "m", 5)
+    record = RunRecord.model_validate_json((folder / "run.json").read_text("utf-8"))
+    finished = client.get(f"/curator/runs/{record.run_id}")
+    assert finished.status_code == 200 and finished.json()["run_id"] == record.run_id
+    assert client.get("/curator/runs/active").json() == []
+    assert client.post(f"/curator/runs/{record.run_id}/cancel").status_code == 404
+
+    live = record.model_copy(update={"completed_at": None, "warnings": ["slow"]})
+    running = run_module.ActiveRun(
+        run_id=record.run_id,
+        kind="redraft",
+        trait_id=record.trait_id,
+        trait_name=record.trait_name,
+        started_at=record.started_at,
+        record=live,
+        model="qwen2.5:7b",
+        step="draft_llm",
+    )
+    monkeypatch.setattr(run_module, "RUNNING", {record.run_id: running})
+    monkeypatch.setattr("backend.services.curator.RUNNING", run_module.RUNNING)
+    [active] = client.get("/curator/runs/active").json()
+    assert active["kind"] == "redraft" and active["step"] == "draft_llm"
+    assert active["model"] == "qwen2.5:7b" and active["cancelling"] is False
+    assert client.get(f"/curator/runs/{record.run_id}").json()["warnings"] == ["slow"]
+    [summary] = client.get("/curator/runs", params={"trait_id": "alcohol_flush"}).json()
+    assert summary["status"] == "running" and summary["warning_count"] == 1
+    cancelled = client.post(f"/curator/runs/{record.run_id}/cancel")
+    assert cancelled.status_code == 200 and cancelled.json()["cancelling"] is True
+    assert running.cancel.is_set()
+
+
+def test_run_summaries_carry_a_status(
+    client: TestClient, workspace: dict[str, Path]
+) -> None:
+    stopped = saved_run(workspace["runs"], "alcohol_flush-20261119T100000Z", "m", 5)
+    folder = saved_run(workspace["runs"], "alcohol_flush-20261119T110000Z", "m", 5)
+    record = RunRecord.model_validate_json((folder / "run.json").read_text("utf-8"))
+    cancelled = record.model_copy(
+        update={"cancelled": True, "error": "cancelled by the curator"}
+    )
+    (folder / "run.json").write_text(cancelled.model_dump_json(), encoding="utf-8")
+    done = stopped.parent / "alcohol_flush-20261119T120000Z"
+    saved_run(workspace["runs"], done.name, "m", 5)
+    finished = RunRecord.model_validate_json((done / "run.json").read_text("utf-8"))
+    finished = finished.model_copy(update={"completed_at": finished.started_at})
+    (done / "run.json").write_text(finished.model_dump_json(), encoding="utf-8")
+    statuses = {
+        r["run_id"]: r["status"]
+        for r in client.get(
+            "/curator/runs", params={"trait_id": "alcohol_flush"}
+        ).json()
+    }
+    # saved_run has no completed_at: a run stopped without an error.
+    assert statuses == {
+        stopped.name: "failed",
+        folder.name: "cancelled",
+        done.name: "ok",
+    }
+
+
+def test_a_complete_manual_draft_with_a_blank_optional_value_can_be_approved(
+    client: TestClient, workspace: dict[str, Path]
+) -> None:
+    """A hand-edited file with "doi": "" is complete once the blank value is
+    left out: approval must not answer "0 things are still missing"."""
+    data = manual_draft().model_dump(mode="json")
+    data["evidence"]["sources"][1]["doi"] = ""
+    path = workspace["drafts"] / "earwax_type.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    detail = client.get("/curator/entries/drafts/earwax_type").json()
+    assert detail["missing"] == [] and detail["entry"] is not None
+    approved = client.post(
+        "/curator/entries/drafts/earwax_type/approve",
+        json={"reviewer": "Curator Test", "expected_sha256": detail["content_sha256"]},
+    )
+    assert approved.status_code == 200, approved.text
+
+
+def test_a_running_run_is_listed_before_it_has_a_run_json(
+    client: TestClient, workspace: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from datetime import datetime, timezone
+
+    record = RunRecord(
+        run_id="alcohol_flush-20261119T130000Z",
+        trait_id="alcohol_flush",
+        trait_name="Alcohol Flush Reaction",
+        started_at=datetime(2026, 11, 19, 13, 0, tzinfo=timezone.utc),
+    )
+    running = run_module.ActiveRun(
+        run_id=record.run_id,
+        kind="research",
+        trait_id=record.trait_id,
+        trait_name=record.trait_name,
+        started_at=record.started_at,
+        record=record,
+        step="acquire",
+    )
+    monkeypatch.setattr(run_module, "RUNNING", {record.run_id: running})
+    monkeypatch.setattr("backend.services.curator.RUNNING", run_module.RUNNING)
+    [summary] = client.get("/curator/runs", params={"trait_id": "alcohol_flush"}).json()
+    assert summary["run_id"] == record.run_id and summary["status"] == "running"
+    assert summary["has_draft"] is False
+
+
+def test_a_draft_without_results_still_previews_its_trait_page(
+    client: TestClient,
+) -> None:
+    draft = manual_draft().model_dump(mode="json")
+    draft["interpretation"]["rules"] = []
+    for row in draft["markers"][0]["genotype_meanings"]:
+        row["outcome"] = None
+    body = client.post("/curator/preview", json={"draft": draft}).json()
+    assert body["trait_detail"]["name"] == draft["name"]
+    assert body["trait_summary"] is not None
+    assert body["results"] == [] and "rule" in body["problem"]

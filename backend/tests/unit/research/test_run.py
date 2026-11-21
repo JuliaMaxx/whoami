@@ -259,8 +259,11 @@ def test_unresolvable_markers_fail_the_run_visibly(
 
 def test_existing_draft_is_kept_unless_overwrite(folders: dict[str, Path]) -> None:
     first = research(folders, use_llm=False)
+    assert first.researched, "every search was made: the run can be redrafted"
     target = folders["drafts"] / "alcohol_flush.json"
-    target.write_text("{}", encoding="utf-8")  # a curator's edited draft
+    # A curator's edited pipeline draft (only a readable one is ever replaced).
+    edited = json.dumps({"provenance": {"method": "pipeline"}})
+    target.write_text(edited, encoding="utf-8")
     later = datetime(2026, 11, 14, 13, 0, tzinfo=timezone.utc)
     second = run_module.research(
         "alcohol_flush",
@@ -273,7 +276,7 @@ def test_existing_draft_is_kept_unless_overwrite(folders: dict[str, Path]) -> No
         use_llm=False,
     )
     assert first.run_id != second.run_id
-    assert target.read_text(encoding="utf-8") == "{}"
+    assert target.read_text(encoding="utf-8") == edited
     assert any("already exists" in warning for warning in second.warnings)
     assert second.draft_path and second.draft_path.endswith("draft.json")
     third = run_module.research(
@@ -287,7 +290,8 @@ def test_existing_draft_is_kept_unless_overwrite(folders: dict[str, Path]) -> No
         use_llm=False,
         overwrite=True,
     )
-    assert third.draft_path == str(target) and target.stat().st_size > 2
+    assert third.draft_path == str(target)
+    assert target.stat().st_size > len(edited)
 
 
 def test_sources_nobody_cites_are_dropped_from_the_draft(

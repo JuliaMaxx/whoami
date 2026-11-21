@@ -1,27 +1,72 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
+import { useActiveRuns } from '../../context/ActiveRunsContext';
 import {
   adoptRunDraft,
   fetchCuratorRuns,
+  fetchRun,
   fetchRunDraft,
   redraftRun,
+  runCuratorResearch,
 } from '../../services/curatorApi';
 import type {
   EntrySection,
   ModelInfo,
+  RunRecord,
+  RunStatus,
   RunSummary,
+  StepRecord,
   TraitEntry,
 } from '../../types/api';
+import {
+  TEMPLATE_ONLY,
+  firstUsableModel,
+  modelLabel,
+} from '../../utils/models';
+import {
+  countOf,
+  duration,
+  groupWarnings,
+  localModelBusy,
+  plainDate,
+  stepLabel,
+} from '../../utils/runs';
 import Button from '../Button';
-import { firstUsableModel } from '../../utils/models';
+import Checkbox from '../Checkbox';
 import ModelSelect from './ModelSelect';
 
 type Props = {
   traitId: string;
+  // provenance.run_id of the trait's current draft file (drafts folder), or null
+  inUseRunId: string | null;
   models: ModelInfo[];
-  // A redraft adds a run; "Use this draft" replaces the trait's draft file.
-  onRedrafted: () => void;
+  // a run/redraft finished or "Use this draft" happened: lists and the open entry reload
+  onChanged: () => void;
   onAdopted: () => void;
+};
+
+// The backend's default number of sources to fetch per search.
+const SOURCE_LIMIT = 20;
+const POLL_MS = 5000;
+
+const statusBadges: Record<RunStatus, { label: string; className: string }> = {
+  running: {
+    label: 'running',
+    className: 'border-brand-line bg-brand-soft text-content-accent',
+  },
+  ok: { label: 'ok', className: 'ui-badge-success' },
+  warnings: { label: 'warnings', className: 'ui-badge-warning' },
+  failed: { label: 'failed', className: 'ui-badge-danger' },
+  cancelled: {
+    label: 'cancelled',
+    className: 'border-border bg-surface-overlay text-content-faint',
+  },
+};
+
+const stepTones: Record<StepRecord['status'], string> = {
+  ok: 'ui-badge-success',
+  failed: 'ui-badge-danger',
+  skipped: 'border-border bg-surface-overlay text-content-faint',
 };
 
 function sectionsOf(entry: TraitEntry): [string, EntrySection[]][] {
@@ -53,6 +98,10 @@ function metricsLine(run: RunSummary) {
     .join(' · ');
 }
 
+function errorText(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
+}
+
 // One run's draft as plain text, so two runs can be read side by side.
 function DraftColumn({ run, entry }: { run: RunSummary; entry: TraitEntry }) {
   const outcomes =
@@ -61,10 +110,11 @@ function DraftColumn({ run, entry }: { run: RunSummary; entry: TraitEntry }) {
       : [];
 
   return (
-    <div className="ui-panel-subtle min-w-0">
+    <div className="ui-panel-subtle min-w-0 md:ui-scroll-area md:max-h-[36rem]">
       <p className="ui-eyebrow">{run.model ?? 'template'}</p>
-      <p className="ui-detail-note">
-        {run.sections} sections · {run.seconds.toFixed(0)} s
+      <p className="ui-detail-note wrap-anywhere">
+        {plainDate(run.started_at)} · {countOf(run.sections, 'section')} ·{' '}
+        {duration(run.seconds)}
         {metricsLine(run) ? ` · ${metricsLine(run)}` : ''}
       </p>
       <p className="ui-item-body mt-sm">{entry.texts.description}</p>
@@ -92,12 +142,374 @@ function DraftColumn({ run, entry }: { run: RunSummary; entry: TraitEntry }) {
   );
 }
 
-function RunsPanel({ traitId, models, onRedrafted, onAdopted }: Props) {
+// A long list: its own scroll on a desktop; on a phone the card folds.
+const LIST = 'mt-2xs grid gap-4xs md:ui-scroll-area md:max-h-60';
+
+// What a run did: its steps, its checks and its warnings, grouped.
+function RecordView({ record }: { record: RunRecord }) {
+  const steps = record.steps ?? [];
+  const checks = record.checks ?? [];
+  const groups = groupWarnings(record.warnings ?? []);
+  const notes: [string, string[]][] = [
+    ['notes about the evidence', groups.evidence],
+    ['notes about the drafting', groups.drafting],
+  ];
+
+  return (
+    <div className="mt-sm grid gap-sm">
+      {record.error ? (
+        <p className="ui-panel-error" role="alert">
+          {record.error}
+        </p>
+      ) : null}
+      {steps.length > 0 ? (
+        <div>
+          <p className="ui-eyebrow">steps</p>
+          <ul className={LIST}>
+            {steps.map((step, index) => (
+              <li
+                key={`${index}-${step.name}`}
+                className="flex flex-wrap items-center gap-2xs text-sm text-content-subtle"
+              >
+                <span className={`ui-result-badge ${stepTones[step.status]}`}>
+                  {step.status}
+                </span>
+                <span className="wrap-anywhere">
+                  {stepLabel(step.name)} · {duration(step.seconds)}
+                </span>
+                {step.detail ? (
+                  <span className="ui-detail-note basis-full wrap-anywhere">
+                    {step.detail}
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <p className="ui-detail-note">No step has finished yet.</p>
+      )}
+
+      {checks.length > 0 ? (
+        <div>
+          <p className="ui-eyebrow">checks · {checks.length}</p>
+          <ul className={LIST}>
+            {checks.map((check, index) => (
+              <li
+                key={`${index}-${check.name}`}
+                className="text-xs leading-regular text-content-subtle wrap-anywhere"
+              >
+                <span
+                  className={
+                    check.level === 'error'
+                      ? 'text-danger-content-soft'
+                      : 'text-warning-content'
+                  }
+                >
+                  {check.level}
+                </span>
+                : {check.message}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {groups.network.length > 0 ? (
+        <details className="ui-fold rounded-sm border border-border p-sm">
+          <summary className="text-sm text-warning-content">
+            {groups.network.length} request
+            {groups.network.length === 1 ? '' : 's'} failed
+            {groups.urls.length > 0
+              ? ` (${groups.urls.length} address${groups.urls.length === 1 ? '' : 'es'})`
+              : ''}
+          </summary>
+          <ul className={LIST}>
+            {groups.network.map((warning, index) => (
+              <li
+                key={`${index}-${warning}`}
+                className="text-xs leading-regular text-content-subtle wrap-anywhere"
+              >
+                {warning}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+
+      {notes.map(([title, items]) =>
+        items.length > 0 ? (
+          <div key={title}>
+            <p className="ui-eyebrow">
+              {title} · {items.length}
+            </p>
+            <ul className={LIST}>
+              {items.map((warning, index) => (
+                <li
+                  key={`${index}-${warning}`}
+                  className="text-xs leading-regular text-content-subtle wrap-anywhere"
+                >
+                  {warning}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null,
+      )}
+    </div>
+  );
+}
+
+type CardProps = {
+  run: RunSummary;
+  // The model's name as the model list gives it ("Qwen 2.5 7B"), or null.
+  modelName: string | null;
+  inUse: boolean;
+  compared: boolean;
+  // Unfolded: its steps, checks and notes show.
+  open: boolean;
+  onToggle: () => void;
+  busy: boolean;
+  // Why Redraft cannot start now, or ''.
+  redraftBlocked: string;
+  onRedraft: () => void;
+  onAdopt: () => void;
+  onCompare: () => void;
+};
+
+// One saved run, folded to a line; unfolded it reads its record (again every
+// 5 s while the run is still going).
+function RunCard({
+  run,
+  modelName,
+  inUse,
+  compared,
+  open,
+  onToggle,
+  busy,
+  redraftBlocked,
+  onRedraft,
+  onAdopt,
+  onCompare,
+}: CardProps) {
+  const bodyId = useId();
+  const { runs, cancel } = useActiveRuns();
+  const active = runs.find((item) => item.run_id === run.run_id);
+  const running = run.status === 'running' || Boolean(active);
+  const [record, setRecord] = useState<RunRecord | null>(null);
+  const [problem, setProblem] = useState('');
+  // Every run has notes; the yellow badge is kept for runs whose checks
+  // report something.
+  const checked = (run.check_errors ?? 0) + (run.check_warnings ?? 0) > 0;
+  const badge =
+    statusBadges[
+      running
+        ? 'running'
+        : run.status === 'warnings' && !checked
+          ? 'ok'
+          : run.status
+    ];
+  // A redraft reads the run's saved research: it needs every search made.
+  // A run cancelled or failed during the searches has none.
+  const canRedraft = run.researched;
+
+  useEffect(() => {
+    if (!open) {
+      return undefined;
+    }
+    const controller = new AbortController();
+    let timer: number | undefined;
+    const load = () => {
+      fetchRun(run.run_id, controller.signal)
+        .then((data) => {
+          setRecord(data);
+          setProblem('');
+        })
+        .catch((error: unknown) => {
+          if (!controller.signal.aborted) {
+            setProblem(errorText(error));
+          }
+        });
+      if (running) {
+        timer = window.setTimeout(load, POLL_MS);
+      }
+    };
+    load();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [open, running, run.run_id]);
+
+  const facts = [
+    duration(run.seconds),
+    countOf(run.sections, 'section'),
+    // Only a model's draft can fall back to template text.
+    run.drafter === 'llm' ? countOf(run.template_slots, 'template slot') : '',
+    countOf(run.warning_count ?? 0, 'note'),
+    `checks: ${countOf(run.check_errors ?? 0, 'error')}, ${countOf(run.check_warnings ?? 0, 'warning')}`,
+  ].filter(Boolean);
+  const drafter =
+    modelName ?? (run.drafter === 'template' ? 'template text' : '');
+  // Why a button is off, shown as its tooltip.
+  const busyReason = running
+    ? 'the run is still going'
+    : busy
+      ? 'wait for the action in progress'
+      : '';
+  const adoptBlocked =
+    busyReason ||
+    (!run.has_draft
+      ? 'this run wrote no draft'
+      : inUse
+        ? "this run's draft is the trait's draft already"
+        : '');
+  const redraftReason =
+    busyReason ||
+    (!canRedraft ? 'the searches of this run did not finish' : '') ||
+    redraftBlocked;
+  // What is off for this run itself, in words: a phone shows no tooltip.
+  // (Why nothing can start right now is said once, above the list.)
+  const offNotes = running
+    ? []
+    : [
+        canRedraft
+          ? ''
+          : 'Redraft is off: the searches of this run did not finish; use Run again.',
+        run.has_draft ? '' : 'Use this draft is off: this run wrote no draft.',
+      ].filter(Boolean);
+
+  return (
+    <li className="ui-panel-subtle min-w-0">
+      <div className="flex flex-wrap items-start gap-sm">
+        <button
+          type="button"
+          className="flex min-w-0 flex-1 basis-full items-start gap-2xs text-left sm:basis-0"
+          aria-expanded={open}
+          aria-controls={bodyId}
+          onClick={onToggle}
+        >
+          <span
+            aria-hidden="true"
+            className={`ui-transition mt-4xs text-content-faint ${open ? 'rotate-90' : ''}`}
+          >
+            ▸
+          </span>
+          <span className="min-w-0">
+            <span className="flex flex-wrap items-center gap-2xs">
+              <span className="text-sm font-semibold text-content">
+                {plainDate(run.started_at)}
+              </span>
+              {drafter ? (
+                <span className="text-sm text-content-muted wrap-anywhere">
+                  {drafter}
+                </span>
+              ) : null}
+              <span className={`ui-result-badge ${badge.className}`}>
+                {badge.label}
+              </span>
+              {inUse ? (
+                <span className="ui-result-badge ui-badge-success">In use</span>
+              ) : null}
+            </span>
+            <span className="ui-detail-note block wrap-anywhere">
+              {facts.join(' · ')}
+              {run.finished === false && !running
+                ? ' · stopped before it finished: Redraft resumes it'
+                : ''}
+            </span>
+            <span className="ui-detail-note block wrap-anywhere">
+              run {run.run_id}
+            </span>
+          </span>
+        </button>
+
+        <div className="flex flex-wrap items-center gap-2xs">
+          {running ? (
+            active?.cancelling ? (
+              <span className="ui-detail-note" role="status">
+                Stopping…
+              </span>
+            ) : (
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  void cancel(run.run_id).catch((error: unknown) =>
+                    setProblem(errorText(error)),
+                  )
+                }
+              >
+                Cancel
+              </Button>
+            )
+          ) : null}
+          <Button
+            variant="secondary"
+            disabled={Boolean(redraftReason)}
+            title={redraftReason || undefined}
+            onClick={onRedraft}
+          >
+            Redraft
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={Boolean(adoptBlocked)}
+            title={adoptBlocked || undefined}
+            onClick={onAdopt}
+          >
+            Use this draft
+          </Button>
+          <Checkbox
+            checked={compared}
+            onChange={onCompare}
+            disabled={!run.has_draft}
+            label="Compare"
+            ariaLabel={`Compare run ${run.run_id}`}
+            tooltip="Show this run's draft next to another one."
+          />
+        </div>
+      </div>
+
+      {offNotes.length > 0 ? (
+        <p className="ui-detail-note mt-2xs wrap-anywhere">
+          {offNotes.join(' ')}
+        </p>
+      ) : null}
+      {problem ? (
+        <p className="ui-detail-note mt-sm wrap-anywhere" role="status">
+          {problem}
+        </p>
+      ) : null}
+
+      <div id={bodyId} hidden={!open}>
+        {open && record ? <RecordView record={record} /> : null}
+        {open && !record && !problem ? (
+          <p className="ui-detail-note mt-sm" role="status">
+            Loading the run record…
+          </p>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+function RunsPanel({
+  traitId,
+  inUseRunId,
+  models,
+  onChanged,
+  onAdopted,
+}: Props) {
+  const { runs: activeRuns, endedCount, refresh } = useActiveRuns();
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [attempt, setAttempt] = useState(0);
+  // null until the curator picks one: then the default model is shown.
   const [chosenModel, setChosenModel] = useState<string | null>(null);
-  const modelId = chosenModel ?? firstUsableModel(models) ?? '';
+  const modelId = chosenModel ?? firstUsableModel(models) ?? TEMPLATE_ONLY;
+  const [overwrite, setOverwrite] = useState(false);
   const [compared, setCompared] = useState<string[]>([]);
+  // The unfolded run cards; a run started here unfolds when it ends.
+  const [openRuns, setOpenRuns] = useState<string[]>([]);
   const [drafts, setDrafts] = useState<Record<string, TraitEntry>>({});
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
@@ -109,11 +521,20 @@ function RunsPanel({ traitId, models, onRedrafted, onAdopted }: Props) {
       .then(setRuns)
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
-          setMessage(error instanceof Error ? error.message : String(error));
+          setMessage(errorText(error));
         }
       });
     return () => controller.abort();
-  }, [traitId, attempt]);
+  }, [traitId, attempt, endedCount]);
+
+  const chosen = models.find((model) => model.id === modelId);
+  const isLocal = chosen?.provider === 'ollama';
+  const localBusy = isLocal ? localModelBusy(activeRuns, models) : '';
+  const runBlocked = localBusy;
+  const redraftBlocked =
+    modelId === TEMPLATE_ONLY
+      ? 'choose a model to redraft: a redraft always uses one'
+      : localBusy;
 
   // A ticked run's draft is fetched the first time it is ticked.
   function toggleCompare(runId: string) {
@@ -123,7 +544,7 @@ function RunsPanel({ traitId, models, onRedrafted, onAdopted }: Props) {
         .then((entry) => setDrafts((known) => ({ ...known, [runId]: entry })))
         .catch((error: unknown) => {
           requested.current.delete(runId); // ticking it again retries
-          setMessage(error instanceof Error ? error.message : String(error));
+          setMessage(errorText(error));
         });
     }
     setCompared((ticked) =>
@@ -131,6 +552,10 @@ function RunsPanel({ traitId, models, onRedrafted, onAdopted }: Props) {
         ? ticked.filter((id) => id !== runId)
         : [...ticked, runId].slice(-2),
     );
+  }
+
+  function showRun(runId: string) {
+    setOpenRuns((open) => (open.includes(runId) ? open : [...open, runId]));
   }
 
   async function act(
@@ -142,20 +567,57 @@ function RunsPanel({ traitId, models, onRedrafted, onAdopted }: Props) {
     setMessage('');
     try {
       setMessage(await work());
-      setAttempt((count) => count + 1);
       done();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+      setMessage(errorText(error));
     } finally {
       setBusy('');
+      setAttempt((count) => count + 1);
     }
+  }
+
+  function runAgain() {
+    void act(
+      'run',
+      async () => {
+        const started = runCuratorResearch({
+          trait: traitId,
+          use_llm: modelId !== TEMPLATE_ONLY,
+          model_id: modelId || null,
+          overwrite,
+          limit: SOURCE_LIMIT,
+        });
+        refresh(); // the header pill shows the run while it goes
+        setAttempt((count) => count + 1);
+        const result = await started;
+        showRun(result.run.run_id);
+        if (result.run.cancelled) {
+          return `Run ${result.run.run_id} was cancelled; no draft was written.`;
+        }
+        if (result.run.error) {
+          return `Run ${result.run.run_id} failed: ${result.run.error}`;
+        }
+        if (result.draft) {
+          return `Run ${result.run.run_id} wrote the trait's draft.`;
+        }
+        return result.message ?? `Run ${result.run.run_id} is done.`;
+      },
+      onChanged,
+    );
   }
 
   function redraft(run: RunSummary) {
     void act(
       `redraft ${run.run_id}`,
       async () => {
-        const result = await redraftRun(run.run_id, { model_id: modelId });
+        const started = redraftRun(run.run_id, { model_id: modelId });
+        refresh();
+        setAttempt((count) => count + 1);
+        const result = await started;
+        showRun(result.run.run_id);
+        if (result.run.cancelled) {
+          return `Redraft ${result.run.run_id} was cancelled.`;
+        }
         if (result.run.error) {
           return `The redraft failed: ${result.run.error}`;
         }
@@ -167,7 +629,7 @@ function RunsPanel({ traitId, models, onRedrafted, onAdopted }: Props) {
         }
         return `Redrafted as run ${result.run.run_id}. Tick it to compare it.`;
       },
-      onRedrafted,
+      onChanged,
     );
   }
 
@@ -194,112 +656,117 @@ function RunsPanel({ traitId, models, onRedrafted, onAdopted }: Props) {
     .filter((run): run is RunSummary => Boolean(run));
 
   return (
-    <section className="ui-panel">
+    <section className="ui-panel min-w-0" data-tooltip-boundary>
       <p className="ui-eyebrow">runs</p>
-      <h3 className="ui-section-title">Drafts of this trait by model</h3>
+      <h3 className="ui-section-title">Runs of this trait</h3>
       <p className="ui-item-body">
-        A redraft reads the saved research of its run, so models are compared on
-        the same input: for the fairest comparison, redraft one run with each
-        model and compare those redrafts. A redraft never replaces the
-        trait&apos;s draft: &quot;Use this draft&quot; does. Tick two runs to
-        read them side by side.
+        Run again searches the sources afresh with the trait&apos;s current
+        seed. A redraft reads the saved research of its run, so models are
+        compared on the same input. Neither replaces the trait&apos;s draft
+        unless you say so: Overwrite for a new run, &quot;Use this draft&quot;
+        for any run. Tick Compare on two runs to read them side by side, above
+        the list.
       </p>
 
-      <div className="mt-md max-w-xl">
+      <div className="mt-md grid max-w-[36rem] gap-sm">
         <ModelSelect
           models={models}
           value={modelId}
           onChange={setChosenModel}
           disabled={Boolean(busy)}
-          allowTemplate={false}
         />
+        <Checkbox
+          checked={overwrite}
+          onChange={setOverwrite}
+          disabled={Boolean(busy)}
+          label="Overwrite an existing draft"
+          tooltip="Replace the trait's current draft file with the new one. Off: the new draft stays in its run folder."
+        />
+        <div className="flex flex-wrap items-center gap-sm">
+          <Button
+            disabled={Boolean(busy) || Boolean(runBlocked)}
+            title={
+              runBlocked ||
+              (busy ? 'wait for the action in progress' : undefined)
+            }
+            onClick={runAgain}
+          >
+            {busy === 'run' ? 'Running…' : 'Run again'}
+          </Button>
+          {runBlocked ? (
+            <span className="ui-detail-note wrap-anywhere">
+              Not now: {runBlocked}.
+            </span>
+          ) : null}
+        </div>
+        {redraftBlocked && !runBlocked && modelId === TEMPLATE_ONLY ? (
+          <p className="ui-detail-note">Redraft: {redraftBlocked}.</p>
+        ) : null}
       </div>
 
-      {busy.startsWith('redraft') ? (
+      {busy === 'run' || busy.startsWith('redraft') ? (
         <p className="ui-panel-accent mt-sm text-sm" role="status">
-          Drafting with the chosen model; this can take several minutes.
+          {busy === 'run'
+            ? 'Running: searches, then the draft; this can take several minutes. You may leave the page: the run goes on and the indicator at the bottom of the screen follows it.'
+            : 'Drafting with the chosen model; this can take several minutes.'}
         </p>
       ) : null}
       {message ? (
-        <p className="ui-detail-note mt-sm" role="status">
+        <p className="ui-detail-note mt-sm wrap-anywhere" role="status">
           {message}
         </p>
       ) : null}
 
+      {comparedRuns.length > 0 ? (
+        <div className="mt-md">
+          <p className="ui-detail-note">
+            Two runs at a time: ticking a third replaces the older one.
+          </p>
+          <div className="mt-2xs grid grid-cols-1 gap-md md:grid-cols-2">
+            {comparedRuns.map((run) =>
+              drafts[run.run_id] ? (
+                <DraftColumn
+                  key={run.run_id}
+                  run={run}
+                  entry={drafts[run.run_id]}
+                />
+              ) : (
+                <p key={run.run_id} className="ui-detail-note">
+                  Loading the draft…
+                </p>
+              ),
+            )}
+          </div>
+        </div>
+      ) : null}
+
       <ul className="mt-md grid gap-2xs">
         {runs.map((run) => (
-          <li
+          <RunCard
             key={run.run_id}
-            className="ui-panel-subtle flex flex-wrap items-center gap-sm"
-          >
-            <label className="flex items-center gap-2xs text-sm text-content-muted">
-              <input
-                type="checkbox"
-                className="accent-brand"
-                checked={compared.includes(run.run_id)}
-                onChange={() => toggleCompare(run.run_id)}
-                disabled={!run.has_draft}
-              />
-              Compare
-            </label>
-            <span className="min-w-0 flex-1 text-sm text-content">
-              {run.run_id} · {run.model ?? run.drafter ?? 'no draft'} ·{' '}
-              {run.seconds.toFixed(0)} s · {run.sections} sections ·{' '}
-              {run.template_slots} template
-              {run.error ? ` · ${run.error}` : ''}
-              {run.drafting
-                ? ' · still running (reload the page to update)'
-                : ''}
-              {run.finished === false && !run.drafting
-                ? ' · not finished and not drafting in this app: stopped, or ' +
-                  'drafting from the command line (Redraft resumes a stopped run)'
-                : ''}
-            </span>
-            <Button
-              variant="secondary"
-              // A stopped run has its research saved, so it can be resumed;
-              // one still drafting is not drafted a second time meanwhile.
-              disabled={
-                Boolean(busy) ||
-                !modelId ||
-                Boolean(run.drafting) ||
-                (!run.has_draft && run.finished !== false)
-              }
-              onClick={() => redraft(run)}
-            >
-              Redraft
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={Boolean(busy) || !run.has_draft}
-              onClick={() => adopt(run)}
-            >
-              Use this draft
-            </Button>
-          </li>
+            run={run}
+            modelName={modelLabel(models, run.model)}
+            inUse={run.run_id === inUseRunId}
+            compared={compared.includes(run.run_id)}
+            open={openRuns.includes(run.run_id)}
+            onToggle={() =>
+              setOpenRuns((open) =>
+                open.includes(run.run_id)
+                  ? open.filter((id) => id !== run.run_id)
+                  : [...open, run.run_id],
+              )
+            }
+            busy={Boolean(busy)}
+            redraftBlocked={redraftBlocked}
+            onRedraft={() => redraft(run)}
+            onAdopt={() => adopt(run)}
+            onCompare={() => toggleCompare(run.run_id)}
+          />
         ))}
         {runs.length === 0 ? (
           <li className="ui-detail-note">No saved runs for this trait.</li>
         ) : null}
       </ul>
-
-      {comparedRuns.length > 0 ? (
-        <div className="mt-lg grid grid-cols-1 gap-md md:grid-cols-2">
-          {comparedRuns.map((run) =>
-            drafts[run.run_id] ? (
-              <DraftColumn
-                key={run.run_id}
-                run={run}
-                entry={drafts[run.run_id]}
-              />
-            ) : (
-              <p key={run.run_id} className="ui-detail-note">
-                Loading {run.run_id}...
-              </p>
-            ),
-          )}
-        </div>
-      ) : null}
     </section>
   );
 }

@@ -1,12 +1,18 @@
 """The curator's file operations: list, read, save, check, diff and approve entries.
 
-Entries live in three places: ``curation/drafts/`` (pipeline output, never
-served), ``data/catalog/pipeline/`` and ``data/catalog/manual/`` (served only
-while approved and unedited). Approval writes the content hash into the review
-block; the terminal path (``python -m backend.services.curator``) and the HTTP
-routes share these functions."""
+Entries live in three places: ``curation/drafts/`` (drafts of either method,
+never served), ``data/catalog/pipeline/`` and ``data/catalog/manual/`` (served
+only while approved and unedited). Approval writes the content hash into the
+review block; the terminal path (``python -m backend.services.curator``) and
+the HTTP routes share these functions.
+
+A manual draft may be half-written: it is read and saved in the entry's shape
+(``DraftEntry``) with a list of what is still missing, and cannot be approved
+until nothing is. Pipeline and manual entries never cross: pipeline output
+never replaces a manual draft, and an entry keeps its method when saved."""
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -18,14 +24,32 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from backend.models.api import (
+    ActiveRunInfo,
     CatalogName,
     CheckItem,
+    Coverage,
     EntryDetail,
     EntryLocation,
     EntrySummary,
+    RunStatus,
     RunSummary,
 )
-from backend.models.trait import Review, TraitEntry, approve, content_sha256
+from backend.models.common import TraitCategory
+from backend.models.draft import (
+    DraftEntry,
+    MissingItem,
+    empty_draft,
+    missing,
+    to_entry,
+)
+from backend.models.trait import (
+    Review,
+    TraitEntry,
+    approve,
+    content_sha256,
+    entry_json,
+    linked_paths,
+)
 from backend.services.catalog import CATALOG_ROOT, trait_detail
 from backend.services.experiment.diff import diff_entries
 from backend.services.research import refsnp
@@ -34,8 +58,10 @@ from backend.services.research.run import (
     CACHE_DIR,
     DRAFTS_DIR,
     INPUTS_FILE,
+    ROOT,
     RUNNING,
     RUNS_DIR,
+    draft_method,
 )
 from backend.services.research.types import (
     Effect,
@@ -73,18 +99,28 @@ class EntryChanged(CuratorError):
     save or an approval would act on text nobody reviewed."""
 
 
+class EntryConflict(CuratorError):
+    """The request would replace a file it must not: a draft that already
+    exists, a first pass already taken, or a manual draft that pipeline output
+    would overwrite."""
+
+
+FIRST_PASS_DIR = ROOT / "curation" / "first-pass"
+
+
 STALE_MESSAGE = (
     "the file changed on disk since you opened it (content sha256 {actual}, "
     "you opened {expected}); reload it and review it again"
 )
 
 
-def require_unchanged(entry: TraitEntry, expected_sha256: str | None) -> None:
+def require_unchanged(entry: TraitEntry | str, expected_sha256: str | None) -> None:
     """Refuse when ``expected_sha256`` is given and differs from the entry's
-    content hash (the ``content_sha256`` an entry detail reports)."""
+    content hash (the ``content_sha256`` an entry detail reports; a hash may
+    be passed instead of the entry)."""
     if expected_sha256 is None:
         return
-    actual = content_sha256(entry)
+    actual = entry if isinstance(entry, str) else content_sha256(entry)
     if actual != expected_sha256.strip().lower():
         raise EntryChanged(
             STALE_MESSAGE.format(actual=actual[:12], expected=expected_sha256[:12])
@@ -102,6 +138,7 @@ class CuratorPaths:
     drafts_dir: Path = DRAFTS_DIR
     cache_dir: Path = CACHE_DIR
     runs_dir: Path = RUNS_DIR
+    first_pass_dir: Path = FIRST_PASS_DIR
 
     @classmethod
     def from_env(cls) -> "CuratorPaths":
@@ -110,6 +147,7 @@ class CuratorPaths:
             drafts_dir=_env_folder("WHOAMI_DRAFTS_DIR", DRAFTS_DIR),
             cache_dir=_env_folder("WHOAMI_REFSNP_CACHE", CACHE_DIR),
             runs_dir=_env_folder("WHOAMI_RUNS_DIR", RUNS_DIR),
+            first_pass_dir=_env_folder("WHOAMI_FIRST_PASS_DIR", FIRST_PASS_DIR),
         )
 
     def folder(self, location: EntryLocation) -> Path:
@@ -132,20 +170,96 @@ def read_entry(path: Path) -> TraitEntry:
         raise EntryInvalid(f"{path.name}: {error}") from error
 
 
-def write_entry(path: Path, entry: TraitEntry) -> None:
+def write_entry(path: Path, entry: TraitEntry | DraftEntry) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
-        json.dumps(entry.model_dump(mode="json"), indent=2, ensure_ascii=False) + "\n",
+        json.dumps(entry_json(entry), indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
         newline="\n",
     )
 
 
-def entry_state(entry: TraitEntry) -> str:
-    review = entry.review
+@dataclass
+class Loaded:
+    """One entry file: the complete entry when it is one, the editable form
+    of a manual entry, and what a half-written manual draft still lacks."""
+
+    entry: TraitEntry | None
+    draft: DraftEntry | None
+    missing: list[MissingItem]
+
+    @property
+    def review(self) -> Review:
+        if self.entry is not None:
+            return self.entry.review
+        assert self.draft is not None
+        return self.draft.review
+
+    @property
+    def method(self) -> str:
+        if self.entry is not None:
+            return self.entry.provenance.method
+        assert self.draft is not None
+        return self.draft.provenance.method
+
+    @property
+    def sha256(self) -> str:
+        """The content hash: of the complete entry, else of the draft."""
+        if self.entry is not None:
+            return content_sha256(self.entry)
+        assert self.draft is not None
+        return content_sha256(self.draft)
+
+
+def load(path: Path) -> Loaded:
+    """A complete entry, or a half-written manual draft in the entry's shape;
+    ``EntryInvalid`` for anything else (bad JSON, a broken pipeline entry)."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as error:
+        raise EntryInvalid(f"{path.name}: {error}") from error
+    try:
+        entry = TraitEntry.model_validate(data)
+    except ValidationError as error:
+        provenance = data.get("provenance") if isinstance(data, dict) else None
+        if not (isinstance(provenance, dict) and provenance.get("method") == "manual"):
+            raise EntryInvalid(f"{path.name}: {error}") from error
+        try:
+            draft = DraftEntry.model_validate(data)
+        except ValidationError as loose:
+            raise EntryInvalid(
+                f"{path.name}: not even the shape of an entry: {loose}"
+            ) from loose
+        items = missing(draft)
+        # Complete once blank optional values are left out ("doi": "").
+        return Loaded(None if items else to_entry(draft), draft, items)
+    manual = entry.provenance.method == "manual"
+    return Loaded(entry, DraftEntry.from_entry(entry) if manual else None, [])
+
+
+def file_sha256(path: Path) -> str:
+    """What a save or a delete compares: the content hash, or for a file that
+    is not an entry the SHA-256 of its bytes."""
+    try:
+        return load(path).sha256
+    except EntryInvalid:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def review_state(review: Review, sha256: str) -> str:
     if review.status != "approved":
         return "draft"
-    return "approved" if review.approved_sha256 == content_sha256(entry) else "edited"
+    return "approved" if review.approved_sha256 == sha256 else "edited"
+
+
+def entry_state(entry: TraitEntry) -> str:
+    return review_state(entry.review, content_sha256(entry))
+
+
+def missing_message(items: list[MissingItem]) -> str:
+    shown = "; ".join(item.message for item in items[:5])
+    more = f"; and {len(items) - 5} more" if len(items) > 5 else ""
+    return f"{len(items)} things are still missing: {shown}{more}"
 
 
 def run_folder(entry: TraitEntry, runs_dir: Path) -> Path | None:
@@ -232,22 +346,37 @@ def checks_for(entry: TraitEntry, paths: CuratorPaths) -> list[CheckItem]:
 
 
 def summarize(
-    location: EntryLocation, path: Path, entry: TraitEntry, checks: list[CheckItem]
+    location: EntryLocation,
+    path: Path,
+    entry: TraitEntry | Loaded,
+    checks: list[CheckItem],
 ) -> EntrySummary:
+    loaded = entry if isinstance(entry, Loaded) else Loaded(entry, None, [])
+    item = loaded.entry or loaded.draft
+    assert item is not None
+    sha256 = loaded.sha256
     return EntrySummary(
-        trait_id=entry.id,
-        name=entry.name,
-        category=entry.category,
+        trait_id=item.id,
+        name=item.name or item.id,
+        category=item.category,
         location=location,
-        state=entry_state(entry),  # type: ignore[arg-type]
-        method=entry.provenance.method,
-        run_id=entry.provenance.run_id,
-        drafted_at=entry.provenance.drafted_at,
-        reviewer=entry.review.reviewer,
-        approved_at=entry.review.approved_at,
+        state=review_state(loaded.review, sha256),  # type: ignore[arg-type]
+        method=item.provenance.method,
+        run_id=item.provenance.run_id,
+        drafted_at=item.provenance.drafted_at,
+        reviewer=item.review.reviewer,
+        approved_at=item.review.approved_at,
         errors=sum(check.level == "error" for check in checks),
-        warnings=sum(check.level == "warning" for check in checks),
+        # Unlinked fields are a coverage figure ("23 of 58 fields linked"),
+        # shown on their own: counted here they would bury the real warnings.
+        warnings=sum(
+            check.level == "warning" and check.name != "unlinked_field"
+            for check in checks
+        ),
         modified_at=datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc),
+        missing=len(loaded.missing),
+        content_sha256=sha256,
+        rsids=[marker.rsid.lower() for marker in item.markers if marker.rsid],
     )
 
 
@@ -256,6 +385,7 @@ def invalid_summary(
 ) -> EntrySummary:
     """A file that does not parse stays visible with its error instead of vanishing."""
     return EntrySummary(
+        content_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
         trait_id=path.stem,
         name=path.name,
         category=None,
@@ -283,12 +413,18 @@ def list_entries(paths: CuratorPaths) -> list[EntrySummary]:
             continue
         for path in sorted(folder.glob("*.json")):
             try:
-                entry = read_entry(path)
+                loaded = load(path)
             except CuratorError as error:
                 summaries.append(invalid_summary(location, path, error))
                 continue
-            summaries.append(summarize(location, path, entry, checks_for(entry, paths)))
+            checks = checks_for(loaded.entry, paths) if loaded.entry else []
+            summaries.append(summarize(location, path, loaded, checks))
     return summaries
+
+
+def coverage(entry: TraitEntry | DraftEntry) -> Coverage:
+    linked, unlinked = linked_paths(entry)
+    return Coverage(linked=len(linked), total=len(linked) + len(unlinked))
 
 
 def get_entry(
@@ -297,14 +433,21 @@ def get_entry(
     path = paths.path(location, trait_id)
     if not path.is_file():
         raise EntryNotFound(f"no {location} entry {trait_id}")
-    entry = read_entry(path)
-    checks = checks_for(entry, paths)
+    loaded = load(path)
+    entry = loaded.entry
+    checks = checks_for(entry, paths) if entry is not None else []
+    shown = entry or loaded.draft
+    assert shown is not None
     return EntryDetail(
-        summary=summarize(location, path, entry, checks),
+        summary=summarize(location, path, loaded, checks),
         entry=entry,
-        preview=trait_detail(entry),
+        draft=loaded.draft,
+        preview=trait_detail(entry) if entry is not None else None,
         checks=checks,
-        content_sha256=content_sha256(entry),
+        missing=loaded.missing,
+        coverage=coverage(shown),
+        content_sha256=loaded.sha256,
+        first_pass_taken=manual_first_pass(paths, trait_id).is_file(),
     )
 
 
@@ -312,31 +455,107 @@ def save_entry(
     paths: CuratorPaths,
     location: EntryLocation,
     trait_id: str,
-    entry: TraitEntry,
+    entry: TraitEntry | None = None,
     expected_sha256: str | None = None,
+    draft: DraftEntry | None = None,
 ) -> EntryDetail:
     """Write an edited entry; approval is a separate, explicit step.
 
-    The file's previous review block is kept (whatever the request sent), so an
-    approved entry whose content changed reads as "edited" (needs re-approval)
-    and the catalog stops serving it; a draft stays a draft. With
-    ``expected_sha256`` (the hash of the version the curator opened) the save
-    is refused when the file on disk has changed since; a file that does not
-    parse has no hash to compare and is simply repaired."""
-    if entry.id != trait_id:
-        raise EntryInvalid(f"the entry id {entry.id!r} must match {trait_id!r}")
+    ``entry`` is a complete entry; ``draft`` the editable form of a manual
+    entry, which only a draft may save half-written (a catalog file must be
+    complete). The file's previous review block is kept (whatever the
+    request sent), so an approved entry whose content changed reads as
+    "edited" (needs re-approval) and the catalog stops serving it; a draft
+    stays a draft. An entry keeps its method. With ``expected_sha256`` (the
+    hash of the version the curator opened) the save is refused when the file
+    on disk has changed since; a file that does not parse has no hash to
+    compare and is simply repaired."""
+    if (entry is None) == (draft is None):
+        raise EntryInvalid("send either a complete entry or a manual draft")
+    item: TraitEntry | DraftEntry = entry or draft  # type: ignore[assignment]
+    if item.id != trait_id:
+        raise EntryInvalid(f"the entry id {item.id!r} must match {trait_id!r}")
+    if draft is not None:
+        if draft.provenance.method != "manual":
+            raise EntryInvalid("only a manual entry is saved in its draft form")
+        items = missing(draft)
+        if not items:
+            item = to_entry(draft)
+        elif location != "drafts":
+            raise EntryInvalid(
+                f"a catalog entry must be complete: {missing_message(items)}"
+            )
     path = paths.path(location, trait_id)
     if not path.is_file():
         raise EntryNotFound(f"no {location} entry {trait_id}")
     try:
-        on_disk = read_entry(path)
+        on_disk = load(path)
     except EntryInvalid:
         review = Review()  # the file on disk was broken; the save repairs it
     else:
-        require_unchanged(on_disk, expected_sha256)
+        require_unchanged(on_disk.sha256, expected_sha256)
+        if on_disk.method != item.provenance.method:
+            raise EntryInvalid(
+                f"{trait_id} is a {on_disk.method} entry and stays one; "
+                f"a {item.provenance.method} entry cannot be saved over it"
+            )
         review = on_disk.review
-    write_entry(path, entry.model_copy(update={"review": review}))
+    write_entry(path, item.model_copy(update={"review": review}))
     return get_entry(paths, location, trait_id)
+
+
+def create_draft(
+    paths: CuratorPaths, trait_id: str, name: str, category: TraitCategory
+) -> EntryDetail:
+    """A new, empty manual draft in the drafts folder."""
+    path = paths.path("drafts", trait_id)
+    if path.exists():
+        raise EntryConflict(f"drafts/{trait_id}.json already exists")
+    write_entry(path, empty_draft(trait_id, name.strip(), category))
+    return get_entry(paths, "drafts", trait_id)
+
+
+def delete_draft(paths: CuratorPaths, trait_id: str, expected_sha256: str) -> None:
+    """Delete a draft file for good: either method, a broken file too. Run
+    folders and first-pass copies stay. Refused when the file changed since
+    the curator opened it (``expected_sha256`` as the list or detail gave it)."""
+    path = paths.path("drafts", trait_id)
+    if not path.is_file():
+        raise EntryNotFound(f"no draft {trait_id}")
+    require_unchanged(file_sha256(path), expected_sha256)
+    path.unlink()
+
+
+def manual_first_pass(paths: CuratorPaths, trait_id: str) -> Path:
+    """Where the first pass of a manual draft is kept."""
+    return paths.first_pass_dir / "manual" / f"{trait_id}.json"
+
+
+def take_first_pass(paths: CuratorPaths, trait_id: str) -> Path:
+    """Copy a complete manual draft to ``first-pass/manual/<id>.json``, the
+    experiment's untouched first version. Taken once: an existing copy is
+    never replaced."""
+    path = paths.path("drafts", trait_id)
+    if not path.is_file():
+        raise EntryNotFound(f"no draft {trait_id}")
+    loaded = load(path)
+    if loaded.method != "manual":
+        raise EntryInvalid(
+            "only a manual draft has a first pass to take; a pipeline draft's is "
+            "the draft.json of its run"
+        )
+    if loaded.entry is None:
+        raise EntryInvalid(
+            f"the first pass must be complete: {missing_message(loaded.missing)}"
+        )
+    target = manual_first_pass(paths, trait_id)
+    if target.exists():
+        raise EntryConflict(
+            f"the first pass of {trait_id} was already taken ({target.name}); it "
+            "is taken once and never replaced"
+        )
+    write_entry(target, loaded.entry)
+    return target
 
 
 def target_catalog(
@@ -379,8 +598,13 @@ def approve_entry(
     source = paths.path(location, trait_id)
     if not source.is_file():
         raise EntryNotFound(f"no {location} entry {trait_id}")
-    entry = read_entry(source)
-    require_unchanged(entry, expected_sha256)
+    loaded = load(source)
+    require_unchanged(loaded.sha256, expected_sha256)
+    if loaded.entry is None:
+        raise EntryInvalid(
+            f"the draft cannot be approved yet: {missing_message(loaded.missing)}"
+        )
+    entry = loaded.entry
     chosen = target_catalog(location, entry, catalog)
     target = paths.path(chosen, trait_id)
     if target.exists() and target.resolve() != source.resolve() and not overwrite:
@@ -420,18 +644,37 @@ def read_run(folder: Path) -> RunRecord:
     return RunRecord.model_validate_json((folder / "run.json").read_text("utf-8"))
 
 
+def run_researched(folder: Path, record: RunRecord) -> bool:
+    """Whether a redraft has this saved run's research to read: every search
+    was made. A run saved before the ``researched`` flag existed counts when
+    it wrote a draft or was killed while drafting (it was saved at that point,
+    without a completion time)."""
+    return (
+        record.researched
+        or (folder / "draft.json").is_file()
+        or record.completed_at is None
+    )
+
+
 def list_runs(paths: CuratorPaths, trait_id: str) -> list[RunSummary]:
     """The trait's saved runs, newest first; an unreadable run is skipped."""
     paths.path("drafts", trait_id)  # a plain trait id, or EntryNotFound
     summaries = []
+    records: dict[str, tuple[Path, RunRecord]] = {}
     folders = paths.runs_dir.glob(f"{trait_id}-*") if paths.runs_dir.is_dir() else []
     for folder in folders:
         try:
             record = read_run(folder)
         except (OSError, ValueError):
             continue
-        if record.trait_id != trait_id:
-            continue  # "eye_color-..." also matches "eye_color_shade-..."
+        if record.trait_id == trait_id:  # "eye_color-..." matches "eye_color_shade-"
+            records[record.run_id] = (folder, record)
+    # A run going on here: its live record, also before it saved a run.json.
+    for going in list(RUNNING.values()):
+        if going.trait_id == trait_id:
+            records[going.run_id] = (paths.runs_dir / going.run_id, going.record)
+    for run_id, (folder, record) in records.items():
+        active = RUNNING.get(run_id)
         draft = folder / "draft.json"
         sections = 0
         if draft.is_file():
@@ -448,18 +691,79 @@ def list_runs(paths: CuratorPaths, trait_id: str) -> list[RunSummary]:
                 drafter=record.drafter,
                 # A run whose model failed was drafted by the template.
                 model=(
-                    record.llm.model if record.drafter == "llm" and record.llm else None
+                    record.llm.model
+                    if record.drafter == "llm" and record.llm
+                    else active.model if active is not None else None
                 ),
                 sections=sections,
                 template_slots=record.tally.get("slots_template", 0),
                 has_draft=draft.is_file(),
                 finished=record.completed_at is not None,
-                drafting=record.run_id in RUNNING,
+                # A run still going says so itself; a saved one by the rule.
+                researched=(
+                    record.researched
+                    if active is not None
+                    else run_researched(folder, record)
+                ),
+                drafting=active is not None,
                 error=record.error,
                 metrics=record.metrics,
+                status=run_status(record, active is not None),
+                warning_count=len(record.warnings),
+                check_errors=sum(c.level == "error" for c in record.checks),
+                check_warnings=sum(c.level == "warning" for c in record.checks),
             )
         )
     return sorted(summaries, key=lambda summary: summary.started_at, reverse=True)
+
+
+def run_status(record: RunRecord, running: bool) -> RunStatus:
+    if running:
+        return "running"
+    if record.cancelled:
+        return "cancelled"
+    if record.error or record.completed_at is None:
+        return "failed"  # an error, or stopped without one (killed)
+    if record.warnings or record.checks:
+        return "warnings"
+    return "ok"
+
+
+def active_runs() -> list[ActiveRunInfo]:
+    """The runs going on in this API, oldest first."""
+    return sorted(
+        (
+            ActiveRunInfo(
+                run_id=active.run_id,
+                kind=active.kind,
+                trait_id=active.trait_id,
+                trait_name=active.trait_name,
+                model=active.model,
+                started_at=active.started_at,
+                step=active.step,
+                cancelling=active.cancel.is_set(),
+            )
+            for active in list(RUNNING.values())
+        ),
+        key=lambda info: info.started_at,
+    )
+
+
+def run_record(paths: CuratorPaths, run_id: str) -> RunRecord:
+    """A run's full record: live while it runs here, else its run.json."""
+    active = RUNNING.get(run_id)
+    if active is not None:
+        for _ in range(3):  # its thread may change a dict during the copy
+            try:
+                return active.record.model_copy(deep=True)
+            except RuntimeError:
+                continue
+        return active.record
+    folder = run_path(paths, run_id)
+    try:
+        return read_run(folder)
+    except (OSError, ValueError) as error:
+        raise EntryInvalid(f"run {run_id}: run.json is unreadable") from error
 
 
 def run_draft(paths: CuratorPaths, run_id: str) -> TraitEntry:
@@ -470,9 +774,16 @@ def run_draft(paths: CuratorPaths, run_id: str) -> TraitEntry:
 
 
 def use_run_draft(paths: CuratorPaths, run_id: str) -> EntrySummary:
-    """Copy a run's draft over the trait's draft in the drafts folder."""
+    """Copy a run's draft over the trait's draft in the drafts folder; never
+    over a manual draft, nor over a file that cannot be read (it may be one)."""
     entry = run_draft(paths, run_id)
     target = paths.path("drafts", entry.id)
+    if target.exists() and draft_method(target) != "pipeline":
+        raise EntryConflict(
+            f"drafts/{entry.id}.json is a manual draft or cannot be read: "
+            "pipeline output only replaces a pipeline draft (delete the file "
+            "first to use this draft)"
+        )
     write_entry(target, entry)
     return get_entry(paths, "drafts", entry.id).summary
 

@@ -288,11 +288,17 @@
 }
 
 @utility ui-panel-error {
-  @apply rounded-md border border-danger-line-strong bg-danger-strong p-md text-sm text-danger-content-strong shadow-box;
+  @apply rounded-md border border-danger-line-strong bg-danger-strong p-md text-sm text-danger-content-strong shadow-box wrap-anywhere;
 }
 
+/* A long list inside a panel: capped height, its own themed scroll. */
+@utility ui-scroll-area {
+  @apply max-h-96 overflow-y-auto overscroll-contain pr-2xs;
+}
+
+/* Rendered in a portal; useFloating sets its fixed position and width. */
 @utility ui-tooltip-panel {
-  @apply pointer-events-none absolute bottom-[calc(100%+0.5rem)] left-1/2 z-50 hidden w-tooltip -translate-x-1/2 rounded-xl border border-border bg-app px-3 py-2 text-left text-xs leading-regular text-content-subtle shadow-box group-hover/tooltip:block group-focus-within/tooltip:block;
+  @apply fixed top-0 left-0 z-70 w-tooltip cursor-default rounded-xl border border-border bg-app px-3 py-2 text-left text-xs leading-regular text-content-subtle shadow-box wrap-anywhere;
 }
 
 @utility ui-empty-state {
@@ -302,6 +308,11 @@
 /* Cards */
 @utility ui-card-link {
   @apply flex flex-col justify-between ui-panel-gradient ui-interactive-lift hover:border-brand-line hover:shadow-button;
+}
+
+/* The same card without a link (the curator preview's marker cards). */
+@utility ui-card-static {
+  @apply flex flex-col justify-between ui-panel-gradient;
 }
 
 @utility ui-card-link-sm {
@@ -351,6 +362,32 @@
   @apply size-8 flex items-center justify-center border border-border rounded-full ui-transition;
 }
 
+/* A small fold inside a panel: a <details> with the arrow the editor's
+   groups use, which turns when the fold is open. */
+@utility ui-fold {
+  & > summary {
+    display: flex;
+    cursor: pointer;
+    list-style: none;
+    align-items: center;
+    gap: var(--spacing-2xs);
+  }
+
+  & > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  & > summary::before {
+    content: '▸';
+    color: var(--color-content-faint);
+    transition: transform 150ms;
+  }
+
+  &[open] > summary::before {
+    transform: rotate(90deg);
+  }
+}
+
 /* Flow */
 @utility ui-flow-step {
   @apply rounded-sm border border-border bg-surface-overlay-muted p-md min-w-40 flex-1;
@@ -391,6 +428,11 @@
   @apply border border-border-strong bg-surface-overlay text-content hover:border-brand-line hover:text-content-accent;
 }
 
+/* The secondary button for something that cannot be undone. */
+@utility ui-button-danger {
+  @apply border border-danger-line-strong bg-danger-strong text-danger-content-strong hover:border-danger-content-strong;
+}
+
 @utility ui-icon-button {
   @apply ui-button-secondary cursor-pointer inline-flex px-xs py-xs shrink-0 items-center justify-center rounded-xs;
 }
@@ -406,6 +448,102 @@
 
 @utility ui-search-input {
   @apply w-full rounded-xs border border-border-strong bg-app-elevated px-md py-sm text-sm text-content outline-none ui-transition focus:border-brand-line focus:bg-app-surface;
+}
+
+/* A text box that grows with its text (TextArea sets the height) up to
+   14rem, then scrolls; no drag handle. */
+@utility ui-textarea {
+  @apply ui-search-input max-h-56 resize-none overflow-y-auto font-normal leading-regular;
+}
+
+/* One checkbox everywhere: rounded, strong border, orange fill and a check
+   mark when ticked, orange focus ring, faded when disabled. */
+@utility ui-checkbox {
+  @apply inline-grid size-4 shrink-0 cursor-pointer place-content-center rounded-[0.3rem] border border-content-faint bg-app-elevated ui-transition enabled:hover:border-brand;
+  appearance: none;
+  margin: 0;
+
+  &::before {
+    content: '';
+    width: 0.6rem;
+    height: 0.6rem;
+    background: var(--color-content-inverse);
+    clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+    transform: scale(0);
+    transition: transform 120ms ease-in-out;
+  }
+
+  &:checked {
+    border-color: var(--color-brand);
+    background: var(--color-brand);
+  }
+
+  &:checked::before {
+    transform: scale(1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  /* High-contrast mode drops backgrounds: show the system checkbox there. */
+  @media (forced-colors: active) {
+    appearance: auto;
+
+    &::before {
+      display: none;
+    }
+  }
+}
+
+/* The round twin of the checkbox: an orange ring and dot when chosen. */
+@utility ui-radio {
+  @apply inline-grid size-4 shrink-0 cursor-pointer place-content-center rounded-full border border-content-faint bg-app-elevated ui-transition enabled:hover:border-brand;
+  appearance: none;
+  margin: 0;
+
+  &::before {
+    content: '';
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    background: var(--color-brand);
+    transform: scale(0);
+    transition: transform 120ms ease-in-out;
+  }
+
+  &:checked {
+    border-color: var(--color-brand);
+  }
+
+  &:checked::before {
+    transform: scale(1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  /* High-contrast mode drops backgrounds: show the system radio there. */
+  @media (forced-colors: active) {
+    appearance: auto;
+
+    &::before {
+      display: none;
+    }
+  }
 }
 
 .ui-search-input::-webkit-search-cancel-button {
@@ -457,12 +595,27 @@
   @apply min-w-0 flex-1 truncate;
 }
 
+/* Rendered in a portal; useFloating sets its fixed position, width and
+   (near the screen edge) its height, so a long menu scrolls. */
 @utility ui-dropdown-menu {
-  @apply absolute left-0 right-0 top-[calc(100%+0.5rem)] z-60 grid gap-4xs rounded-sm border border-border-strong bg-app-elevated p-4xs shadow-box backdrop-blur-sm;
+  @apply fixed top-0 left-0 z-60 grid max-h-80 gap-4xs overflow-y-auto overscroll-contain rounded-sm border border-border-strong bg-app-elevated p-4xs shadow-box backdrop-blur-sm;
 }
 
 @utility ui-dropdown-option {
-  @apply flex items-center justify-between gap-sm rounded-xs px-md py-sm text-left text-sm font-semibold text-content-subtle ui-transition hover:bg-brand-soft hover:text-content focus:bg-brand-soft focus:text-content;
+  @apply flex cursor-pointer items-center justify-between gap-sm rounded-xs px-md py-sm text-left text-sm font-semibold text-content-subtle ui-transition;
+}
+
+/* The option the arrow keys or the mouse are on. */
+@utility ui-dropdown-option-active {
+  @apply bg-brand-soft text-content;
+}
+
+@utility ui-dropdown-option-disabled {
+  @apply cursor-not-allowed text-content-faint;
+}
+
+@utility ui-dropdown-option-note {
+  @apply mt-4xs block text-xs font-normal leading-regular text-content-faint;
 }
 
 @utility ui-dropdown-option-selected {

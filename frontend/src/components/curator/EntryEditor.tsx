@@ -1,8 +1,22 @@
-import { type FormEvent, useId, useState } from 'react';
+import { useId, useState } from 'react';
 
+import { FieldLinksContext } from '../../context/FieldLinksContext';
 import type { EntryUpdate } from '../../hooks/useCuratorEntry';
-import type { EntrySection, EvidenceLevel, TraitEntry } from '../../types/api';
+import useEntryLinks from '../../hooks/useEntryLinks';
+import type { EvidenceLevel, TraitEntry } from '../../types/api';
+import {
+  OUTCOME_FIELDS,
+  coverageOf,
+  movedOrder,
+  reorderLinks,
+} from '../../utils/entryFields';
+import { capitalize } from '../../utils/formatLabels';
+import { isWide } from '../../utils/screen';
 import Button from '../Button';
+import Dropdown from '../Dropdown';
+import { Field, FoldGroup, ItemTools, LinkButton } from './EditorParts';
+import GroupFindings from './GroupFindings';
+import SectionsEditor from './SectionsEditor';
 
 // The run sets the level from a GWAS hit or the papers; the curator may
 // correct it before approving.
@@ -10,27 +24,23 @@ const evidenceLevels: EvidenceLevel[] = ['strong', 'moderate', 'limited'];
 
 type Props = {
   entry: TraitEntry;
-  isDirty: boolean;
-  isSaving: boolean;
-  saveErrors: string[];
   onChange: (update: EntryUpdate) => void;
-  onSave: () => void;
 };
+
+type GroupId = 'basics' | 'texts' | 'results' | 'markers' | 'limitations';
+const GROUPS: GroupId[] = [
+  'basics',
+  'texts',
+  'results',
+  'markers',
+  'limitations',
+];
 
 type TextSlot =
   | 'description'
   | 'simple_summary'
   | 'technical_summary'
   | 'model_limit_summary';
-type LayerGroup = keyof TraitEntry['texts']['layers'];
-type SectionGroup = LayerGroup | 'practical_takeaway' | 'research_spotlight';
-type OutcomeSlot =
-  | 'label'
-  | 'headline'
-  | 'headline_tooltip'
-  | 'card_tooltip'
-  | 'outcome_summary';
-type MeaningSlot = 'meaning' | 'effect';
 
 const textSlots: { key: TextSlot; label: string }[] = [
   { key: 'description', label: 'Description' },
@@ -39,105 +49,46 @@ const textSlots: { key: TextSlot; label: string }[] = [
   { key: 'model_limit_summary', label: 'Model limit summary' },
 ];
 
-const sectionGroups: { key: SectionGroup; label: string }[] = [
-  { key: 'simple', label: 'Simple layer' },
-  { key: 'genetic', label: 'Genetic layer' },
-  { key: 'technical', label: 'Technical layer' },
-  { key: 'practical_takeaway', label: 'Practical takeaway' },
-  { key: 'research_spotlight', label: 'Research spotlight' },
-];
+const outcomeLabels: Record<(typeof OUTCOME_FIELDS)[number], string> = {
+  label: 'Label',
+  headline: 'Headline',
+  headline_tooltip: 'Headline tooltip',
+  card_tooltip: 'Card tooltip',
+  outcome_summary: 'Outcome summary',
+};
 
-const outcomeSlots: { key: OutcomeSlot; label: string; rows: number }[] = [
-  { key: 'label', label: 'Label', rows: 1 },
-  { key: 'headline', label: 'Headline', rows: 2 },
-  { key: 'headline_tooltip', label: 'Headline tooltip', rows: 2 },
-  { key: 'card_tooltip', label: 'Card tooltip', rows: 2 },
-  { key: 'outcome_summary', label: 'Outcome summary', rows: 3 },
-];
-
-function isLayer(group: SectionGroup): group is LayerGroup {
-  return group === 'simple' || group === 'genetic' || group === 'technical';
-}
-
-function sectionsOf(entry: TraitEntry, group: SectionGroup): EntrySection[] {
-  return isLayer(group) ? entry.texts.layers[group] : entry.texts[group];
-}
-
-function withSections(
-  entry: TraitEntry,
-  group: SectionGroup,
-  sections: EntrySection[],
-): TraitEntry {
-  if (isLayer(group)) {
-    return {
-      ...entry,
-      texts: {
-        ...entry.texts,
-        layers: { ...entry.texts.layers, [group]: sections },
-      },
-    };
-  }
-
-  return { ...entry, texts: { ...entry.texts, [group]: sections } };
-}
-
-function splitList(text: string, separator: string) {
-  return text
-    .split(separator)
-    .map((item) => item.trim())
-    .filter((item) => item.length > 0);
-}
-
-function citesNote(findingIds: string[] | undefined) {
-  return findingIds && findingIds.length > 0
-    ? `cites ${findingIds.join(', ')}`
-    : '';
-}
-
-function TextField({
-  label,
-  value,
-  rows = 3,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  rows?: number;
-  onChange: (value: string) => void;
-}) {
-  const id = useId();
-
-  return (
-    <div className="ui-filter-label">
-      <label htmlFor={id}>{label}</label>
-      <textarea
-        id={id}
-        className="ui-search-input resize-y font-normal leading-regular"
-        rows={rows}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </div>
+// A pipeline entry's wording. Its markers, alleles and rules come from the
+// seed: change the seed and run again. Sections can be added, removed and
+// moved, and every field can be linked to a source or a place in one.
+function EntryEditor({ entry, onChange }: Props) {
+  const ids = useId();
+  // On a wide screen the short groups start open and the long ones (texts,
+  // markers, limitations) folded; on a phone everything starts folded.
+  const [open, setOpen] = useState<Record<GroupId, boolean>>(
+    () =>
+      Object.fromEntries(
+        GROUPS.map((group) => [
+          group,
+          isWide() && (group === 'basics' || group === 'results'),
+        ]),
+      ) as Record<GroupId, boolean>,
   );
-}
-
-function EntryEditor({
-  entry,
-  isDirty,
-  isSaving,
-  saveErrors,
-  onChange,
-  onSave,
-}: Props) {
-  // Keywords and limitations are typed as text and parsed into lists, so the
-  // field keeps a separator the curator is still typing after.
+  // Keywords are typed as text, so the field keeps a comma being typed.
   const [keywordsText, setKeywordsText] = useState(() =>
     entry.keywords.join(', '),
   );
-  const [limitationsText, setLimitationsText] = useState(() =>
-    entry.limitations.join('\n'),
-  );
+  const links = useEntryLinks(entry, onChange);
+  const findings = entry.evidence.findings.map((finding) => ({
+    id: finding.id,
+    name: links.nameOf(finding.id),
+  }));
+  const coverage = coverageOf(entry);
   const interpretation = entry.interpretation;
+  const allOpen = GROUPS.every((group) => open[group]);
+
+  function toggle(group: GroupId) {
+    setOpen((current) => ({ ...current, [group]: !current[group] }));
+  }
 
   function setText(key: TextSlot, value: string) {
     onChange((current) => ({
@@ -146,49 +97,45 @@ function EntryEditor({
     }));
   }
 
-  function setSection(
-    group: SectionGroup,
-    index: number,
-    field: 'title' | 'body',
-    value: string,
+  function setOutcome(
+    key: string,
+    change: Partial<{
+      label: string;
+      headline: string;
+      headline_tooltip: string;
+      card_tooltip: string;
+      outcome_summary: string;
+      finding_ids: string[];
+    }>,
   ) {
-    onChange((current) =>
-      withSections(
-        current,
-        group,
-        sectionsOf(current, group).map((section, position) =>
-          position === index ? { ...section, [field]: value } : section,
-        ),
-      ),
-    );
-  }
-
-  function setOutcome(key: string, field: OutcomeSlot, value: string) {
     onChange((current) => ({
       ...current,
       interpretation: {
         ...current.interpretation,
         outcomes: {
           ...current.interpretation.outcomes,
-          [key]: { ...current.interpretation.outcomes[key], [field]: value },
+          [key]: { ...current.interpretation.outcomes[key], ...change },
         },
       },
     }));
   }
 
-  function setMarkerSummary(index: number, value: string) {
+  function setMarker(
+    index: number,
+    change: Partial<{ summary: string; finding_ids: string[] }>,
+  ) {
     onChange((current) => ({
       ...current,
       markers: current.markers.map((marker, position) =>
-        position === index ? { ...marker, summary: value } : marker,
+        position === index ? { ...marker, ...change } : marker,
       ),
     }));
   }
 
   function setMeaning(
     markerIndex: number,
-    meaningIndex: number,
-    field: MeaningSlot,
+    genotype: string,
+    field: 'meaning' | 'effect',
     value: string,
   ) {
     onChange((current) => ({
@@ -198,315 +145,368 @@ function EntryEditor({
           ? marker
           : {
               ...marker,
-              genotype_meanings: marker.genotype_meanings.map(
-                (meaning, meaningPosition) =>
-                  meaningPosition === meaningIndex
-                    ? { ...meaning, [field]: value }
-                    : meaning,
+              genotype_meanings: marker.genotype_meanings.map((meaning) =>
+                meaning.genotype === genotype
+                  ? { ...meaning, [field]: value }
+                  : meaning,
               ),
             },
       ),
     }));
   }
 
-  function handleKeywords(text: string) {
-    setKeywordsText(text);
-    onChange((current) => ({ ...current, keywords: splitList(text, ',') }));
-  }
-
-  function handleLimitations(text: string) {
-    setLimitationsText(text);
+  function reorderLimitations(order: number[]) {
     onChange((current) => ({
       ...current,
-      limitations: splitList(text, '\n'),
+      limitations: order.map((old) => current.limitations[old]),
+      citations: reorderLinks(current.citations ?? {}, 'limitations', order),
     }));
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (isDirty && !isSaving) {
-      onSave();
-    }
-  }
-
   return (
-    <form onSubmit={handleSubmit}>
-      {/* Disabled while saving: the saved answer replaces the draft, so text
-          typed in the meantime would be lost. */}
-      <fieldset
-        className="grid min-w-0 gap-xl"
-        disabled={isSaving}
-        aria-busy={isSaving}
-      >
-        <div className="ui-panel">
-          <div className="flex flex-wrap items-start justify-between gap-sm">
-            <div>
-              <p className="ui-eyebrow">edit</p>
-              <h2 className="ui-section-title">Wording</h2>
-              <p className="ui-item-body">
-                Only the wording and the evidence level are editable here. The
-                name, category, genes, alleles, placements, rules, sources,
-                findings and each section&apos;s cited finding ids are shown for
-                reference and stay as they are; change those in the JSON file.
-              </p>
-            </div>
-            <div className="flex items-center gap-sm">
-              <span className="ui-detail-note" role="status">
-                {isSaving
-                  ? 'Saving...'
-                  : isDirty
-                    ? 'Unsaved edits'
-                    : 'No unsaved edits'}
-              </span>
-              <Button type="submit" disabled={!isDirty || isSaving}>
-                {isSaving ? 'Saving...' : 'Save'}
-              </Button>
-            </div>
-          </div>
+    <FieldLinksContext.Provider value={links.context}>
+      <div className="grid min-w-0 gap-md">
+        <div className="ui-panel flex flex-wrap items-center gap-sm p-md">
+          <p className="ui-item-body mt-0 w-full min-w-0 sm:w-auto sm:flex-1">
+            The wording, the evidence level and the sections are edited here.
+            Markers, alleles and rules come from the seed: change the seed and
+            run again.
+          </p>
+          <span className="ui-detail-note">
+            Linked: {coverage.linked} of {coverage.total} fields
+          </span>
+          <Button
+            variant="secondary"
+            onClick={() =>
+              setOpen(
+                Object.fromEntries(
+                  GROUPS.map((group) => [group, !allOpen]),
+                ) as Record<GroupId, boolean>,
+              )
+            }
+          >
+            {allOpen ? 'Fold all' : 'Expand all'}
+          </Button>
+        </div>
 
-          {saveErrors.length > 0 ? (
-            <div className="ui-panel-error mt-md" role="alert">
-              <p className="font-semibold">The entry was not saved.</p>
-              <ul className="mt-2xs grid gap-4xs">
-                {saveErrors.map((problem, index) => (
-                  <li key={`${index}-${problem}`}>{problem}</li>
+        <FoldGroup
+          id="basics"
+          title="Basics"
+          summary="name, keywords, evidence level and why"
+          open={open.basics}
+          onToggle={() => toggle('basics')}
+        >
+          <Field
+            label="Name"
+            rows={1}
+            path="name"
+            value={entry.name}
+            onChange={(name) => onChange((current) => ({ ...current, name }))}
+          />
+          <Field
+            label="Keywords (comma-separated)"
+            rows={1}
+            path="keywords"
+            value={keywordsText}
+            onChange={(text) => {
+              setKeywordsText(text);
+              onChange((current) => ({
+                ...current,
+                keywords: text
+                  .split(',')
+                  .map((word) => word.trim())
+                  .filter(Boolean),
+              }));
+            }}
+          />
+          <div className="ui-filter-label" data-path="evidence_level">
+            <div className="flex items-center justify-between gap-2xs">
+              <label htmlFor={`${ids}-level`}>Evidence level</label>
+              <LinkButton path="evidence_level" label="Evidence level" />
+            </div>
+            <Dropdown
+              id={`${ids}-level`}
+              value={entry.evidence_level}
+              onChange={(value) =>
+                onChange((current) => ({ ...current, evidence_level: value }))
+              }
+              options={evidenceLevels.map((level) => ({
+                value: level,
+                label: capitalize(level),
+              }))}
+            />
+          </div>
+          <Field
+            label="Evidence note (why this level)"
+            path="evidence_rationale"
+            value={entry.evidence_rationale}
+            onChange={(value) =>
+              onChange((current) => ({
+                ...current,
+                evidence_rationale: value,
+              }))
+            }
+          />
+        </FoldGroup>
+
+        <FoldGroup
+          id="texts"
+          title="Texts"
+          count={
+            entry.texts.layers.simple.length +
+            entry.texts.layers.genetic.length +
+            entry.texts.layers.technical.length +
+            entry.texts.practical_takeaway.length +
+            entry.texts.research_spotlight.length
+          }
+          summary="description, summaries and the sections of every layer"
+          open={open.texts}
+          onToggle={() => toggle('texts')}
+        >
+          {textSlots.map((slot) => (
+            <Field
+              key={slot.key}
+              label={slot.label}
+              path={`texts.${slot.key}`}
+              value={entry.texts[slot.key]}
+              onChange={(value) => setText(slot.key, value)}
+            />
+          ))}
+          <SectionsEditor
+            entry={entry}
+            onChange={onChange}
+            findings={findings}
+          />
+        </FoldGroup>
+
+        <FoldGroup
+          id="results"
+          title="Results"
+          count={Object.keys(interpretation.outcomes).length}
+          summary={
+            interpretation.strategy === 'decision_table'
+              ? `primary marker ${interpretation.primary_marker}`
+              : 'educational: one result for everyone'
+          }
+          open={open.results}
+          onToggle={() => toggle('results')}
+        >
+          {interpretation.strategy === 'decision_table' ? (
+            <div className="grid gap-2xs" data-path="rules">
+              <p className="ui-detail-note">
+                Rules (from the seed), each with its 🔗:
+              </p>
+              <ul className="flex flex-wrap gap-sm">
+                {interpretation.rules.map((rule) => (
+                  <li
+                    key={rule.genotype}
+                    className="ui-pill flex items-center gap-2xs py-4xs text-xs"
+                    data-path={`rules.${rule.genotype}`}
+                  >
+                    <span className="font-mono">
+                      {rule.genotype} →{' '}
+                      {interpretation.outcomes[rule.outcome]?.label ||
+                        rule.outcome}
+                    </span>
+                    <LinkButton
+                      path={`rules.${rule.genotype}`}
+                      label={`rule for ${rule.genotype}`}
+                    />
+                  </li>
                 ))}
               </ul>
             </div>
-          ) : null}
-
-          <div className="mt-lg grid gap-md">
-            <TextField
-              label="Keywords (comma-separated)"
-              rows={2}
-              value={keywordsText}
-              onChange={handleKeywords}
-            />
-            <label className="ui-filter-label">
-              <span>Evidence level</span>
-              <select
-                className="ui-search-input font-normal"
-                value={entry.evidence_level}
-                onChange={(event) =>
-                  onChange((current) => ({
-                    ...current,
-                    evidence_level: event.target.value as EvidenceLevel,
-                  }))
-                }
-              >
-                {evidenceLevels.map((level) => (
-                  <option key={level} value={level}>
-                    {level}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <TextField
-              label="Evidence note (why this level)"
-              value={entry.evidence_rationale}
-              onChange={(value) =>
-                onChange((current) => ({
-                  ...current,
-                  evidence_rationale: value,
-                }))
-              }
-            />
-            {textSlots.map((slot) => (
-              <TextField
-                key={slot.key}
-                label={slot.label}
-                value={entry.texts[slot.key]}
-                onChange={(value) => setText(slot.key, value)}
-              />
-            ))}
-          </div>
-        </div>
-
-        {sectionGroups.map((group) => (
-          <div key={group.key} className="ui-panel">
-            <p className="ui-eyebrow">sections</p>
-            <h2 className="ui-section-title">{group.label}</h2>
-            <div className="mt-lg grid gap-md">
-              {sectionsOf(entry, group.key).map((section, index) => (
-                <div key={index} className="ui-panel-subtle grid gap-sm">
-                  <TextField
-                    label={`Section ${index + 1} title`}
-                    rows={1}
-                    value={section.title}
-                    onChange={(value) =>
-                      setSection(group.key, index, 'title', value)
-                    }
-                  />
-                  <TextField
-                    label="Body"
-                    rows={4}
-                    value={section.body}
-                    onChange={(value) =>
-                      setSection(group.key, index, 'body', value)
-                    }
-                  />
-                  {citesNote(section.finding_ids) ? (
-                    <p className="ui-detail-note">
-                      {citesNote(section.finding_ids)}
-                    </p>
-                  ) : null}
-                </div>
+          ) : (
+            <p className="ui-detail-note">
+              Educational entry: one result and no genotype rules.
+            </p>
+          )}
+          {Object.entries(interpretation.outcomes).map(([key, outcome]) => (
+            <div key={key} className="ui-panel-subtle grid min-w-0 gap-sm">
+              <p className="ui-item-title">
+                {outcome.label || key}{' '}
+                <span className="ui-detail-note">
+                  ({outcome.tone.replace(/_/g, ' ')})
+                </span>
+              </p>
+              {OUTCOME_FIELDS.map((field) => (
+                <Field
+                  key={field}
+                  label={outcomeLabels[field]}
+                  rows={
+                    field === 'label' ? 1 : field === 'outcome_summary' ? 3 : 2
+                  }
+                  path={`outcomes.${key}.${field}`}
+                  value={outcome[field]}
+                  onChange={(value) => setOutcome(key, { [field]: value })}
+                />
               ))}
+              <GroupFindings
+                label={`Findings of ${key}`}
+                ids={outcome.finding_ids ?? []}
+                findings={findings}
+                onChange={(finding_ids) => setOutcome(key, { finding_ids })}
+              />
             </div>
-          </div>
-        ))}
+          ))}
+        </FoldGroup>
 
-        <div className="ui-panel">
-          <p className="ui-eyebrow">
-            interpretation · {interpretation.strategy.replace('_', ' ')}
-          </p>
-          <h2 className="ui-section-title">Outcomes</h2>
-          <p className="ui-item-body">
-            {interpretation.strategy === 'decision_table'
-              ? `Primary marker ${interpretation.primary_marker}. Rules: ${interpretation.rules
-                  .map((rule) => `${rule.genotype} -> ${rule.outcome}`)
-                  .join(', ')}.`
-              : 'Educational entry: one outcome and no genotype rules.'}
-          </p>
-          <div className="mt-lg grid gap-md">
-            {Object.entries(interpretation.outcomes).map(([key, outcome]) => (
-              <div key={key} className="ui-panel-subtle grid gap-sm">
-                <p className="ui-item-title">
-                  {key}{' '}
-                  <span className="ui-detail-note">
-                    ({outcome.tone}
-                    {citesNote(outcome.finding_ids)
-                      ? `, ${citesNote(outcome.finding_ids)}`
-                      : ''}
-                    )
-                  </span>
-                </p>
-                {outcomeSlots.map((slot) => (
-                  <TextField
-                    key={slot.key}
-                    label={slot.label}
-                    rows={slot.rows}
-                    value={outcome[slot.key]}
-                    onChange={(value) => setOutcome(key, slot.key, value)}
-                  />
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="ui-panel">
-          <p className="ui-eyebrow">markers</p>
-          <h2 className="ui-section-title">Genotype wording</h2>
-          <div className="mt-lg grid gap-md">
-            {entry.markers.map((marker, markerIndex) => (
-              <div key={marker.rsid} className="ui-panel-subtle grid gap-sm">
+        <FoldGroup
+          id="markers"
+          title="Markers"
+          count={entry.markers.length}
+          summary="marker summaries and genotype wording"
+          open={open.markers}
+          onToggle={() => toggle('markers')}
+        >
+          {entry.markers.map((marker, markerIndex) => {
+            const where = `markers.${marker.rsid}`;
+            return (
+              <div
+                key={marker.rsid}
+                className="ui-panel-subtle grid min-w-0 gap-sm"
+              >
                 <div>
                   <p className="ui-item-title">
                     {marker.rsid} · {marker.gene}
                   </p>
-                  <p className="ui-detail-note">
+                  <p className="ui-detail-note wrap-anywhere">
                     Alleles {marker.alleles.join('/')}
                     {marker.placements.map(
                       (placement) =>
                         ` · ${placement.genome_build} chr${placement.chromosome}:${placement.position}`,
                     )}
-                    {citesNote(marker.finding_ids)
-                      ? ` · ${citesNote(marker.finding_ids)}`
-                      : ''}
                   </p>
                 </div>
-                <TextField
+                <Field
                   label="Marker summary"
+                  path={`${where}.summary`}
                   value={marker.summary}
-                  onChange={(value) => setMarkerSummary(markerIndex, value)}
+                  onChange={(summary) => setMarker(markerIndex, { summary })}
                 />
-                {marker.genotype_meanings.map((meaning, meaningIndex) => (
+                {marker.genotype_meanings.map((meaning) => (
                   <div
                     key={meaning.genotype}
-                    className="grid gap-sm rounded-sm border border-border p-md md:grid-cols-[6rem_minmax(0,1fr)_minmax(0,12rem)]"
+                    className="grid min-w-0 gap-sm rounded-sm border border-border p-sm md:grid-cols-[5rem_minmax(0,1fr)_minmax(0,1fr)]"
                   >
                     <div>
                       <p className="ui-item-title font-mono">
                         {meaning.genotype}
                       </p>
                       {meaning.outcome ? (
-                        <p className="ui-detail-note">
-                          -&gt; {meaning.outcome}
-                        </p>
+                        <p className="ui-detail-note">→ {meaning.outcome}</p>
                       ) : null}
                     </div>
-                    <TextField
+                    <Field
                       label="Meaning"
                       rows={2}
+                      path={`${where}.genotypes.${meaning.genotype}.meaning`}
                       value={meaning.meaning}
                       onChange={(value) =>
-                        setMeaning(markerIndex, meaningIndex, 'meaning', value)
+                        setMeaning(
+                          markerIndex,
+                          meaning.genotype,
+                          'meaning',
+                          value,
+                        )
                       }
                     />
-                    <TextField
+                    <Field
                       label="Effect"
                       rows={2}
+                      path={`${where}.genotypes.${meaning.genotype}.effect`}
                       value={meaning.effect}
                       onChange={(value) =>
-                        setMeaning(markerIndex, meaningIndex, 'effect', value)
+                        setMeaning(
+                          markerIndex,
+                          meaning.genotype,
+                          'effect',
+                          value,
+                        )
                       }
                     />
                   </div>
                 ))}
+                <GroupFindings
+                  label={`Findings of ${marker.rsid}`}
+                  ids={marker.finding_ids}
+                  findings={findings}
+                  required
+                  onChange={(finding_ids) =>
+                    setMarker(markerIndex, { finding_ids })
+                  }
+                />
               </div>
-            ))}
-          </div>
-        </div>
+            );
+          })}
+        </FoldGroup>
 
-        <div className="ui-panel">
-          <p className="ui-eyebrow">limits</p>
-          <h2 className="ui-section-title">Limitations</h2>
-          <div className="mt-lg">
-            <TextField
-              label="One limitation per line"
-              rows={Math.max(4, entry.limitations.length + 1)}
-              value={limitationsText}
-              onChange={handleLimitations}
-            />
-          </div>
-        </div>
-
-        <div className="ui-panel">
-          <p className="ui-eyebrow">read-only</p>
-          <h2 className="ui-section-title">Sources and findings</h2>
-          <p className="ui-item-body">
-            Evidence is not edited here; the Evidence tab shows it in full.
-          </p>
-          <ul className="mt-lg grid gap-2xs">
-            {entry.evidence.sources.map((source) => (
-              <li
-                key={source.id}
-                className="text-sm leading-regular text-content-subtle"
-              >
-                <span className="font-mono text-xs text-content-faint">
-                  {source.id}
-                </span>{' '}
-                {source.name} · {source.reference}
-              </li>
-            ))}
-          </ul>
-          <ul className="mt-md grid gap-2xs">
-            {entry.evidence.findings.map((finding) => (
-              <li
-                key={finding.id}
-                className="text-sm leading-regular text-content-subtle"
-              >
-                <span className="font-mono text-xs text-content-faint">
-                  {finding.id}
-                </span>{' '}
-                {finding.support} · {finding.statement}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </fieldset>
-    </form>
+        <FoldGroup
+          id="limitations"
+          title="Limitations"
+          count={entry.limitations.length}
+          open={open.limitations}
+          onToggle={() => toggle('limitations')}
+          actions={
+            <Button
+              variant="secondary"
+              onClick={() =>
+                onChange((current) => ({
+                  ...current,
+                  limitations: [...current.limitations, ''],
+                }))
+              }
+            >
+              + Add limitation
+            </Button>
+          }
+        >
+          {entry.limitations.map((limitation, index) => (
+            <div key={index} className="flex min-w-0 items-start gap-sm">
+              <Field
+                className="flex-1"
+                label={`Limitation ${index + 1}`}
+                rows={2}
+                path={`limitations[${index}]`}
+                value={limitation}
+                onChange={(value) =>
+                  onChange((current) => ({
+                    ...current,
+                    limitations: current.limitations.map((item, position) =>
+                      position === index ? value : item,
+                    ),
+                  }))
+                }
+              />
+              <ItemTools
+                index={index}
+                count={entry.limitations.length}
+                name={`limitation ${index + 1}`}
+                canRemove={entry.limitations.length > 1}
+                confirm={
+                  limitation.trim()
+                    ? `Remove limitation ${index + 1}?`
+                    : undefined
+                }
+                onMove={(from, to) =>
+                  reorderLimitations(
+                    movedOrder(entry.limitations.length, from, to),
+                  )
+                }
+                onRemove={(at) =>
+                  reorderLimitations(
+                    entry.limitations
+                      .map((_, position) => position)
+                      .filter((position) => position !== at),
+                  )
+                }
+              />
+            </div>
+          ))}
+        </FoldGroup>
+      </div>
+      {links.popup}
+    </FieldLinksContext.Provider>
   );
 }
 

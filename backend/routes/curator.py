@@ -1,5 +1,6 @@
-"""Curator routes, mounted only when ``WHOAMI_CURATOR=1``: list, read, save and
-approve entries, build a trait's seed from discovery suggestions, and run the
+"""Curator routes, mounted only when ``WHOAMI_CURATOR=1``: list, read, save,
+preview, delete and approve entries, write a manual draft from nothing, build a
+trait's seed from discovery suggestions, and run, follow and cancel the
 research pipeline for one trait."""
 
 from functools import partial
@@ -9,6 +10,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 
 from backend.models.api import (
+    ActiveRunInfo,
     AlleleChoice,
     ApproveRequest,
     ApproveResponse,
@@ -20,7 +22,11 @@ from backend.models.api import (
     EntryDetail,
     EntryLocation,
     EntrySummary,
+    FirstPassResponse,
     ModelInfo,
+    NewDraftRequest,
+    PreviewRequest,
+    PreviewResponse,
     RedraftRequest,
     RefSnpInfo,
     ResearchRequest,
@@ -32,6 +38,7 @@ from backend.models.api import (
 from backend.models.trait import TraitEntry, all_genotypes
 from backend.services import curator
 from backend.services.catalog import Catalog, load_catalog
+from backend.services.preview import preview
 from backend.services.research import models as models_module
 from backend.services.research import refsnp
 from backend.services.research.assemble import palindromic_warning, studied_alleles
@@ -41,7 +48,9 @@ from backend.services.research.run import (
     LOCAL_BUSY,
     RUNNING,
     LocalModelBusy,
+    cancel_run,
     default_fetch,
+    draft_method,
     holding_local_model,
     is_local,
     local_model_busy,
@@ -101,7 +110,9 @@ async def list_entries() -> list[EntrySummary]:
 def _http_error(error: curator.CuratorError) -> HTTPException:
     if isinstance(error, curator.EntryNotFound):
         return HTTPException(404, str(error))
-    if isinstance(error, (curator.ApprovalConflict, curator.EntryChanged)):
+    if isinstance(
+        error, (curator.ApprovalConflict, curator.EntryChanged, curator.EntryConflict)
+    ):
         return HTTPException(409, str(error))
     return HTTPException(422, str(error))
 
@@ -110,6 +121,51 @@ def _reload_catalog(request: Request, name: CatalogName, root: Path) -> None:
     """The served catalog picks up a written file without a restart."""
     _catalogs(request)  # 503 when the app has not started
     request.state.catalogs[name] = load_catalog(name, root)
+
+
+@router.post("/entries/drafts", response_model=EntryDetail, status_code=201)
+async def create_draft(body: NewDraftRequest) -> EntryDetail:
+    """A new, empty manual draft; 409 when the trait already has a draft."""
+    try:
+        return await run_in_threadpool(
+            curator.create_draft, _paths(), body.trait_id, body.name, body.category
+        )
+    except curator.CuratorError as error:
+        raise _http_error(error) from error
+
+
+@router.delete("/entries/drafts/{trait_id}", status_code=204)
+async def delete_draft(trait_id: str, expected_sha256: str) -> None:
+    """Delete a draft for good (no trash folder). ``expected_sha256`` is the
+    hash the page showed; 409 when the file changed since."""
+    try:
+        await run_in_threadpool(
+            curator.delete_draft, _paths(), trait_id, expected_sha256
+        )
+    except curator.CuratorError as error:
+        raise _http_error(error) from error
+
+
+@router.post("/entries/drafts/{trait_id}/first-pass", response_model=FirstPassResponse)
+async def take_first_pass(trait_id: str) -> FirstPassResponse:
+    """Copy a complete manual draft to curation/first-pass/manual, once."""
+    try:
+        path = await run_in_threadpool(curator.take_first_pass, _paths(), trait_id)
+    except curator.CuratorError as error:
+        raise _http_error(error) from error
+    return FirstPassResponse(path=str(path))
+
+
+@router.post("/preview", response_model=PreviewResponse)
+async def preview_entry(body: PreviewRequest, request: Request) -> PreviewResponse:
+    """The public pages of an entry as the editor holds it, saved or not. The
+    rsID pages are built with the served catalog of the entry's method."""
+    if (body.entry is None) == (body.draft is None):
+        raise HTTPException(422, "send either a complete entry or a manual draft")
+    # A manual draft is always of the manual method; an entry names its own.
+    method = body.entry.provenance.method if body.entry else "manual"
+    served = _catalogs(request).get(method)
+    return await run_in_threadpool(preview, body.entry, body.draft, served)
 
 
 @router.get("/entries/{location}/{trait_id}", response_model=EntryDetail)
@@ -133,6 +189,7 @@ async def save_entry(
             trait_id,
             body.entry,
             body.expected_sha256,
+            body.draft,
         )
     except curator.CuratorError as error:
         raise _http_error(error) from error
@@ -216,15 +273,21 @@ def _response(record: RunRecord, paths: curator.CuratorPaths) -> ResearchRespons
         return ResearchResponse(run=record, draft=None, message="No draft was written.")
     written = Path(record.draft_path)
     if not _inside(written, paths.drafts_dir):
-        # The drafts folder already had this trait and overwrite was off: the
-        # new draft only exists in the run folder.
+        # The drafts folder already had this trait and overwrite was off, or
+        # it is a manual draft: the new draft only exists in the run folder.
+        kept = paths.drafts_dir / f"{record.trait_id}.json"
+        method = draft_method(kept)
+        why = (
+            "is a manual draft, which pipeline output never replaces"
+            if method == "manual"
+            else "cannot be read as a pipeline draft, so it was kept"
+            if method != "pipeline"
+            else "already existed and was kept"
+        )
         return ResearchResponse(
             run=record,
             draft=None,
-            message=(
-                f"drafts/{record.trait_id}.json already existed and was kept; the "
-                f"new draft is {written}"
-            ),
+            message=f"drafts/{record.trait_id}.json {why}; the new draft is {written}",
         )
     try:
         draft = curator.get_entry(paths, "drafts", record.trait_id).summary
@@ -299,6 +362,35 @@ async def list_runs(trait_id: str) -> list[RunSummary]:
         raise _http_error(error) from error
 
 
+@router.get("/runs/active", response_model=list[ActiveRunInfo])
+async def list_active_runs() -> list[ActiveRunInfo]:
+    """The runs going on in this API now; the page polls it to follow them."""
+    return curator.active_runs()
+
+
+@router.get("/runs/{run_id}", response_model=RunRecord)
+async def read_run(run_id: str) -> RunRecord:
+    """A run's full record (steps, checks, warnings): live while it runs."""
+    try:
+        return await run_in_threadpool(curator.run_record, _paths(), run_id)
+    except curator.CuratorError as error:
+        raise _http_error(error) from error
+
+
+@router.post("/runs/{run_id}/cancel", response_model=ActiveRunInfo)
+async def cancel(run_id: str) -> ActiveRunInfo:
+    """Stop a run at its next check point (a step, a request or a line of the
+    model's reply). While a local model is still loading or reading the
+    prompt, that is its first output. It is recorded as cancelled and writes
+    no draft; its research stays for a redraft."""
+    if not cancel_run(run_id):
+        raise HTTPException(404, f"run {run_id} is not running in this app")
+    found = next((a for a in curator.active_runs() if a.run_id == run_id), None)
+    if found is None:  # it ended in the meantime
+        raise HTTPException(404, f"run {run_id} is not running in this app")
+    return found
+
+
 @router.get("/runs/{run_id}/draft", response_model=TraitEntry)
 async def read_run_draft(run_id: str) -> TraitEntry:
     try:
@@ -318,7 +410,7 @@ async def redraft_run(run_id: str, body: RedraftRequest) -> ResearchResponse:
     except curator.CuratorError as error:
         raise _http_error(error) from error
     try:
-        curator.read_run(folder)
+        saved = curator.read_run(folder)
     except (OSError, ValueError) as error:
         raise HTTPException(
             422, f"run {run_id} cannot be redrafted: its run.json is unreadable"
@@ -326,6 +418,14 @@ async def redraft_run(run_id: str, body: RedraftRequest) -> ResearchResponse:
     if run_id in RUNNING:  # its inputs.json may not be complete yet
         raise HTTPException(
             409, f"run {run_id} is still running; redraft it once it is done"
+        )
+    if not curator.run_researched(folder, saved):
+        # Cancelled or failed during the searches: a redraft would read no
+        # papers and could still write a draft.
+        raise HTTPException(
+            409,
+            f"run {run_id} cannot be redrafted: its searches did not finish; "
+            "start a new run",
         )
     llm = _client(body.model_id)
     _refuse_a_second_local_draft(llm)
@@ -366,8 +466,7 @@ async def use_run_draft(run_id: str) -> EntrySummary:
 
 
 PALINDROMIC_NOTE = (
-    "an A/T or C/G site reads the same on both strands: check this allele "
-    "against dbSNP"
+    "an A/T or C/G site reads the same on both strands: check this allele against dbSNP"
 )
 refsnp_fetch: Fetch = default_fetch  # tests replace it with a fake
 

@@ -16,97 +16,215 @@
     "bitter taste",
     "rs713598"
   ],
-  "evidence_level": "moderate",
-  "evidence_rationale": "Moderate: no genome-wide GWAS association of rs713598 with bitter taste response is listed, but 6 papers name the marker or its gene and the trait, among them Keller and Adise 2016, Berndsen et al. 2016. The GWAS Catalog lookup failed, so the level rests on the papers alone.",
+  "evidence_level": "strong",
+  "evidence_rationale": "Strong: the GWAS Catalog lists a genome-wide association of rs713598 with Bitter taste response (Reed et al. 2010).",
   "texts": {
-    "description": "How bitter taste response differs between people, and what its TAS2R38 marker show.",
-    "simple_summary": "Bitter taste response is determined by the TAS2R38 gene, which makes a protein that helps you taste bitter flavors.",
-    "technical_summary": "Bitter taste response is determined by the TAS2R38 gene, which makes a protein that binds to bitter compounds, triggering a signal in your brain.",
+    "description": "Bitter taste response is a genetic trait that determines how sensitive you are to the bitter taste of certain compounds, like PTC.",
+    "simple_summary": "The TAS2R38 gene controls how sensitive you are to bitter tastes. Some people can barely taste it, while others find it very strong.",
+    "technical_summary": "The TAS2R38 gene encodes a receptor that detects bitter compounds. The rs713598 marker determines if you have the taster or non-taster variant.",
     "model_limit_summary": "This result is based on one marker, rs713598 in TAS2R38. It counts copies of the G allele reported in the included research and does not model other genes, non-genetic factors, severity or risk.",
     "layers": {
       "simple": [
         {
           "title": "When it shows up",
-          "body": "You might notice this when eating foods like broccoli or drinking coffee. Non-tasters might find these foods less intense, while tasters might find them very strong and even unpleasant.",
+          "body": "You might notice this trait when trying PTC or other bitter substances. Non-tasters might barely taste it, while tasters find it intensely unpleasant. Medium tasters fall somewhere in between.",
           "finding_ids": [
-            "f4",
-            "f5"
+            "f5",
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16"
           ]
         },
         {
-          "title": "Common misconceptions",
-          "body": "Some people think that being a taster means you like bitter foods, but often, tasters avoid bitter flavors because they find them too intense. Non-tasters might enjoy bitter foods more, but this isn't always the case.",
+          "title": "Why people notice it",
+          "body": "This trait is often tested in genetics classes and research because it's a clear example of how genetics can affect our senses. People might talk about it when trying new foods or discussing their taste preferences.",
           "finding_ids": [
-            "f4",
-            "f5"
+            "f5",
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16"
+          ]
+        },
+        {
+          "title": "Common misconception",
+          "body": "Some people think that being a non-taster means you can't taste anything bitter. In reality, non-tasters just have a lower sensitivity to bitter tastes, not a complete lack of sensitivity.",
+          "finding_ids": [
+            "f5",
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16"
           ]
         },
         {
           "title": "What it doesn't mean",
-          "body": "Being a non-taster doesn't mean you can't taste other flavors. It just means you might not notice the bitterness as much. Similarly, being a taster doesn't mean you will always dislike bitter foods.",
+          "body": "Being a non-taster doesn't mean you can't enjoy bitter foods or drinks. It just means you might not notice the bitterness as much. Similarly, being a taster doesn't mean you can't enjoy milder bitter flavors.",
           "finding_ids": [
-            "f4",
-            "f5"
+            "f5",
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16"
           ]
         }
       ],
       "genetic": [
         {
           "title": "The marker",
-          "body": "The marker rs713598 has two alleles: C and G. The G allele is linked to being a taster, while the C allele is linked to being a non-taster or medium taster. You have one copy of the G allele, making you a medium taster.",
+          "body": "The rs713598 marker is a specific spot on the TAS2R38 gene. If you have the G variant, you are more likely to be a taster. If you have the C variant, you are more likely to be a non-taster.",
           "finding_ids": [
-            "f4",
-            "f5"
+            "f5",
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16"
           ]
         },
         {
           "title": "What the variant changes",
-          "body": "The G allele changes the gene to produce a more active bitter taste receptor protein, which makes you more sensitive to bitter compounds. The C allele produces a less active protein, making you less sensitive.",
+          "body": "The G variant changes the amino acid sequence of the receptor, making it more sensitive to bitter compounds. This change affects how the receptor interacts with bitter molecules in the mouth.",
           "finding_ids": [
-            "f4",
-            "f5"
+            "f5",
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16"
           ]
         },
         {
-          "title": "How it affects the body",
-          "body": "The more active bitter taste receptor protein in medium tasters sends stronger signals to the brain, making you more sensitive to bitter flavors.",
+          "title": "How it becomes each result",
+          "body": "Having one or two copies of the G variant makes the receptor more sensitive to bitter compounds. This increased sensitivity leads to a stronger perception of bitterness, making you a medium or taster, respectively.",
           "finding_ids": [
-            "f4",
-            "f5"
+            "f5",
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16"
           ]
         },
         {
           "title": "Why this matters",
-          "body": "Understanding your bitter taste response can help you make informed choices about your diet and health.",
+          "body": "Understanding this genetic variation helps explain why some people find bitter foods and drinks more intense than others. It also provides insights into how genetics can influence our sensory experiences.",
           "finding_ids": [
-            "f4",
-            "f5"
+            "f5",
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16"
           ]
         }
       ],
       "technical": [
         {
           "title": "What the protein does",
-          "body": "The bitter taste receptor protein binds to bitter compounds, triggering a signal in the cell that is then sent to the brain, making you aware of the bitter taste. The more active the protein, the stronger the signal.",
+          "body": "The receptor encoded by TAS2R38 detects bitter compounds by binding to them. The G variant of the receptor has a different shape, allowing it to bind more effectively to bitter molecules, leading to a stronger taste perception.",
           "finding_ids": [
-            "f4",
-            "f5"
+            "f5",
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16"
           ]
         },
         {
-          "title": "Why this marker matters",
-          "body": "The G allele of rs713598 is the most significant variant in determining bitter taste sensitivity.",
+          "title": "Why this marker is important",
+          "body": "The rs713598 marker is crucial because it directly influences the function of the bitter taste receptor. Small changes in the receptor's structure can have a big impact on how sensitive you are to bitter tastes.",
           "finding_ids": [
-            "f4",
-            "f5"
+            "f5",
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16"
           ]
         },
         {
           "title": "Other factors",
-          "body": "While the TAS2R38 gene is a major factor, other genes and environmental factors can also influence your bitter taste response. For example, your overall diet and exposure to bitter compounds can affect how you perceive them.",
+          "body": "While the TAS2R38 gene is a significant factor, other genes and environmental factors can also influence your overall taste perception. This means that even if you have the taster variant, you might still find some bitter foods less intense than others.",
           "finding_ids": [
-            "f4",
-            "f5"
+            "f5",
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f13",
+            "f14",
+            "f15",
+            "f16"
           ]
         }
       ]
@@ -114,60 +232,112 @@
     "practical_takeaway": [
       {
         "title": "Daily life",
-        "body": "You might find that you enjoy bitter foods less than others, but this doesn't mean you can't enjoy them.",
+        "body": "If you are a non-taster, you might find that you can eat a wider variety of bitter foods without noticing the bitterness. As a taster, you might avoid bitter foods or use sweeteners to reduce the intensity. Medium tasters often find a balance between the two.",
         "finding_ids": [
-          "f4",
-          "f5"
+          "f5",
+          "f6",
+          "f7",
+          "f8",
+          "f9",
+          "f10",
+          "f11",
+          "f12",
+          "f13",
+          "f14",
+          "f15",
+          "f16"
         ]
       },
       {
         "title": "What it doesn't mean",
-        "body": "You might find that you can enjoy bitter foods in moderation, but you might also find that you avoid them because they are too intense.",
+        "body": "Your overall taste preferences are influenced by many factors, not just this genetic trait.",
         "finding_ids": [
-          "f4",
-          "f5"
+          "f5",
+          "f6",
+          "f7",
+          "f8",
+          "f9",
+          "f10",
+          "f11",
+          "f12",
+          "f13",
+          "f14",
+          "f15",
+          "f16"
         ]
       },
       {
-        "title": "Dietary choices",
-        "body": "You might notice that certain bitter foods and drinks, like dark chocolate or broccoli, taste differently depending on your taste sensitivity. Non-tasters might find these foods less bitter, while tasters might find them more intense. This can influence your food preferences and dietary habits, but it doesn't mean you should change your diet based on your taste sensitivity.",
+        "title": "Taste preferences",
+        "body": "Your taste preferences might be influenced by this genetic trait, but they are also shaped by your environment, culture, and personal experiences. Understanding this can help you appreciate the diversity of tastes in the world.",
         "finding_ids": [
-          "f4",
-          "f5"
+          "f5",
+          "f6",
+          "f7",
+          "f8",
+          "f9",
+          "f10",
+          "f11",
+          "f12",
+          "f13",
+          "f14",
+          "f15",
+          "f16"
         ]
       }
     ],
     "research_spotlight": [
       {
         "title": "Later work",
-        "body": "Keller and Adise (2016) found that polymorphisms in the bitter-taste receptor TAS2R38 explain the majority of phenotypic variation in the PROP phenotype. This work added to the understanding of how genetic variations affect bitter taste perception.",
+        "body": "More recent studies have shown that this genetic variation is not just about PTC tasting. It also influences other bitter compounds and even dietary choices, such as sugar intake (Gervis et al., 2025).",
         "finding_ids": [
-          "f4",
-          "f5"
+          "f5",
+          "f6",
+          "f7",
+          "f8",
+          "f9",
+          "f10",
+          "f11",
+          "f12",
+          "f13",
+          "f14",
+          "f15",
+          "f16"
         ]
       },
       {
         "title": "Why it matters",
-        "body": "It can also help in the development of new flavors and products that cater to different taste preferences.",
+        "body": "Understanding the genetic basis of taste perception can help in developing personalized nutrition plans and dietary recommendations. It also provides insights into the evolution of taste preferences and the role of genetics in shaping our food choices.",
         "finding_ids": [
-          "f4",
-          "f5"
+          "f5",
+          "f6",
+          "f7",
+          "f8",
+          "f9",
+          "f10",
+          "f11",
+          "f12",
+          "f13",
+          "f14",
+          "f15",
+          "f16"
         ]
       },
       {
-        "title": "Beyond the trait",
-        "body": "The study of bitter taste perception is important for understanding the complex interplay between genetics and sensory perception. It can also provide insights into the evolution of taste perception and its role in human behavior and health.",
+        "title": "Broader implications",
+        "body": "This research highlights the complex interplay between genetics and environment in shaping our sensory experiences. It also underscores the importance of considering genetic factors in understanding human behavior and health.",
         "finding_ids": [
-          "f4",
-          "f5"
-        ]
-      },
-      {
-        "title": "Later work (2)",
-        "body": "Since the initial discovery, researchers have continued to explore the broader implications of bitter taste perception. Studies have linked taste sensitivity to health outcomes, such as smoking cessation and obesity. Understanding these connections can help in developing targeted interventions for public health.",
-        "finding_ids": [
-          "f4",
-          "f5"
+          "f5",
+          "f6",
+          "f7",
+          "f8",
+          "f9",
+          "f10",
+          "f11",
+          "f12",
+          "f13",
+          "f14",
+          "f15",
+          "f16"
         ]
       }
     ]
@@ -176,7 +346,7 @@
     {
       "rsid": "rs713598",
       "gene": "TAS2R38",
-      "summary": "The variant linked to being a taster.",
+      "summary": "rs713598 in TAS2R38 is read with the alleles C and G; the research reports its G allele for bitter taste response.",
       "alleles": [
         "C",
         "G"
@@ -215,7 +385,8 @@
       ],
       "finding_ids": [
         "f1",
-        "f3"
+        "f2",
+        "f4"
       ]
     }
   ],
@@ -241,33 +412,36 @@
         "tone": "less_likely",
         "label": "Non-taster",
         "headline": "You are likely a non-taster.",
-        "headline_tooltip": "Your copies of the TAS2R38 gene do not make the bitter taste receptor protein, so you cannot taste bitter compounds as well.",
+        "headline_tooltip": "Your copies of the TAS2R38 gene do not make the receptor sensitive to bitter compounds like PTC.",
         "card_tooltip": "Your rs713598 genotype has no copy of the G allele. Educational, not medical advice.",
-        "outcome_summary": "You might find bitter foods and drinks less intense than others.",
+        "outcome_summary": "You may find bitter foods and drinks less intense, but this doesn't mean you can't enjoy them.",
         "finding_ids": [
-          "f3"
+          "f4",
+          "f2"
         ]
       },
       "one_copy": {
         "tone": "uncertain",
         "label": "Medium taster",
         "headline": "You are likely a medium taster.",
-        "headline_tooltip": "Your rs713598 genotype has one copy of the G allele, and one copy reads differently from both no copies and two copies: \"Medium taster\".",
+        "headline_tooltip": "One copy of the G variant of the TAS2R38 gene makes your taste receptors somewhat sensitive to bitter compounds.",
         "card_tooltip": "Your rs713598 genotype has one copy of the G allele. Educational, not medical advice.",
         "outcome_summary": "For bitter taste response, your result is \"Medium taster\".",
         "finding_ids": [
-          "f3"
+          "f4",
+          "f2"
         ]
       },
       "two_copies": {
         "tone": "likely",
         "label": "Taster",
         "headline": "You are likely a taster.",
-        "headline_tooltip": "Your copies of the variant linked to taster make the bitter taste receptor protein very active, so you can taste bitter compounds strongly.",
+        "headline_tooltip": "Both copies of the G variant of the TAS2R38 gene make your taste receptors very sensitive to bitter compounds like PTC.",
         "card_tooltip": "Your rs713598 genotype has two copies of the G allele. Educational, not medical advice.",
-        "outcome_summary": "You find bitter foods and drinks very intense and might avoid them.",
+        "outcome_summary": "You will likely find bitter foods and drinks very intense and may avoid them.",
         "finding_ids": [
-          "f3"
+          "f4",
+          "f2"
         ]
       },
       "unavailable": {
@@ -302,6 +476,69 @@
         "pmid": "12595690"
       },
       {
+        "id": "pmid_30340375",
+        "name": "Barragán et al. 2018",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/30340375/",
+        "reference": "Nutrients 2018; 10:E1539",
+        "notes": "Bitter, Sweet, Salty, Sour and Umami Taste Perception Decreases with Age: Sex-Specific Analysis, Modulation by Genetic Variants and Taste-Preference Associations in 18 to 80 Year-Old Subjects.",
+        "doi": "10.3390/nu10101539",
+        "pmid": "30340375"
+      },
+      {
+        "id": "pmid_31921309",
+        "name": "Diószegi et al. 2019",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/31921309/",
+        "reference": "Frontiers in genetics 2019; 10:1272",
+        "notes": "Genetic Background of Taste Perception, Taste Preferences, and Its Nutritional Implications: A Systematic Review.",
+        "doi": "10.3389/fgene.2019.01272",
+        "pmid": "31921309"
+      },
+      {
+        "id": "pmid_20675712",
+        "name": "Reed et al. 2010",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/20675712/",
+        "reference": "Human molecular genetics 2010; 19:4278-4285",
+        "notes": "The perception of quinine taste intensity is associated with common genetic variants in a bitter receptor cluster on chromosome 12.",
+        "doi": "10.1093/hmg/ddq324",
+        "pmid": "20675712"
+      },
+      {
+        "id": "pmid_24025627",
+        "name": "Lipchock et al. 2013",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/24025627/",
+        "reference": "The American journal of clinical nutrition 2013; 98:1136-1143",
+        "notes": "Human bitter perception correlates with bitter receptor messenger RNA expression in taste cells.",
+        "doi": "10.3945/ajcn.113.066688",
+        "pmid": "24025627"
+      },
+      {
+        "id": "pmid_26633761",
+        "name": "Joseph et al. 2016",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/26633761/",
+        "reference": "Nursing research 2016; 65:3-12",
+        "notes": "Individual Differences Among Children in Sucrose Detection Thresholds: Relationship With Age, Gender, and Bitter Taste Genotype.",
+        "doi": "10.1097/nnr.0000000000000138",
+        "pmid": "26633761"
+      },
+      {
+        "id": "pmid_15883422",
+        "name": "Timpson et al. 2005",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/15883422/",
+        "reference": "The American journal of clinical nutrition 2005; 81:1005-1011",
+        "notes": "TAS2R38 (phenylthiocarbamide) haplotypes, coronary heart disease traits, and eating behavior in the British Women's Heart and Health Study.",
+        "doi": "10.1093/ajcn/81.5.1005",
+        "pmid": "15883422"
+      },
+      {
+        "id": "pmid_25381313",
+        "name": "Mennella et al. 2015",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/25381313/",
+        "reference": "Chemical senses 2015; 40:17-25",
+        "notes": "\"A spoonful of sugar helps the medicine go down\": bitter masking by sucrose among children and adults.",
+        "doi": "10.1093/chemse/bju053",
+        "pmid": "25381313"
+      },
+      {
         "id": "pmid_27070900",
         "name": "Keller and Adise 2016",
         "url": "https://pubmed.ncbi.nlm.nih.gov/27070900/",
@@ -309,6 +546,15 @@
         "notes": "Variation in the Ability to Taste Bitter Thiourea Compounds: Implications for Food Acceptance, Dietary Intake, and Obesity Risk in Children.",
         "doi": "10.1146/annurev-nutr-071715-050916",
         "pmid": "27070900"
+      },
+      {
+        "id": "pmid_41264845",
+        "name": "Gervis et al. 2025",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/41264845/",
+        "reference": "Diabetes 2025; 74:2444-2454",
+        "notes": "Genetic Variants Increasing TAS2R38 Bitter Taste Receptor Sensitivity Are Associated With Lower Postprandial Glycemia.",
+        "doi": "10.2337/db25-0614",
+        "pmid": "41264845"
       },
       {
         "id": "pmid_27277577",
@@ -335,6 +581,18 @@
       },
       {
         "id": "f2",
+        "source_id": "pmid_20675712",
+        "statement": "In the GWAS Catalog, rs713598 (effect allele not reported) is associated with Bitter taste response (p = 2e-104).",
+        "locator": "GWAS Catalog association 15952, study GCST000746",
+        "support": "supports",
+        "rsid": "rs713598",
+        "allele": null,
+        "phenotype": "Bitter taste response",
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f3",
         "source_id": "pmid_12595690",
         "statement": "Positional cloning of the human quantitative trait locus underlying taste sensitivity to phenylthiocarbamide.",
         "locator": "Title",
@@ -346,7 +604,7 @@
         "quote": null
       },
       {
-        "id": "f3",
+        "id": "f4",
         "source_id": "pmid_12595690",
         "statement": "Curator-declared effect: allele G of rs713598; no copies: Non-taster, one copy: Medium taster, two copies: Taster.",
         "locator": "Curator declaration",
@@ -358,7 +616,67 @@
         "quote": null
       },
       {
-        "id": "f4",
+        "id": "f5",
+        "source_id": "pmid_30340375",
+        "statement": "The TAS2R38-rs713598 was strongly associated with bitter (PROP) taste ( p = 1.38 × 10 -50 ), having a significant interaction with sex ( p = 0.030).",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "The TAS2R38-rs713598 was strongly associated with bitter (PROP) taste ( p = 1.38 × 10 -50 ), having a significant interaction with sex ( p = 0.030)."
+      },
+      {
+        "id": "f6",
+        "source_id": "pmid_31921309",
+        "statement": "Conclusions: Our findings suggest that a significant association exists between TAS2R38 variants (rs713598, rs1726866, rs10246939) and bitter and sweet taste preference.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "Conclusions: Our findings suggest that a significant association exists between TAS2R38 variants (rs713598, rs1726866, rs10246939) and bitter and sweet taste preference."
+      },
+      {
+        "id": "f7",
+        "source_id": "pmid_41264845",
+        "statement": "Genetic Variants Increasing TAS2R38 Bitter Taste Receptor Sensitivity Are Associated With Lower Postprandial Glycemia.",
+        "locator": "Title (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "Genetic Variants Increasing TAS2R38 Bitter Taste Receptor Sensitivity Are Associated With Lower Postprandial Glycemia."
+      },
+      {
+        "id": "f8",
+        "source_id": "pmid_30340375",
+        "statement": "We also measured taste preferences and determined the polymorphisms of the genes taste 2 receptor member 38 (TAS2R38), taste 1 receptor member 2 (TAS2R38) and sodium channel epithelial 1 beta subunit (SCNN1B), as TAS2R38-rs713598, TAS1R2-rs35874116 and SCNN1B-rs239345 respectively.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "We also measured taste preferences and determined the polymorphisms of the genes taste 2 receptor member 38 (TAS2R38), taste 1 receptor member 2 (TAS2R38) and sodium channel epithelial 1 beta subunit (SCNN1B), as TAS2R38-rs713598, TAS1R2-rs35874116 and SCNN1B-rs239345 respectively."
+      },
+      {
+        "id": "f9",
+        "source_id": "pmid_15883422",
+        "statement": "Recent observations have implicated 2 common haplotypes of TAS2R38 in the determination of bitter compound-tasting ability.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "Recent observations have implicated 2 common haplotypes of TAS2R38 in the determination of bitter compound-tasting ability."
+      },
+      {
+        "id": "f10",
         "source_id": "pmid_27277577",
         "statement": "We provide as an example study of the bitterness receptor TAS2R38 and PTC tasting, however these activities are applicable to other SNPs or genomic variants with a direct connection to an observable phenotype.",
         "locator": "Abstract (snippet)",
@@ -370,7 +688,43 @@
         "quote": "We provide as an example study of the bitterness receptor TAS2R38 and PTC tasting, however these activities are applicable to other SNPs or genomic variants with a direct connection to an observable phenotype."
       },
       {
-        "id": "f5",
+        "id": "f11",
+        "source_id": "pmid_24025627",
+        "statement": "At low concentrations, people with the PAV (\"taster\" amino acid sequence) form of TAS2R38 perceive these bitter compounds, whereas most with the AVI (\"nontaster\" amino acid sequence) form do not; heterozygotes (PAV/AVI) show the widest range of bitter perception.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "At low concentrations, people with the PAV (\"taster\" amino acid sequence) form of TAS2R38 perceive these bitter compounds, whereas most with the AVI (\"nontaster\" amino acid sequence) form do not; heterozygotes (PAV/AVI) show the widest range of bitter perception."
+      },
+      {
+        "id": "f12",
+        "source_id": "pmid_26633761",
+        "statement": "Five genetic variants of taste genes were assayed: TAS1R3 and GNAT3 (sweet genes; one variant each) and the bitter receptor gene TAS2R38 (three variants).",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "Five genetic variants of taste genes were assayed: TAS1R3 and GNAT3 (sweet genes; one variant each) and the bitter receptor gene TAS2R38 (three variants)."
+      },
+      {
+        "id": "f13",
+        "source_id": "pmid_25381313",
+        "statement": "To better understand individual differences, adults also rated each solution using a more complex test (general Labeled Magnitude Scale [gLMS]) and were genotyped for the sweet taste receptor gene TAS1R3 and the bitter receptor TAS2R38.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "To better understand individual differences, adults also rated each solution using a more complex test (general Labeled Magnitude Scale [gLMS]) and were genotyped for the sweet taste receptor gene TAS1R3 and the bitter receptor TAS2R38."
+      },
+      {
+        "id": "f14",
         "source_id": "pmid_27070900",
         "statement": "Polymorphisms in the bitter-taste receptor TAS2R38 explain the majority of phenotypic variation in the PROP phenotype.",
         "locator": "Abstract (snippet)",
@@ -380,6 +734,30 @@
         "phenotype": null,
         "population": null,
         "quote": "Polymorphisms in the bitter-taste receptor TAS2R38 explain the majority of phenotypic variation in the PROP phenotype."
+      },
+      {
+        "id": "f15",
+        "source_id": "pmid_24025627",
+        "statement": "Fungiform taste papillae were examined for allele-specific TAS2R38 expression by using quantitative polymerase chain reaction.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "Fungiform taste papillae were examined for allele-specific TAS2R38 expression by using quantitative polymerase chain reaction."
+      },
+      {
+        "id": "f16",
+        "source_id": "pmid_24025627",
+        "statement": "Conclusions We provide evidence that PAV-TAS2R38 expression amount correlates with individual differences in bitter sensory perception and diet.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "Conclusions We provide evidence that PAV-TAS2R38 expression amount correlates with individual differences in bitter sensory perception and diet."
       }
     ]
   },
@@ -392,10 +770,10 @@
   ],
   "provenance": {
     "method": "pipeline",
-    "run_id": "bitter_taste-20261119T111723Z",
+    "run_id": "bitter_taste-20261120T160617Z",
     "generator": "whoami-research/3",
-    "prompt_version": "abca370d5b9d",
-    "drafted_at": "2026-11-19T11:17:23.437041Z",
+    "prompt_version": "3f383c740043",
+    "drafted_at": "2026-11-20T16:06:53.822757Z",
     "notes": null
   },
   "review": {

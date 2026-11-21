@@ -435,6 +435,11 @@ class RunRecord(ResearchModel):
     warnings: list[str] = Field(default_factory=list)
     draft_path: str | None = None
     error: str | None = None
+    # Stopped by the curator (``error`` then says so): no draft was written.
+    cancelled: bool = False
+    # Every request of the run was made: a redraft has its research to read.
+    # False for a run that failed or was cancelled during the searches.
+    researched: bool = False
     suggestions: list[Suggestion] = Field(default_factory=list)
     # The findings whose sentences went into the drafting prompt, in order.
     snippet_ids: list[str] = Field(default_factory=list)

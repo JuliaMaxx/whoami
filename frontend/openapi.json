@@ -541,6 +541,178 @@
         }
       }
     },
+    "/curator/entries/drafts": {
+      "post": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "Create Draft",
+        "description": "A new, empty manual draft; 409 when the trait already has a draft.",
+        "operationId": "create_draft_curator_entries_drafts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/curator/entries/drafts/{trait_id}": {
+      "delete": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "Delete Draft",
+        "description": "Delete a draft for good (no trash folder). ``expected_sha256`` is the\nhash the page showed; 409 when the file changed since.",
+        "operationId": "delete_draft_curator_entries_drafts__trait_id__delete",
+        "parameters": [
+          {
+            "name": "trait_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trait Id"
+            }
+          },
+          {
+            "name": "expected_sha256",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Expected Sha256"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/curator/entries/drafts/{trait_id}/first-pass": {
+      "post": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "Take First Pass",
+        "description": "Copy a complete manual draft to curation/first-pass/manual, once.",
+        "operationId": "take_first_pass_curator_entries_drafts__trait_id__first_pass_post",
+        "parameters": [
+          {
+            "name": "trait_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trait Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirstPassResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/curator/preview": {
+      "post": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "Preview Entry",
+        "description": "The public pages of an entry as the editor holds it, saved or not. The\nrsID pages are built with the served catalog of the entry's method.",
+        "operationId": "preview_entry_curator_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/curator/entries/{location}/{trait_id}": {
       "get": {
         "tags": [
@@ -823,6 +995,118 @@
                     "$ref": "#/components/schemas/RunSummary"
                   },
                   "title": "Response List Runs Curator Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/curator/runs/active": {
+      "get": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "List Active Runs",
+        "description": "The runs going on in this API now; the page polls it to follow them.",
+        "operationId": "list_active_runs_curator_runs_active_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ActiveRunInfo"
+                  },
+                  "type": "array",
+                  "title": "Response List Active Runs Curator Runs Active Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/curator/runs/{run_id}": {
+      "get": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "Read Run",
+        "description": "A run's full record (steps, checks, warnings): live while it runs.",
+        "operationId": "read_run_curator_runs__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/curator/runs/{run_id}/cancel": {
+      "post": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "Cancel",
+        "description": "Stop a run at its next check point (a step, a request or a line of the\nmodel's reply). While a local model is still loading or reading the\nprompt, that is its first output. It is recorded as cancelled and writes\nno draft; its research stays for a redraft.",
+        "operationId": "cancel_curator_runs__run_id__cancel_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveRunInfo"
                 }
               }
             }
@@ -1183,6 +1467,76 @@
   },
   "components": {
     "schemas": {
+      "ActiveRunInfo": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "research",
+              "redraft",
+              "discover"
+            ],
+            "title": "Kind"
+          },
+          "trait_id": {
+            "type": "string",
+            "title": "Trait Id"
+          },
+          "trait_name": {
+            "type": "string",
+            "title": "Trait Name"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "cancelling": {
+            "type": "boolean",
+            "title": "Cancelling"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run_id",
+          "kind",
+          "trait_id",
+          "trait_name",
+          "model",
+          "started_at",
+          "step",
+          "cancelling"
+        ],
+        "title": "ActiveRunInfo",
+        "description": "A run going on in this API right now."
+      },
       "AlleleChoice": {
         "properties": {
           "allele": {
@@ -1457,6 +1811,28 @@
         ],
         "title": "CheckResult"
       },
+      "Coverage": {
+        "properties": {
+          "linked": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Linked"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "linked",
+          "total"
+        ],
+        "title": "Coverage",
+        "description": "How many of the entry's fields are linked to a source or a finding."
+      },
       "CuratorStatus": {
         "properties": {
           "catalogs": {
@@ -1562,6 +1938,750 @@
           "run"
         ],
         "title": "DiscoverResponse"
+      },
+      "DraftEntry-Input": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "nutrition",
+              "appearance",
+              "health",
+              "behavior"
+            ],
+            "title": "Category"
+          },
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keywords"
+          },
+          "evidence_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "strong",
+                  "moderate",
+                  "limited"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Level"
+          },
+          "evidence_rationale": {
+            "type": "string",
+            "title": "Evidence Rationale",
+            "default": ""
+          },
+          "texts": {
+            "$ref": "#/components/schemas/DraftTexts-Input"
+          },
+          "markers": {
+            "items": {
+              "$ref": "#/components/schemas/DraftMarker"
+            },
+            "type": "array",
+            "title": "Markers"
+          },
+          "interpretation": {
+            "$ref": "#/components/schemas/DraftInterpretation"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/DraftEvidence"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          },
+          "citations": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Citations"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "review": {
+            "$ref": "#/components/schemas/Review"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "category",
+          "provenance"
+        ],
+        "title": "DraftEntry"
+      },
+      "DraftEntry-Output": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "nutrition",
+              "appearance",
+              "health",
+              "behavior"
+            ],
+            "title": "Category"
+          },
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keywords"
+          },
+          "evidence_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "strong",
+                  "moderate",
+                  "limited"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Level"
+          },
+          "evidence_rationale": {
+            "type": "string",
+            "title": "Evidence Rationale",
+            "default": ""
+          },
+          "texts": {
+            "$ref": "#/components/schemas/DraftTexts-Output"
+          },
+          "markers": {
+            "items": {
+              "$ref": "#/components/schemas/DraftMarker"
+            },
+            "type": "array",
+            "title": "Markers"
+          },
+          "interpretation": {
+            "$ref": "#/components/schemas/DraftInterpretation"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/DraftEvidence"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          },
+          "citations": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Citations"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "review": {
+            "$ref": "#/components/schemas/Review"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "category",
+          "provenance"
+        ],
+        "title": "DraftEntry"
+      },
+      "DraftEvidence": {
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/DraftSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/DraftFinding"
+            },
+            "type": "array",
+            "title": "Findings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DraftEvidence"
+      },
+      "DraftFinding": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id",
+            "default": ""
+          },
+          "statement": {
+            "type": "string",
+            "title": "Statement",
+            "default": ""
+          },
+          "locator": {
+            "type": "string",
+            "title": "Locator",
+            "default": ""
+          },
+          "support": {
+            "type": "string",
+            "enum": [
+              "supports",
+              "contradicts",
+              "context"
+            ],
+            "title": "Support",
+            "default": "context"
+          },
+          "rsid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rsid"
+          },
+          "allele": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allele"
+          },
+          "phenotype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phenotype"
+          },
+          "population": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "DraftFinding"
+      },
+      "DraftInterpretation": {
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "decision_table",
+              "educational"
+            ],
+            "title": "Strategy",
+            "default": "decision_table"
+          },
+          "primary_marker": {
+            "type": "string",
+            "title": "Primary Marker",
+            "default": ""
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/DraftRule"
+            },
+            "type": "array",
+            "title": "Rules"
+          },
+          "outcomes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/DraftOutcome"
+            },
+            "type": "object",
+            "title": "Outcomes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DraftInterpretation",
+        "description": "Both strategies in one shape; an educational entry ignores the rules."
+      },
+      "DraftLayers": {
+        "properties": {
+          "simple": {
+            "items": {
+              "$ref": "#/components/schemas/DraftSection"
+            },
+            "type": "array",
+            "title": "Simple"
+          },
+          "genetic": {
+            "items": {
+              "$ref": "#/components/schemas/DraftSection"
+            },
+            "type": "array",
+            "title": "Genetic"
+          },
+          "technical": {
+            "items": {
+              "$ref": "#/components/schemas/DraftSection"
+            },
+            "type": "array",
+            "title": "Technical"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DraftLayers"
+      },
+      "DraftMarker": {
+        "properties": {
+          "rsid": {
+            "type": "string",
+            "title": "Rsid",
+            "default": ""
+          },
+          "gene": {
+            "type": "string",
+            "title": "Gene",
+            "default": ""
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "default": ""
+          },
+          "alleles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Alleles"
+          },
+          "placements": {
+            "items": {
+              "$ref": "#/components/schemas/DraftPlacement"
+            },
+            "type": "array",
+            "title": "Placements"
+          },
+          "genotype_meanings": {
+            "items": {
+              "$ref": "#/components/schemas/DraftMeaning"
+            },
+            "type": "array",
+            "title": "Genotype Meanings"
+          },
+          "finding_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Finding Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DraftMarker"
+      },
+      "DraftMeaning": {
+        "properties": {
+          "genotype": {
+            "type": "string",
+            "title": "Genotype"
+          },
+          "meaning": {
+            "type": "string",
+            "title": "Meaning",
+            "default": ""
+          },
+          "effect": {
+            "type": "string",
+            "title": "Effect",
+            "default": ""
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "genotype"
+        ],
+        "title": "DraftMeaning"
+      },
+      "DraftOutcome": {
+        "properties": {
+          "tone": {
+            "type": "string",
+            "enum": [
+              "likely",
+              "less_likely",
+              "uncertain"
+            ],
+            "title": "Tone",
+            "default": "likely"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "default": ""
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline",
+            "default": ""
+          },
+          "headline_tooltip": {
+            "type": "string",
+            "title": "Headline Tooltip",
+            "default": ""
+          },
+          "card_tooltip": {
+            "type": "string",
+            "title": "Card Tooltip",
+            "default": ""
+          },
+          "outcome_summary": {
+            "type": "string",
+            "title": "Outcome Summary",
+            "default": ""
+          },
+          "finding_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Finding Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DraftOutcome"
+      },
+      "DraftPlacement": {
+        "properties": {
+          "genome_build": {
+            "type": "string",
+            "enum": [
+              "GRCh37",
+              "GRCh38"
+            ],
+            "title": "Genome Build"
+          },
+          "chromosome": {
+            "type": "string",
+            "title": "Chromosome",
+            "default": ""
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "genome_build"
+        ],
+        "title": "DraftPlacement"
+      },
+      "DraftRule": {
+        "properties": {
+          "genotype": {
+            "type": "string",
+            "title": "Genotype"
+          },
+          "outcome": {
+            "type": "string",
+            "title": "Outcome",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "genotype"
+        ],
+        "title": "DraftRule"
+      },
+      "DraftSection": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "body": {
+            "type": "string",
+            "title": "Body",
+            "default": ""
+          },
+          "finding_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Finding Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DraftSection"
+      },
+      "DraftSource": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "default": ""
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference",
+            "default": ""
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          },
+          "doi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doi"
+          },
+          "pmid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pmid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "DraftSource"
+      },
+      "DraftTexts-Input": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "simple_summary": {
+            "type": "string",
+            "title": "Simple Summary",
+            "default": ""
+          },
+          "technical_summary": {
+            "type": "string",
+            "title": "Technical Summary",
+            "default": ""
+          },
+          "model_limit_summary": {
+            "type": "string",
+            "title": "Model Limit Summary",
+            "default": ""
+          },
+          "layers": {
+            "$ref": "#/components/schemas/DraftLayers"
+          },
+          "practical_takeaway": {
+            "items": {
+              "$ref": "#/components/schemas/DraftSection"
+            },
+            "type": "array",
+            "title": "Practical Takeaway"
+          },
+          "research_spotlight": {
+            "items": {
+              "$ref": "#/components/schemas/DraftSection"
+            },
+            "type": "array",
+            "title": "Research Spotlight"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DraftTexts"
+      },
+      "DraftTexts-Output": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "simple_summary": {
+            "type": "string",
+            "title": "Simple Summary",
+            "default": ""
+          },
+          "technical_summary": {
+            "type": "string",
+            "title": "Technical Summary",
+            "default": ""
+          },
+          "model_limit_summary": {
+            "type": "string",
+            "title": "Model Limit Summary",
+            "default": ""
+          },
+          "layers": {
+            "$ref": "#/components/schemas/DraftLayers"
+          },
+          "practical_takeaway": {
+            "items": {
+              "$ref": "#/components/schemas/DraftSection"
+            },
+            "type": "array",
+            "title": "Practical Takeaway"
+          },
+          "research_spotlight": {
+            "items": {
+              "$ref": "#/components/schemas/DraftSection"
+            },
+            "type": "array",
+            "title": "Research Spotlight"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DraftTexts"
       },
       "Educational": {
         "properties": {
@@ -1747,10 +2867,34 @@
             "$ref": "#/components/schemas/EntrySummary"
           },
           "entry": {
-            "$ref": "#/components/schemas/TraitEntry-Output"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TraitEntry-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DraftEntry-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "preview": {
-            "$ref": "#/components/schemas/TraitCatalogDetail"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TraitCatalogDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "checks": {
             "items": {
@@ -1759,9 +2903,24 @@
             "type": "array",
             "title": "Checks"
           },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingItem"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/Coverage"
+          },
           "content_sha256": {
             "type": "string",
             "title": "Content Sha256"
+          },
+          "first_pass_taken": {
+            "type": "boolean",
+            "title": "First Pass Taken",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -1771,9 +2930,11 @@
           "entry",
           "preview",
           "checks",
+          "coverage",
           "content_sha256"
         ],
-        "title": "EntryDetail"
+        "title": "EntryDetail",
+        "description": "One entry for the curator. ``entry`` and ``preview`` are there when it\nis complete; ``draft`` is the editable form of every manual entry, and\n``missing`` lists what a half-written one still lacks."
       },
       "EntrySummary": {
         "properties": {
@@ -1907,6 +3068,30 @@
               }
             ],
             "title": "Error"
+          },
+          "missing": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Missing",
+            "default": 0
+          },
+          "content_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Sha256"
+          },
+          "rsids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rsids"
           }
         },
         "additionalProperties": false,
@@ -2064,6 +3249,20 @@
         ],
         "title": "Finding",
         "description": "One reported result from one source, with where to find it."
+      },
+      "FirstPassResponse": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "title": "FirstPassResponse"
       },
       "GenotypeMeaning": {
         "properties": {
@@ -2535,6 +3734,25 @@
         ],
         "title": "MarkerStatusItem"
       },
+      "MissingItem": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "message"
+        ],
+        "title": "MissingItem",
+        "description": "One thing the strict model still refuses, with the field it is about\n(a ``field_paths``-style path, or a list such as ``texts.layers.simple``;\nempty for the entry as a whole)."
+      },
       "ModelInfo": {
         "properties": {
           "id": {
@@ -2606,6 +3824,41 @@
         ],
         "title": "ModelInfo",
         "description": "One model the curator can draft with, and whether it can be used now."
+      },
+      "NewDraftRequest": {
+        "properties": {
+          "trait_id": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9_]+$",
+            "title": "Trait Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "nutrition",
+              "appearance",
+              "health",
+              "behavior"
+            ],
+            "title": "Category"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "trait_id",
+          "name",
+          "category"
+        ],
+        "title": "NewDraftRequest",
+        "description": "A new, empty manual draft."
       },
       "Outcome": {
         "properties": {
@@ -2737,6 +3990,144 @@
           "position"
         ],
         "title": "Placement"
+      },
+      "PreviewRequest": {
+        "properties": {
+          "entry": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TraitEntry-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DraftEntry-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PreviewRequest",
+        "description": "An entry as the editor holds it, saved or not: exactly one of a\ncomplete ``entry`` and a manual ``draft`` (which may be half-written)."
+      },
+      "PreviewResponse": {
+        "properties": {
+          "trait_detail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TraitCatalogDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trait_summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TraitCatalogSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewResult"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "rsid_pages": {
+            "items": {
+              "$ref": "#/components/schemas/RsidDetail"
+            },
+            "type": "array",
+            "title": "Rsid Pages"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingItem"
+            },
+            "type": "array",
+            "title": "Missing"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "trait_detail",
+          "trait_summary",
+          "results"
+        ],
+        "title": "PreviewResponse",
+        "description": "The public pages of an entry. ``problem`` says why there are none yet\n(a half-written draft without markers, alleles, positions or rules)."
+      },
+      "PreviewResult": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "genotype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Genotype"
+          },
+          "outcome": {
+            "type": "string",
+            "title": "Outcome"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "card": {
+            "$ref": "#/components/schemas/TraitAnalysisSummary"
+          },
+          "page": {
+            "$ref": "#/components/schemas/TraitAnalysisDetail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "genotype",
+          "outcome",
+          "label",
+          "card",
+          "page"
+        ],
+        "title": "PreviewResult",
+        "description": "What a visitor with one genotype of the primary marker (or without the\nmarker in their file: ``genotype`` None) sees."
       },
       "Provenance": {
         "properties": {
@@ -3417,6 +4808,16 @@
             ],
             "title": "Error"
           },
+          "cancelled": {
+            "type": "boolean",
+            "title": "Cancelled",
+            "default": false
+          },
+          "researched": {
+            "type": "boolean",
+            "title": "Researched",
+            "default": false
+          },
           "suggestions": {
             "items": {
               "$ref": "#/components/schemas/Suggestion-Output"
@@ -3532,6 +4933,11 @@
             "title": "Finished",
             "default": true
           },
+          "researched": {
+            "type": "boolean",
+            "title": "Researched",
+            "default": true
+          },
           "drafting": {
             "type": "boolean",
             "title": "Drafting",
@@ -3561,6 +4967,33 @@
             },
             "type": "object",
             "title": "Metrics"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "ok",
+              "warnings",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "default": "ok"
+          },
+          "warning_count": {
+            "type": "integer",
+            "title": "Warning Count",
+            "default": 0
+          },
+          "check_errors": {
+            "type": "integer",
+            "title": "Check Errors",
+            "default": 0
+          },
+          "check_warnings": {
+            "type": "integer",
+            "title": "Check Warnings",
+            "default": 0
           }
         },
         "additionalProperties": false,
@@ -3582,7 +5015,24 @@
       "SaveEntryRequest": {
         "properties": {
           "entry": {
-            "$ref": "#/components/schemas/TraitEntry-Input"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TraitEntry-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DraftEntry-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "expected_sha256": {
             "type": "string",
@@ -3593,10 +5043,10 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "entry",
           "expected_sha256"
         ],
-        "title": "SaveEntryRequest"
+        "title": "SaveEntryRequest",
+        "description": "Exactly one of ``entry`` (a complete entry) and ``draft`` (a manual\nentry in its editable form, which a manual draft may save half-written)."
       },
       "SaveSeedRequest": {
         "properties": {
@@ -5039,6 +6489,17 @@
             "minItems": 1,
             "title": "Limitations"
           },
+          "citations": {
+            "additionalProperties": {
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Citations"
+          },
           "provenance": {
             "$ref": "#/components/schemas/Provenance"
           },
@@ -5155,6 +6616,17 @@
             "type": "array",
             "minItems": 1,
             "title": "Limitations"
+          },
+          "citations": {
+            "additionalProperties": {
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Citations"
           },
           "provenance": {
             "$ref": "#/components/schemas/Provenance"

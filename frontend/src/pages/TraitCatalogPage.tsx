@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import StatPill from '../components/StatPill';
-import TeaserCard from '../components/TeaserCard';
-import { formatEvidenceLabel } from '../utils/formatLabels';
+import TraitCatalogCard from '../components/TraitCatalogCard';
 import {
   filterTraitCatalog,
   type TraitCatalogFilters,
@@ -65,7 +63,7 @@ function TraitCatalogPage() {
 
   return (
     <div className="ui-page-stack">
-      <section className="ui-panel-gradient">
+      <section className="ui-panel-gradient" data-tooltip-boundary>
         <p className="ui-eyebrow">trait catalog</p>
         <h1 className="ui-detail-title mb-lg">
           Explore every trait currently used by the system.
@@ -139,28 +137,7 @@ function TraitCatalogPage() {
 
       <div className="grid gap-3xl md:grid-cols-2">
         {visibleTraits.map((trait) => (
-          <TeaserCard
-            key={trait.id}
-            to={`/traits/${trait.id}`}
-            eyebrow={trait.category}
-            title={trait.name}
-            description={trait.simple_summary}
-            footer={
-              <>
-                <StatPill
-                  label="Evidence"
-                  value={formatEvidenceLabel(trait.evidence_level)}
-                  tone="accent"
-                  tooltip="Evidence describes how strong the overall research support is for this trait model."
-                />
-                <StatPill
-                  label="Keywords"
-                  value={String(trait.keywords.length)}
-                  tooltip="Keywords are alternate names or search terms for this trait in the catalog."
-                />
-              </>
-            }
-          />
+          <TraitCatalogCard key={trait.id} trait={trait} />
         ))}
       </div>
     </div>

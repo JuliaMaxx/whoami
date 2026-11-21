@@ -12,7 +12,13 @@ A run has no deadline by default: a slow local model is slow, not broken, and
 the client's idle timeout catches a silent one. ``deadline_seconds`` (the
 CLI's ``--deadline``) still skips model steps once a run is older. With
 ``llm_cache_dir`` every model reply is kept under the hash of its request, so
-a re-run or ``resume`` repeats no finished model call."""
+a re-run or ``resume`` repeats no finished model call.
+
+``RUNNING`` lists the runs going on in this process, with their record as it
+grows, so the curator page can follow them. A run is cancelled through its
+``cancel`` event: it is checked before every step, before every request and
+on every streamed line of a model reply. A cancelled run writes no draft; its
+saved research stays, so a redraft can continue it."""
 
 import hashlib
 import json
@@ -20,15 +26,23 @@ import os
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from functools import partial
 from http.client import HTTPException
 from pathlib import Path
-from typing import TypeVar
+from typing import Literal, TypeVar
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from backend.models.trait import Allele, Finding, Provenance, Source, TraitEntry
+from backend.models.trait import (
+    Allele,
+    Finding,
+    Provenance,
+    Source,
+    TraitEntry,
+    entry_json,
+)
 
 from . import acquire as acquire_module
 from . import background as background_module
@@ -40,6 +54,7 @@ from . import sentences as sentences_module
 from . import suggest as suggest_module
 from . import templates as templates_module
 from .assemble import default_alleles, palindromic_warning, studied_alleles
+from .cancel import CANCELLED, RunCancelled
 from .checks import check_entry
 from .llm import LLMClient, LLMConfig
 from .seeds import SEEDS_PATH, load_seeds, seed_for
@@ -101,11 +116,53 @@ def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-# The runs inside ``research`` in this process right now: the curator tells a
-# run that is still going from one stopped while drafting (both have a
-# run.json without ``completed_at``). Runs started from the command line are
-# another process and not in it.
-RUNNING: set[str] = set()
+RunKind = Literal["research", "redraft", "discover"]
+
+
+@dataclass
+class ActiveRun:
+    """One run going on in this process: what it is, the step it is in, its
+    record as it grows (steps, warnings) and the event that cancels it."""
+
+    run_id: str
+    kind: RunKind
+    trait_id: str
+    trait_name: str
+    started_at: datetime
+    record: RunRecord
+    model: str | None = None
+    step: str | None = None
+    cancel: threading.Event = field(default_factory=threading.Event)
+
+
+# The runs inside ``research`` in this process right now, by run id: the
+# curator follows them, and tells a run that is still going from one stopped
+# while drafting (both have a run.json without ``completed_at``). Runs started
+# from the command line are another process and not in it.
+RUNNING: dict[str, ActiveRun] = {}
+
+
+def cancel_run(run_id: str) -> bool:
+    """Ask a running run to stop at its next check point; False when it is
+    not running in this process."""
+    active = RUNNING.get(run_id)
+    if active is None:
+        return False
+    active.cancel.set()
+    return True
+
+
+def draft_method(path: Path) -> str | None:
+    """The provenance method of a draft file, read without validating it (a
+    manual draft may be half-written); None when unreadable."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        method = data["provenance"]["method"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return method if isinstance(method, str) else None
+
+
 # One local model drafts at a time in this process: Ollama would queue a
 # second draft behind the first, and the waiting would count as drafting time
 # (``model_seconds`` is wall-clock). Hosted models are not limited.
@@ -181,6 +238,20 @@ class Run:
             None if deadline_seconds is None else self.clock + deadline_seconds
         )
         self.inputs = RunInputs(seed=seed, limit=limit)
+        self.active: ActiveRun | None = None
+
+    def check_cancelled(self) -> None:
+        if self.active is not None and self.active.cancel.is_set():
+            raise RunCancelled(CANCELLED)
+
+    def cancellable(self, fetch: Fetch) -> Fetch:
+        """``fetch`` that stops the run before a request once it is cancelled."""
+
+        def get(url: str) -> tuple[int, bytes]:
+            self.check_cancelled()
+            return fetch(url)
+
+        return get
 
     def past_deadline(self, name: str) -> bool:
         """True (with a skipped step and a warning) once the run deadline passed."""
@@ -199,8 +270,21 @@ class Run:
 
     def step(self, name: str, work: Callable[[], T], *, fatal: bool = True) -> T | None:
         tick = time.perf_counter()
+        if self.active is not None:
+            self.active.step = name
         try:
+            self.check_cancelled()
             value = work()
+        except RunCancelled:
+            self.record.steps.append(
+                StepRecord(
+                    name=name,
+                    status="failed",
+                    seconds=round(time.perf_counter() - tick, 3),
+                    detail=CANCELLED,
+                )
+            )
+            raise
         except Exception as error:  # noqa: BLE001 - every failure is recorded
             detail = f"{type(error).__name__}: {error}"
             self.record.steps.append(
@@ -242,6 +326,7 @@ class Run:
         and ``inputs.json``, like the acquisition does."""
 
         def get(url: str) -> tuple[int, bytes]:
+            self.check_cancelled()  # before the request is listed
             number = sum(r.id.startswith(f"{prefix}-") for r in self.inputs.responses)
             saved = SavedResponse(
                 id=f"{prefix}-{number + 1:03d}",
@@ -363,8 +448,19 @@ def research(
     run = Run(
         seed, run_dir, record, now, limit=limit, deadline_seconds=deadline_seconds
     )
-    get = fetch or default_fetch
-    RUNNING.add(run_id)
+    kind: RunKind = "discover" if discover else "redraft" if source_run else "research"
+    active = ActiveRun(
+        run_id=run_id,
+        kind=kind,
+        trait_id=seed.trait_id,
+        trait_name=seed.name,
+        started_at=started,
+        record=record,
+        model=llm.config.model if llm and use_llm and not discover else None,
+    )
+    run.active = active
+    get = run.cancellable(fetch or default_fetch)
+    RUNNING[run_id] = active
     try:
         if not discover and not seed.marker_rsids:  # before any request is made
             raise RuntimeError(
@@ -374,6 +470,9 @@ def research(
         if not discover and seed.effect and seed.effect.results is None:
             raise RuntimeError(templates_module.NO_RESULTS)
         client = None if discover else _client(llm, use_llm, run, llm_cache_dir)
+        if client is not None:
+            client.cancel = active.cancel
+        active.model = client.config.model if client is not None else None
         options = {"discover": True} if discover else {}
         acquisition = run.step(
             "acquire",
@@ -582,6 +681,7 @@ def research(
         # run can be resumed even if the process is killed while the model
         # drafts; the ``finally`` clause below cannot run after a kill. A
         # failed early save only costs that safety net, never the draft.
+        record.researched = True
         try:
             run.save()
         except OSError as error:
@@ -609,7 +709,11 @@ def research(
         )
         record.checks = checks or []
         record.metrics = _measure(entry, record, snippets, client)
+        run.check_cancelled()  # cancelled during the checks: no draft either
         record.draft_path = _write_draft(run, entry, drafts_dir, overwrite)
+    except RunCancelled:
+        record.error = CANCELLED
+        record.cancelled = True
     except Exception as error:  # noqa: BLE001 - recorded in run.json and returned
         record.error = f"{type(error).__name__}: {error}"
     finally:
@@ -617,7 +721,7 @@ def research(
         try:
             run.save()
         finally:
-            RUNNING.discard(run_id)
+            RUNNING.pop(run_id, None)
     return record
 
 
@@ -806,16 +910,24 @@ def snippet_findings(
 
 
 def _write_draft(run: Run, entry: TraitEntry, drafts_dir: Path, overwrite: bool) -> str:
-    payload = (
-        json.dumps(entry.model_dump(mode="json"), indent=2, ensure_ascii=False) + "\n"
-    )
+    payload = json.dumps(entry_json(entry), indent=2, ensure_ascii=False) + "\n"
     (run.run_dir / "draft.json").write_text(payload, encoding="utf-8", newline="\n")
     drafts_dir.mkdir(parents=True, exist_ok=True)
     target = drafts_dir / f"{entry.id}.json"
+    # Only a readable pipeline draft is replaced: never a manual one, and
+    # never a file that cannot be read (it may be a manual draft too).
+    if target.exists() and draft_method(target) != "pipeline":
+        run.record.warnings.append(
+            f"{target.name} is a manual draft or cannot be read, and was kept: "
+            "pipeline output only replaces a pipeline draft; the new draft is "
+            f"{run.run_dir.name}/draft.json"
+        )
+        return str(run.run_dir / "draft.json")
     if target.exists() and not overwrite:
         run.record.warnings.append(
             f"{target.name} already exists and was kept; the new draft is "
-            f"{run.run_dir.name}/draft.json (pass --overwrite to replace it)"
+            f"{run.run_dir.name}/draft.json (to replace it: 'Overwrite an "
+            "existing draft' in the curator, --overwrite on the command line)"
         )
         return str(run.run_dir / "draft.json")
     target.write_text(payload, encoding="utf-8", newline="\n")

@@ -15,276 +15,327 @@
     "rs762551"
   ],
   "evidence_level": "moderate",
-  "evidence_rationale": "Moderate: no genome-wide GWAS association of rs762551 with caffeine processing speed is listed, but 5 papers name the marker or its gene and the trait, among them Sachse et al. 1999, Cornelis et al. 2006, Zheng et al. 2025. The GWAS Catalog lookup failed, so the level rests on the papers alone.",
+  "evidence_rationale": "Moderate: no genome-wide GWAS association of rs762551 with caffeine processing speed is listed, but 12 papers name the marker or its gene and the trait, among them Cornelis et al. 2006, Zheng et al. 2025, Guest et al. 2018.",
   "texts": {
-    "description": "Caffeine processing speed refers to how quickly your body breaks down caffeine, which can affect how long you feel its effects.",
-    "simple_summary": "The CYP1A2 gene controls how fast your body processes caffeine. Some people are slow, while others are fast.",
-    "technical_summary": "The CYP1A2 gene produces an enzyme that metabolizes caffeine. The rs762551 marker affects how active this enzyme is, leading to differences in caffeine processing speed.",
+    "description": "Caffeine processing speed refers to how quickly your body breaks down caffeine, which can affect how long you feel its effects and how much you need to consume.",
+    "simple_summary": "Caffeine processing speed is determined by the CYP1A2 gene, which comes in different versions that affect how fast your body breaks down caffeine.",
+    "technical_summary": "CYP1A2 is a gene that encodes an enzyme that metabolizes caffeine. The rs762551 marker affects the CYP1A2 gene, leading to different processing speeds.",
     "model_limit_summary": "This result is based on one marker, rs762551 in CYP1A2. It counts copies of the A allele reported in the included research and does not model other genes, non-genetic factors, severity or risk.",
     "layers": {
       "simple": [
         {
           "title": "Morning coffee",
-          "body": "Imagine you have a cup of coffee in the morning. If you are a slow metabolizer, the caffeine might keep you alert all day. Fast metabolizers might feel the effects more quickly but also clear them faster, needing another cup sooner.",
+          "body": "Imagine a typical morning: you might find yourself needing a strong cup of coffee to start the day. People with one or no copies of the A allele often need more caffeine to feel its effects, making them 'slow' metabolizers. This can mean you might reach for that second cup of coffee earlier in the day.",
           "finding_ids": [
-            "f7",
-            "f8",
-            "f9",
-            "f10",
-            "f11",
-            "f12",
-            "f5",
-            "f13",
-            "f14"
+            "f26",
+            "f27",
+            "f28",
+            "f29",
+            "f30",
+            "f31",
+            "f32",
+            "f33",
+            "f34",
+            "f35",
+            "f24",
+            "f36"
           ]
         },
         {
-          "title": "Late-night effects",
-          "body": "Ever notice how caffeine affects you differently at night? Slow metabolizers might find it harder to sleep, while fast metabolizers might be fine sipping coffee late into the evening.",
+          "title": "Late-night buzz",
+          "body": "At night, you might find it harder to wind down after a cup of coffee. Slow metabolizers often experience the effects of caffeine for longer, making it harder to fall asleep. This can be a challenge, especially if you're trying to get a good night's rest.",
           "finding_ids": [
-            "f7",
-            "f8",
-            "f9",
-            "f10",
-            "f11",
-            "f12",
-            "f5",
-            "f13",
-            "f14"
+            "f26",
+            "f27",
+            "f28",
+            "f29",
+            "f30",
+            "f31",
+            "f32",
+            "f33",
+            "f34",
+            "f35",
+            "f24",
+            "f36"
           ]
         },
         {
-          "title": "Coffee tolerance",
-          "body": "People with different CYP1A2 genotypes might need different amounts of coffee to feel the same effects. Slow metabolizers might need more coffee to stay alert, while fast metabolizers might need less.",
+          "title": "Coffee consumption",
+          "body": "You might find that your coffee consumption patterns differ from others. Slow metabolizers often need more coffee to feel the same effects, while fast metabolizers can handle larger amounts without feeling jittery. This difference can influence how much coffee you drink and how you adjust your daily routine.",
           "finding_ids": [
-            "f7",
-            "f8",
-            "f9",
-            "f10",
-            "f11",
-            "f12",
-            "f5",
-            "f13",
-            "f14"
+            "f26",
+            "f27",
+            "f28",
+            "f29",
+            "f30",
+            "f31",
+            "f32",
+            "f33",
+            "f34",
+            "f35",
+            "f24",
+            "f36"
           ]
         }
       ],
       "genetic": [
         {
-          "title": "The CYP1A2 gene",
-          "body": "The CYP1A2 gene makes an enzyme that breaks down caffeine. People with one or no copies of the A allele (rs762551) are slow metabolizers, while those with two copies are fast metabolizers.",
+          "title": "CYP1A2 gene",
+          "body": "People with two copies of the A allele are usually fast metabolizers, while those with one or no copies are slow metabolizers.",
           "finding_ids": [
-            "f7",
-            "f8",
-            "f9",
-            "f10",
-            "f11",
-            "f12",
-            "f5",
-            "f13",
-            "f14"
+            "f26",
+            "f27",
+            "f28",
+            "f29",
+            "f30",
+            "f31",
+            "f32",
+            "f33",
+            "f34",
+            "f35",
+            "f24",
+            "f36"
           ]
         },
         {
           "title": "Caffeine metabolism",
-          "body": "When you drink coffee, the caffeine enters your bloodstream. The CYP1A2 enzyme breaks it down, and the speed of this process depends on your genotype. Slow metabolizers take longer to break down caffeine, while fast metabolizers do it faster.",
+          "body": "The CYP1A2 enzyme metabolizes caffeine by breaking it down into smaller compounds. This process is slower in people with the C allele, leading to longer-lasting effects of caffeine.",
           "finding_ids": [
-            "f7",
-            "f8",
-            "f9",
-            "f10",
-            "f11",
-            "f12",
-            "f5",
-            "f13",
-            "f14"
+            "f26",
+            "f27",
+            "f28",
+            "f29",
+            "f30",
+            "f31",
+            "f32",
+            "f33",
+            "f34",
+            "f35",
+            "f24",
+            "f36"
           ]
         },
         {
-          "title": "Caffeine effects",
-          "body": "The speed of caffeine metabolism affects how long you feel its effects. Slow metabolizers might feel the effects for longer, while fast metabolizers might feel them more quickly but also clear them faster.",
+          "title": "Adenosine receptors",
+          "body": "Caffeine works by blocking adenosine receptors, which can increase alertness and energy. The CYP1A2 enzyme helps to clear caffeine from the body, which can affect how long these effects last.",
           "finding_ids": [
-            "f7",
-            "f8",
-            "f9",
-            "f10",
-            "f11",
-            "f12",
-            "f5",
-            "f13",
-            "f14"
+            "f26",
+            "f27",
+            "f28",
+            "f29",
+            "f30",
+            "f31",
+            "f32",
+            "f33",
+            "f34",
+            "f35",
+            "f24",
+            "f36"
           ]
         },
         {
-          "title": "Genetic variability",
-          "body": "The CYP1A2 gene can have different versions (alleles) due to genetic variation. The rs762551 marker is one such variation that influences caffeine metabolism speed. This genetic diversity explains why people respond differently to caffeine.",
+          "title": "Coffee and caffeine",
+          "body": "Coffee is a major source of caffeine, which is metabolized by the CYP1A2 enzyme. The rs762551 marker affects how quickly this process occurs, leading to different processing speeds.",
           "finding_ids": [
-            "f7",
-            "f8",
-            "f9",
-            "f10",
-            "f11",
-            "f12",
-            "f5",
-            "f13",
-            "f14"
+            "f26",
+            "f27",
+            "f28",
+            "f29",
+            "f30",
+            "f31",
+            "f32",
+            "f33",
+            "f34",
+            "f35",
+            "f24",
+            "f36"
           ]
         }
       ],
       "technical": [
         {
           "title": "CYP1A2 enzyme",
-          "body": "The CYP1A2 enzyme is responsible for breaking down caffeine in the liver.",
+          "body": "The CYP1A2 enzyme is responsible for breaking down caffeine in the liver. It is part of the cytochrome P450 superfamily of enzymes, which are involved in the metabolism of many drugs and other substances.",
           "finding_ids": [
-            "f7",
-            "f8",
-            "f9",
-            "f10",
-            "f11",
-            "f12",
-            "f5",
-            "f13",
-            "f14"
+            "f26",
+            "f27",
+            "f28",
+            "f29",
+            "f30",
+            "f31",
+            "f32",
+            "f33",
+            "f34",
+            "f35",
+            "f24",
+            "f36"
+          ]
+        },
+        {
+          "title": "CYP1A2*1F variant",
+          "body": "The CYP1A2*1F variant is associated with slower caffeine metabolism. People with this variant are often classified as 'slow' metabolizers, while those without it are usually 'fast' metabolizers.",
+          "finding_ids": [
+            "f26",
+            "f27",
+            "f28",
+            "f29",
+            "f30",
+            "f31",
+            "f32",
+            "f33",
+            "f34",
+            "f35",
+            "f24",
+            "f36"
           ]
         },
         {
           "title": "Caffeine metabolism",
-          "body": "CYP1A2 is the primary enzyme responsible for caffeine metabolism. The rs762551 marker influences the activity of this enzyme, which in turn affects how quickly caffeine is broken down in the body.",
+          "body": "CYP1A2 is the primary enzyme responsible for caffeine metabolism in adults. It works by breaking down caffeine into smaller compounds, which can affect how long the effects of caffeine last.",
           "finding_ids": [
-            "f7",
-            "f8",
-            "f9",
-            "f10",
-            "f11",
-            "f12",
-            "f5",
-            "f13",
-            "f14"
-          ]
-        },
-        {
-          "title": "Other factors",
-          "body": "While the CYP1A2 gene is a significant factor, other genes and environmental factors can also influence caffeine metabolism. This complexity means that even within the same genotype, there can be variability in how people process caffeine.",
-          "finding_ids": [
-            "f7",
-            "f8",
-            "f9",
-            "f10",
-            "f11",
-            "f12",
-            "f5",
-            "f13",
-            "f14"
+            "f26",
+            "f27",
+            "f28",
+            "f29",
+            "f30",
+            "f31",
+            "f32",
+            "f33",
+            "f34",
+            "f35",
+            "f24",
+            "f36"
           ]
         }
       ]
     },
     "practical_takeaway": [
       {
-        "title": "Morning alertness",
-        "body": "If you are a fast metabolizer, you might find it easier to stay alert in the morning. Slow metabolizers might need a bit more coffee to start the day, but they might also feel the effects of caffeine for longer.",
+        "title": "Late-night effects",
+        "body": "If you're a slow metabolizer, you might notice that caffeine keeps you awake longer into the night. This can affect your sleep quality and overall well-being, especially if you're trying to wind down for bed.",
         "finding_ids": [
-          "f7",
-          "f8",
-          "f9",
-          "f10",
-          "f11",
-          "f12",
-          "f5",
-          "f13",
-          "f14"
+          "f26",
+          "f27",
+          "f28",
+          "f29",
+          "f30",
+          "f31",
+          "f32",
+          "f33",
+          "f34",
+          "f35",
+          "f24",
+          "f36"
         ]
       },
       {
-        "title": "Coffee tolerance",
-        "body": "This can impact your daily coffee consumption and how you manage your caffeine intake.",
+        "title": "Morning routine",
+        "body": "Morning might be your best time to enjoy a cup of coffee. Fast metabolizers often feel the effects of caffeine quickly, making it a great way to start the day. Slow metabolizers might prefer to wait a bit longer to avoid lingering effects.",
         "finding_ids": [
-          "f7",
-          "f8",
-          "f9",
-          "f10",
-          "f11",
-          "f12",
-          "f5",
-          "f13",
-          "f14"
+          "f26",
+          "f27",
+          "f28",
+          "f29",
+          "f30",
+          "f31",
+          "f32",
+          "f33",
+          "f34",
+          "f35",
+          "f24",
+          "f36"
         ]
       },
       {
-        "title": "Morning alertness (2)",
-        "body": "Imagine waking up on a chilly morning and feeling ready to tackle the day. People with the fast caffeine processing genotype (AA) often report feeling more alert and ready to start their day. This can make mornings less of a struggle and more of an opportunity to get things done early.",
+        "title": "Caffeine tolerance",
+        "body": "Your caffeine tolerance is likely to be different from others. Fast metabolizers can handle more caffeine without feeling jittery, while slow metabolizers might need to be more cautious. This can affect how much caffeine you consume and how you adjust your daily routine.",
         "finding_ids": [
-          "f7",
-          "f8",
-          "f9",
-          "f10",
-          "f11",
-          "f12",
-          "f5",
-          "f13",
-          "f14"
+          "f26",
+          "f27",
+          "f28",
+          "f29",
+          "f30",
+          "f31",
+          "f32",
+          "f33",
+          "f34",
+          "f35",
+          "f24",
+          "f36"
         ]
       }
     ],
     "research_spotlight": [
       {
-        "title": "CYP1A2 and caffeine metabolism",
-        "body": "Cornelis et al. (2006) found that the CYP1A2 gene is a major player in caffeine metabolism. They showed that people with the CYP1A2*1F allele (rs762551 A) are slower metabolizers, while those with the CYP1A2*1A allele are faster metabolizers.",
+        "title": "CYP1A2 and cardiovascular risk",
+        "body": "Some studies have suggested that CYP1A2 genotype may modify the ergogenic effects of caffeine in a 10-km cycling time trial. However, other research has found that CYP1A2 and genetic score for caffeine metabolism were not associated with cardiovascular measurements. This research continues to explore the complex relationship between caffeine metabolism and health.",
         "finding_ids": [
-          "f7",
-          "f8",
-          "f9",
-          "f10",
-          "f11",
-          "f12",
-          "f5",
-          "f13",
-          "f14"
+          "f26",
+          "f27",
+          "f28",
+          "f29",
+          "f30",
+          "f31",
+          "f32",
+          "f33",
+          "f34",
+          "f35",
+          "f24",
+          "f36"
         ]
       },
       {
-        "title": "Developmental factors",
-        "body": "Wang et al. (2026) found that developmental age and clinical illness can influence CYP1A2 activity in neonates. This highlights the complexity of caffeine metabolism and the importance of considering individual differences.",
+        "title": "CYP1A2 and neonatal development",
+        "body": "Developmental age and clinical illness drive in vivo variability of CYP1A2 ontogeny and caffeine metabolism in preterm neonates. This research highlights the importance of considering individual differences in caffeine metabolism, especially in vulnerable populations.",
         "finding_ids": [
-          "f7",
-          "f8",
-          "f9",
-          "f10",
-          "f11",
-          "f12",
-          "f5",
-          "f13",
-          "f14"
-        ]
-      },
-      {
-        "title": "Caffeine metabolism and cardiovascular health",
-        "body": "Zheng et al. (2025) found that CYP1A2 genotype and genetic score for caffeine metabolism were not associated with cardiovascular measurements. This suggests that while the CYP1A2 gene is important for caffeine metabolism, it may not have a direct impact on cardiovascular health.",
-        "finding_ids": [
-          "f7",
-          "f8",
-          "f9",
-          "f10",
-          "f11",
-          "f12",
-          "f5",
-          "f13",
-          "f14"
+          "f26",
+          "f27",
+          "f28",
+          "f29",
+          "f30",
+          "f31",
+          "f32",
+          "f33",
+          "f34",
+          "f35",
+          "f24",
+          "f36"
         ]
       },
       {
         "title": "CYP1A2 and myogenic growth",
-        "body": "Chen et al. (2026) found that CYP1A2-driven caffeine metabolism elevates circulating xanthosine, which acts as a pivotal molecular effector of myogenic growth. This finding highlights the broader biological significance of CYP1A2 beyond just caffeine metabolism.",
+        "body": "Together, these findings delineate a liver-muscle metabolic axis in which hepatic CYP1A2-driven caffeine metabolism elevates circulating xanthosine, which in turn acts as a pivotal molecular effector of myogenic growth. This research provides new insights into the complex interplay between caffeine metabolism and muscle function.",
         "finding_ids": [
-          "f7",
-          "f8",
-          "f9",
-          "f10",
-          "f11",
-          "f12",
-          "f5",
-          "f13",
-          "f14"
+          "f26",
+          "f27",
+          "f28",
+          "f29",
+          "f30",
+          "f31",
+          "f32",
+          "f33",
+          "f34",
+          "f35",
+          "f24",
+          "f36"
+        ]
+      },
+      {
+        "title": "CYP1A2 and caffeine metabolism",
+        "body": "Researchers have found that the CYP1A2 gene plays a crucial role in how your body processes caffeine. The CYP1A2*1F variant, which you might carry, can significantly affect how quickly you metabolize caffeine, influencing its effects on your body.",
+        "finding_ids": [
+          "f26",
+          "f27",
+          "f28",
+          "f29",
+          "f30",
+          "f31",
+          "f32",
+          "f33",
+          "f34",
+          "f35",
+          "f24",
+          "f36"
         ]
       }
     ]
@@ -332,8 +383,8 @@
       ],
       "finding_ids": [
         "f1",
-        "f5",
-        "f6"
+        "f24",
+        "f25"
       ]
     }
   ],
@@ -359,33 +410,33 @@
         "tone": "less_likely",
         "label": "Slow",
         "headline": "You are likely a slow caffeine metabolizer.",
-        "headline_tooltip": "Your copies of the CYP1A2 gene make the enzyme that breaks down caffeine work slower.",
+        "headline_tooltip": "Your copies of the CYP1A2 gene make your body process caffeine more slowly.",
         "card_tooltip": "Your rs762551 genotype has no copy of the A allele. Educational, not medical advice.",
-        "outcome_summary": "You might feel the effects of caffeine for longer and need more coffee to stay alert.",
+        "outcome_summary": "You may feel the effects of caffeine for longer and might need more coffee to stay alert.",
         "finding_ids": [
-          "f6"
+          "f25"
         ]
       },
       "one_copy": {
         "tone": "less_likely",
         "label": "Slow",
         "headline": "You are likely a slow caffeine metabolizer.",
-        "headline_tooltip": "Your copies of the CYP1A2 gene make the enzyme that breaks down caffeine work slower.",
+        "headline_tooltip": "Your copies of the CYP1A2 gene make your body process caffeine more slowly.",
         "card_tooltip": "Your rs762551 genotype has one copy of the A allele. Educational, not medical advice.",
-        "outcome_summary": "You might feel the effects of caffeine for longer and need more coffee to stay alert.",
+        "outcome_summary": "You may feel the effects of caffeine for longer and might need more coffee to stay alert.",
         "finding_ids": [
-          "f6"
+          "f25"
         ]
       },
       "two_copies": {
         "tone": "likely",
         "label": "Fast",
         "headline": "You are likely a fast caffeine metabolizer.",
-        "headline_tooltip": "Your copies of the CYP1A2 gene make the enzyme that breaks down caffeine work faster.",
+        "headline_tooltip": "Your copies of the CYP1A2 gene make your body process caffeine more quickly.",
         "card_tooltip": "Your rs762551 genotype has two copies of the A allele. Educational, not medical advice.",
-        "outcome_summary": "You might feel the effects of caffeine quickly and need less coffee to stay alert.",
+        "outcome_summary": "You might feel the effects of caffeine more quickly and might need less coffee to stay alert.",
         "finding_ids": [
-          "f6"
+          "f25"
         ]
       },
       "unavailable": {
@@ -411,15 +462,6 @@
         "pmid": null
       },
       {
-        "id": "pmid_10233211",
-        "name": "Sachse et al. 1999",
-        "url": "https://pubmed.ncbi.nlm.nih.gov/10233211/",
-        "reference": "British journal of clinical pharmacology 1999; 47:445-449",
-        "notes": "Functional significance of a C-->A polymorphism in intron 1 of the cytochrome P450 CYP1A2 gene tested with caffeine.",
-        "doi": "10.1046/j.1365-2125.1999.00898.x",
-        "pmid": "10233211"
-      },
-      {
         "id": "pmid_16522833",
         "name": "Cornelis et al. 2006",
         "url": "https://pubmed.ncbi.nlm.nih.gov/16522833/",
@@ -438,6 +480,42 @@
         "pmid": "39613205"
       },
       {
+        "id": "pmid_29509641",
+        "name": "Guest et al. 2018",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/29509641/",
+        "reference": "Medicine and science in sports and exercise 2018; 50:1570-1578",
+        "notes": "Caffeine, CYP1A2 Genotype, and Endurance Performance in Athletes.",
+        "doi": "10.1249/mss.0000000000001596",
+        "pmid": "29509641"
+      },
+      {
+        "id": "pmid_21357676",
+        "name": "Sulem et al. 2011",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/21357676/",
+        "reference": "Human molecular genetics 2011; 20:2071-2077",
+        "notes": "Sequence variants at CYP1A1-CYP1A2 and AHR associate with coffee consumption.",
+        "doi": "10.1093/hmg/ddr086",
+        "pmid": "21357676"
+      },
+      {
+        "id": "pmid_21876539",
+        "name": "Amin et al. 2012",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/21876539/",
+        "reference": "Molecular psychiatry 2012; 17:1116-1129",
+        "notes": "Genome-wide association analysis of coffee drinking suggests association with CYP1A1/CYP1A2 and NRCAM.",
+        "doi": "10.1038/mp.2011.101",
+        "pmid": "21876539"
+      },
+      {
+        "id": "pmid_21281405",
+        "name": "Popat et al. 2011",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/21281405/",
+        "reference": "European journal of neurology 2011; 18:756-765",
+        "notes": "Coffee, ADORA2A, and CYP1A2: the caffeine connection in Parkinson's disease.",
+        "doi": "10.1111/j.1468-1331.2011.03353.x",
+        "pmid": "21281405"
+      },
+      {
         "id": "pmid_42244880",
         "name": "Wang et al. 2026",
         "url": "https://pubmed.ncbi.nlm.nih.gov/42244880/",
@@ -454,6 +532,51 @@
         "notes": "Liver-muscle metabolic crosstalk: xanthosine as a key effector of broiler myogenesis.",
         "doi": "10.1186/s40104-025-01346-y",
         "pmid": "41654875"
+      },
+      {
+        "id": "pmid_35347128",
+        "name": "Yin et al. 2022",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/35347128/",
+        "reference": "Nature communications 2022; 13:1644",
+        "notes": "Genome-wide association studies of metabolites in Finnish men identify disease-relevant loci.",
+        "doi": "10.1038/s41467-022-29143-5",
+        "pmid": "35347128"
+      },
+      {
+        "id": "pmid_24816252",
+        "name": "Shin et al. 2014",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/24816252/",
+        "reference": "Nature genetics 2014; 46:543-550",
+        "notes": "An atlas of genetic influences on human blood metabolites.",
+        "doi": "10.1038/ng.2982",
+        "pmid": "24816252"
+      },
+      {
+        "id": "pmid_37253714",
+        "name": "Feofanova et al. 2023",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/37253714/",
+        "reference": "Nature communications 2023; 14:3111",
+        "notes": "Whole-Genome Sequencing Analysis of Human Metabolome in Multi-Ethnic Populations.",
+        "doi": "10.1038/s41467-023-38800-2",
+        "pmid": "37253714"
+      },
+      {
+        "id": "gwas_GCST003851",
+        "name": "GWAS Catalog study GCST003851",
+        "url": "https://www.ebi.ac.uk/gwas/studies/GCST003851",
+        "reference": "NHGRI-EBI GWAS Catalog, study GCST003851",
+        "notes": "Associations reported for Caffeine metabolism (plasma 1,7-dimethylxanthine (paraxanthine) to 1,3,7-trimethylxanthine (caffeine) ratio). Sample: 5,323 European ancestry individuals.",
+        "doi": null,
+        "pmid": "27702941"
+      },
+      {
+        "id": "gwas_GCST003846",
+        "name": "GWAS Catalog study GCST003846",
+        "url": "https://www.ebi.ac.uk/gwas/studies/GCST003846",
+        "reference": "NHGRI-EBI GWAS Catalog, study GCST003846",
+        "notes": "Associations reported for Caffeine metabolism (plasma 1,3,7-trimethylxanthine (caffeine) level). Sample: 9,054 European ancestry individuals.",
+        "doi": null,
+        "pmid": "27702941"
       }
     ],
     "findings": [
@@ -471,18 +594,246 @@
       },
       {
         "id": "f2",
-        "source_id": "pmid_10233211",
-        "statement": "Functional significance of a C-->A polymorphism in intron 1 of the cytochrome P450 CYP1A2 gene tested with caffeine.",
-        "locator": "Title",
+        "source_id": "pmid_35347128",
+        "statement": "In the GWAS Catalog, the T allele of rs2472297 is associated with Caffeine levels (p = 1e-32; effect 0.25 unit decrease; sample: 6,136 Finnish ancestry individuals).",
+        "locator": "GWAS Catalog association 101174988, study GCST90140932",
         "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": null,
-        "population": null,
+        "rsid": "rs2472297",
+        "allele": "T",
+        "phenotype": "Caffeine levels",
+        "population": "6,136 Finnish ancestry individuals",
         "quote": null
       },
       {
         "id": "f3",
+        "source_id": "gwas_GCST003851",
+        "statement": "In the GWAS Catalog, the T allele of rs56113850 is associated with Caffeine metabolism (plasma 1,7-dimethylxanthine (paraxanthine) to 1,3,7-trimethylxanthine (caffeine) ratio) (p = 9e-22; effect 9.59 Z-score increase; sample: 5,323 European ancestry individuals).",
+        "locator": "GWAS Catalog association 17662735, study GCST003851",
+        "support": "context",
+        "rsid": "rs56113850",
+        "allele": "T",
+        "phenotype": "Caffeine metabolism (plasma 1,7-dimethylxanthine (paraxanthine) to 1,3,7-trimethylxanthine (caffeine) ratio)",
+        "population": "5,323 European ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f4",
+        "source_id": "gwas_GCST003851",
+        "statement": "In the GWAS Catalog, the T allele of rs2472297 is associated with Caffeine metabolism (plasma 1,7-dimethylxanthine (paraxanthine) to 1,3,7-trimethylxanthine (caffeine) ratio) (p = 9e-22; effect 9.58 Z-score increase; sample: 5,323 European ancestry individuals).",
+        "locator": "GWAS Catalog association 17662535, study GCST003851",
+        "support": "context",
+        "rsid": "rs2472297",
+        "allele": "T",
+        "phenotype": "Caffeine metabolism (plasma 1,7-dimethylxanthine (paraxanthine) to 1,3,7-trimethylxanthine (caffeine) ratio)",
+        "population": "5,323 European ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f5",
+        "source_id": "gwas_GCST003846",
+        "statement": "In the GWAS Catalog, the T allele of rs2472297 is associated with Caffeine metabolism (plasma 1,3,7-trimethylxanthine (caffeine) level) (p = 1e-20; effect 9.34 Z-score decrease; sample: 9,054 European ancestry individuals).",
+        "locator": "GWAS Catalog association 17662104, study GCST003846",
+        "support": "context",
+        "rsid": "rs2472297",
+        "allele": "T",
+        "phenotype": "Caffeine metabolism (plasma 1,3,7-trimethylxanthine (caffeine) level)",
+        "population": "9,054 European ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f6",
+        "source_id": "gwas_GCST003846",
+        "statement": "In the GWAS Catalog, the T allele of rs2470893 is associated with Caffeine metabolism (plasma 1,3,7-trimethylxanthine (caffeine) level) (p = 5e-18; effect 8.65 Z-score decrease; sample: 9,054 European ancestry individuals).",
+        "locator": "GWAS Catalog association 17662079, study GCST003846",
+        "support": "context",
+        "rsid": "rs2470893",
+        "allele": "T",
+        "phenotype": "Caffeine metabolism (plasma 1,3,7-trimethylxanthine (caffeine) level)",
+        "population": "9,054 European ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f7",
+        "source_id": "pmid_35347128",
+        "statement": "In the GWAS Catalog, the C allele of rs4410790 is associated with Caffeine levels (p = 2e-17; effect 0.17 unit decrease; sample: 6,136 Finnish ancestry individuals).",
+        "locator": "GWAS Catalog association 101174982, study GCST90140932",
+        "support": "context",
+        "rsid": "rs4410790",
+        "allele": "C",
+        "phenotype": "Caffeine levels",
+        "population": "6,136 Finnish ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f8",
+        "source_id": "gwas_GCST003851",
+        "statement": "In the GWAS Catalog, the A allele of rs6968554 is associated with Caffeine metabolism (plasma 1,7-dimethylxanthine (paraxanthine) to 1,3,7-trimethylxanthine (caffeine) ratio) (p = 3e-17; effect 8.44 Z-score decrease; sample: 5,323 European ancestry individuals).",
+        "locator": "GWAS Catalog association 17662341, study GCST003851",
+        "support": "context",
+        "rsid": "rs6968554",
+        "allele": "A",
+        "phenotype": "Caffeine metabolism (plasma 1,7-dimethylxanthine (paraxanthine) to 1,3,7-trimethylxanthine (caffeine) ratio)",
+        "population": "5,323 European ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f9",
+        "source_id": "gwas_GCST003846",
+        "statement": "In the GWAS Catalog, the A allele of rs35107470 is associated with Caffeine metabolism (plasma 1,3,7-trimethylxanthine (caffeine) level) (p = 2e-16; effect 8.2 Z-score increase; sample: 9,054 European ancestry individuals).",
+        "locator": "GWAS Catalog association 17662034, study GCST003846",
+        "support": "context",
+        "rsid": "rs35107470",
+        "allele": "A",
+        "phenotype": "Caffeine metabolism (plasma 1,3,7-trimethylxanthine (caffeine) level)",
+        "population": "9,054 European ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f10",
+        "source_id": "gwas_GCST003851",
+        "statement": "In the GWAS Catalog, the T allele of rs4410790 is associated with Caffeine metabolism (plasma 1,7-dimethylxanthine (paraxanthine) to 1,3,7-trimethylxanthine (caffeine) ratio) (p = 7e-16; effect 8.07 Z-score decrease; sample: 5,323 European ancestry individuals).",
+        "locator": "GWAS Catalog association 17662326, study GCST003851",
+        "support": "context",
+        "rsid": "rs4410790",
+        "allele": "T",
+        "phenotype": "Caffeine metabolism (plasma 1,7-dimethylxanthine (paraxanthine) to 1,3,7-trimethylxanthine (caffeine) ratio)",
+        "population": "5,323 European ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f11",
+        "source_id": "gwas_GCST003851",
+        "statement": "In the GWAS Catalog, the T allele of rs2470893 is associated with Caffeine metabolism (plasma 1,7-dimethylxanthine (paraxanthine) to 1,3,7-trimethylxanthine (caffeine) ratio) (p = 4e-15; effect 7.85 Z-score increase; sample: 5,323 European ancestry individuals).",
+        "locator": "GWAS Catalog association 17662509, study GCST003851",
+        "support": "context",
+        "rsid": "rs2470893",
+        "allele": "T",
+        "phenotype": "Caffeine metabolism (plasma 1,7-dimethylxanthine (paraxanthine) to 1,3,7-trimethylxanthine (caffeine) ratio)",
+        "population": "5,323 European ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f12",
+        "source_id": "gwas_GCST003851",
+        "statement": "In the GWAS Catalog, the A allele of rs35107470 is associated with Caffeine metabolism (plasma 1,7-dimethylxanthine (paraxanthine) to 1,3,7-trimethylxanthine (caffeine) ratio) (p = 3e-14; effect 7.58 Z-score decrease; sample: 5,323 European ancestry individuals).",
+        "locator": "GWAS Catalog association 17662457, study GCST003851",
+        "support": "context",
+        "rsid": "rs35107470",
+        "allele": "A",
+        "phenotype": "Caffeine metabolism (plasma 1,7-dimethylxanthine (paraxanthine) to 1,3,7-trimethylxanthine (caffeine) ratio)",
+        "population": "5,323 European ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f13",
+        "source_id": "pmid_24816252",
+        "statement": "In the GWAS Catalog, the A allele of rs6968554 is associated with Caffeine levels (p = 9e-14; effect 0.064 unit increase; sample: 7,719 European ancestry individuals).",
+        "locator": "GWAS Catalog association 101932421, study GCST90243411",
+        "support": "context",
+        "rsid": "rs6968554",
+        "allele": "A",
+        "phenotype": "Caffeine levels",
+        "population": "7,719 European ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f14",
+        "source_id": "gwas_GCST003846",
+        "statement": "In the GWAS Catalog, the T allele of rs4410790 is associated with Caffeine metabolism (plasma 1,3,7-trimethylxanthine (caffeine) level) (p = 2e-13; effect 7.36 Z-score increase; sample: 9,054 European ancestry individuals).",
+        "locator": "GWAS Catalog association 17661896, study GCST003846",
+        "support": "context",
+        "rsid": "rs4410790",
+        "allele": "T",
+        "phenotype": "Caffeine metabolism (plasma 1,3,7-trimethylxanthine (caffeine) level)",
+        "population": "9,054 European ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f15",
+        "source_id": "gwas_GCST003846",
+        "statement": "In the GWAS Catalog, the A allele of rs6968554 is associated with Caffeine metabolism (plasma 1,3,7-trimethylxanthine (caffeine) level) (p = 5e-13; effect 7.22 Z-score increase; sample: 9,054 European ancestry individuals).",
+        "locator": "GWAS Catalog association 17661920, study GCST003846",
+        "support": "context",
+        "rsid": "rs6968554",
+        "allele": "A",
+        "phenotype": "Caffeine metabolism (plasma 1,3,7-trimethylxanthine (caffeine) level)",
+        "population": "9,054 European ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f16",
+        "source_id": "gwas_GCST003851",
+        "statement": "In the GWAS Catalog, rs5828081 (effect allele not reported) is associated with Caffeine metabolism (plasma 1,7-dimethylxanthine (paraxanthine) to 1,3,7-trimethylxanthine (caffeine) ratio) (p = 5e-12; effect 6.92 Z-score decrease; sample: 5,323 European ancestry individuals).",
+        "locator": "GWAS Catalog association 17663191, study GCST003851",
+        "support": "context",
+        "rsid": "rs5828081",
+        "allele": null,
+        "phenotype": "Caffeine metabolism (plasma 1,7-dimethylxanthine (paraxanthine) to 1,3,7-trimethylxanthine (caffeine) ratio)",
+        "population": "5,323 European ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f17",
+        "source_id": "gwas_GCST003851",
+        "statement": "In the GWAS Catalog, the C allele of rs4803373 is associated with Caffeine metabolism (plasma 1,7-dimethylxanthine (paraxanthine) to 1,3,7-trimethylxanthine (caffeine) ratio) (p = 5e-12; effect 6.9 Z-score increase; sample: 5,323 European ancestry individuals).",
+        "locator": "GWAS Catalog association 17662603, study GCST003851",
+        "support": "context",
+        "rsid": "rs4803373",
+        "allele": "C",
+        "phenotype": "Caffeine metabolism (plasma 1,7-dimethylxanthine (paraxanthine) to 1,3,7-trimethylxanthine (caffeine) ratio)",
+        "population": "5,323 European ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f18",
+        "source_id": "pmid_37253714",
+        "statement": "In the GWAS Catalog, the T allele of rs2472297 is associated with Metabolite levels (caffeine) (p = 8e-12; effect 0.142 unit decrease; sample: 9,652 European, Hispanic or African American individuals).",
+        "locator": "GWAS Catalog association 119616993, study GCST90299557",
+        "support": "context",
+        "rsid": "rs2472297",
+        "allele": "T",
+        "phenotype": "Metabolite levels (caffeine)",
+        "population": "9,652 European, Hispanic or African American individuals",
+        "quote": null
+      },
+      {
+        "id": "f19",
+        "source_id": "gwas_GCST003846",
+        "statement": "In the GWAS Catalog, the A allele of rs12909047 is associated with Caffeine metabolism (plasma 1,3,7-trimethylxanthine (caffeine) level) (p = 1e-11; effect 6.77 Z-score decrease; sample: 9,054 European ancestry individuals).",
+        "locator": "GWAS Catalog association 17662009, study GCST003846",
+        "support": "context",
+        "rsid": "rs12909047",
+        "allele": "A",
+        "phenotype": "Caffeine metabolism (plasma 1,3,7-trimethylxanthine (caffeine) level)",
+        "population": "9,054 European ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f20",
+        "source_id": "gwas_GCST003851",
+        "statement": "In the GWAS Catalog, the T allele of rs7260629 is associated with Caffeine metabolism (plasma 1,7-dimethylxanthine (paraxanthine) to 1,3,7-trimethylxanthine (caffeine) ratio) (p = 2e-11; effect 6.73 Z-score increase; sample: 5,323 European ancestry individuals).",
+        "locator": "GWAS Catalog association 17662911, study GCST003851",
+        "support": "context",
+        "rsid": "rs7260629",
+        "allele": "T",
+        "phenotype": "Caffeine metabolism (plasma 1,7-dimethylxanthine (paraxanthine) to 1,3,7-trimethylxanthine (caffeine) ratio)",
+        "population": "5,323 European ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f21",
+        "source_id": "gwas_GCST003851",
+        "statement": "In the GWAS Catalog, the T allele of rs79600176 is associated with Caffeine metabolism (plasma 1,7-dimethylxanthine (paraxanthine) to 1,3,7-trimethylxanthine (caffeine) ratio) (p = 3e-11; effect 6.64 Z-score decrease; sample: 5,323 European ancestry individuals).",
+        "locator": "GWAS Catalog association 17662992, study GCST003851",
+        "support": "context",
+        "rsid": "rs79600176",
+        "allele": "T",
+        "phenotype": "Caffeine metabolism (plasma 1,7-dimethylxanthine (paraxanthine) to 1,3,7-trimethylxanthine (caffeine) ratio)",
+        "population": "5,323 European ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f22",
         "source_id": "pmid_16522833",
         "statement": "Coffee, CYP1A2 genotype, and risk of myocardial infarction.",
         "locator": "Title",
@@ -494,7 +845,7 @@
         "quote": null
       },
       {
-        "id": "f4",
+        "id": "f23",
         "source_id": "pmid_39613205",
         "statement": "Association of coffee consumption and caffeine metabolism with arrhythmias and cardiac morphology: An observational, genetic, and Mendelian randomization study.",
         "locator": "Title",
@@ -506,7 +857,7 @@
         "quote": null
       },
       {
-        "id": "f5",
+        "id": "f24",
         "source_id": "pmid_16522833",
         "statement": "Individuals who are homozygous for the CYP1A2*1A allele are \"rapid\" caffeine metabolizers, whereas carriers of the variant CYP1A2*1F are \"slow\" caffeine metabolizers.",
         "locator": "Abstract (sentence scan)",
@@ -518,7 +869,7 @@
         "quote": "Individuals who are homozygous for the CYP1A2*1A allele are \"rapid\" caffeine metabolizers, whereas carriers of the variant CYP1A2*1F are \"slow\" caffeine metabolizers."
       },
       {
-        "id": "f6",
+        "id": "f25",
         "source_id": "pmid_16522833",
         "statement": "Curator-declared effect: allele A of rs762551; no copies: Slow, one copy: Slow, two copies: Fast.",
         "locator": "Curator declaration",
@@ -530,7 +881,7 @@
         "quote": null
       },
       {
-        "id": "f7",
+        "id": "f26",
         "source_id": "pmid_16522833",
         "statement": "Coffee is a major source of caffeine, which is metabolized by the polymorphic cytochrome P450 1A2 (CYP1A2) enzyme.",
         "locator": "Abstract (snippet)",
@@ -542,7 +893,31 @@
         "quote": "Coffee is a major source of caffeine, which is metabolized by the polymorphic cytochrome P450 1A2 (CYP1A2) enzyme."
       },
       {
-        "id": "f8",
+        "id": "f27",
+        "source_id": "pmid_29509641",
+        "statement": "The objective of this study was to determine whether variation in the CYP1A2 gene, which affects caffeine metabolism, modifies the ergogenic effects of caffeine in a 10-km cycling time trial.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "The objective of this study was to determine whether variation in the CYP1A2 gene, which affects caffeine metabolism, modifies the ergogenic effects of caffeine in a 10-km cycling time trial."
+      },
+      {
+        "id": "f28",
+        "source_id": "pmid_21876539",
+        "statement": "CYP1A1 is known to metabolize polycyclic aromatic hydrocarbons, which are important constituents of coffee, whereas CYP1A2 is involved in the primary metabolism of caffeine.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "CYP1A1 is known to metabolize polycyclic aromatic hydrocarbons, which are important constituents of coffee, whereas CYP1A2 is involved in the primary metabolism of caffeine."
+      },
+      {
+        "id": "f29",
         "source_id": "pmid_42244880",
         "statement": "CYP1A2 is the primary enzyme responsible for caffeine metabolism in adults, but the enzyme activity in neonates has historically been considered negligible.",
         "locator": "Abstract (snippet)",
@@ -554,7 +929,19 @@
         "quote": "CYP1A2 is the primary enzyme responsible for caffeine metabolism in adults, but the enzyme activity in neonates has historically been considered negligible."
       },
       {
-        "id": "f9",
+        "id": "f30",
+        "source_id": "pmid_21357676",
+        "statement": "CYP1A2 is the main caffeine metabolizing enzyme and is also involved in drug metabolism.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "CYP1A2 is the main caffeine metabolizing enzyme and is also involved in drug metabolism."
+      },
+      {
+        "id": "f31",
         "source_id": "pmid_39613205",
         "statement": "Caffeine metabolism was determined by cytochrome P4501A2 gene (CYP1A2) or a polygenetic score of different genetic variants influencing caffeine metabolism.",
         "locator": "Abstract (snippet)",
@@ -566,7 +953,7 @@
         "quote": "Caffeine metabolism was determined by cytochrome P4501A2 gene (CYP1A2) or a polygenetic score of different genetic variants influencing caffeine metabolism."
       },
       {
-        "id": "f10",
+        "id": "f32",
         "source_id": "pmid_41654875",
         "statement": "Conclusions Together, these findings delineate a liver-muscle metabolic axis in which hepatic CYP1A2-driven caffeine metabolism elevates circulating xanthosine, which in turn acts as a pivotal molecular effector of myogenic growth.",
         "locator": "Abstract (snippet)",
@@ -578,7 +965,19 @@
         "quote": "Conclusions Together, these findings delineate a liver-muscle metabolic axis in which hepatic CYP1A2-driven caffeine metabolism elevates circulating xanthosine, which in turn acts as a pivotal molecular effector of myogenic growth."
       },
       {
-        "id": "f11",
+        "id": "f33",
+        "source_id": "pmid_21281405",
+        "statement": "In contrast, the coffee-PD association was strongest among slow metabolizers of caffeine who were homozygous carriers of the CYP1A2 polymorphisms.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "In contrast, the coffee-PD association was strongest among slow metabolizers of caffeine who were homozygous carriers of the CYP1A2 polymorphisms."
+      },
+      {
+        "id": "f34",
         "source_id": "pmid_42244880",
         "statement": "The caffeine metabolic ratio (CMR) was used as a functional biomarker of in vivo CYP1A2 activity.",
         "locator": "Abstract (snippet)",
@@ -590,7 +989,7 @@
         "quote": "The caffeine metabolic ratio (CMR) was used as a functional biomarker of in vivo CYP1A2 activity."
       },
       {
-        "id": "f12",
+        "id": "f35",
         "source_id": "pmid_39613205",
         "statement": "CYP1A2 and genetic score for caffeine metabolism were not associated with cardiovascular measurements (P>.053 for all tests).",
         "locator": "Abstract (snippet)",
@@ -602,7 +1001,7 @@
         "quote": "CYP1A2 and genetic score for caffeine metabolism were not associated with cardiovascular measurements (P>.053 for all tests)."
       },
       {
-        "id": "f13",
+        "id": "f36",
         "source_id": "pmid_42244880",
         "statement": "Developmental age and clinical illness drive <i>in vivo</i> variability of CYP1A2 ontogeny and caffeine metabolism in preterm neonates.",
         "locator": "Title (snippet)",
@@ -612,34 +1011,22 @@
         "phenotype": null,
         "population": null,
         "quote": "Developmental age and clinical illness drive <i>in vivo</i> variability of CYP1A2 ontogeny and caffeine metabolism in preterm neonates."
-      },
-      {
-        "id": "f14",
-        "source_id": "pmid_10233211",
-        "statement": "Functional significance of a C-->A polymorphism in intron 1 of the cytochrome P450 CYP1A2 gene tested with caffeine.",
-        "locator": "Title (snippet)",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": null,
-        "population": null,
-        "quote": "Functional significance of a C-->A polymorphism in intron 1 of the cytochrome P450 CYP1A2 gene tested with caffeine."
       }
     ]
   },
   "limitations": [
     "The outcome rests on a single marker, rs762551; other markers, other genes and non-genetic factors are not modelled.",
     "No probability, severity or percentage is predicted; the outcome only counts copies of the A allele reported in the research.",
-    "The findings do not state the populations studied, so how far they generalize is unknown.",
+    "The studies report their populations as: 6,136 Finnish ancestry individuals; 5,323 European ancestry individuals; 9,054 European ancestry individuals; 7,719 European ancestry individuals; 9,652 European, Hispanic or African American individuals. The findings may not generalize to everyone.",
     "Carrying the A allele does not guarantee caffeine processing speed, and not carrying it does not exclude it.",
     "Results are shown only when the file's position confirms the genome build and alleles are reported on the forward strand."
   ],
   "provenance": {
     "method": "pipeline",
-    "run_id": "caffeine_metabolism-20261119T112507Z",
+    "run_id": "caffeine_metabolism-20261119T141209Z",
     "generator": "whoami-research/3",
-    "prompt_version": "abca370d5b9d",
-    "drafted_at": "2026-11-19T11:25:07.880183Z",
+    "prompt_version": "3f383c740043",
+    "drafted_at": "2026-11-19T14:18:24.831186Z",
     "notes": null
   },
   "review": {

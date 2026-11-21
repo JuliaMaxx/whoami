@@ -5,8 +5,13 @@ import type {
   MarkerStatus,
 } from '../types/api';
 
+// "moderate" -> "Moderate": a stored value shown as a label.
+export function capitalize(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 export function formatEvidenceLabel(level: EvidenceLevel) {
-  return level.charAt(0).toUpperCase() + level.slice(1);
+  return capitalize(level);
 }
 
 export function formatCatalogLabel(catalog: CatalogName) {

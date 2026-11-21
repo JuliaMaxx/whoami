@@ -1,4 +1,4 @@
-import FilterDropdown from './FilterDropdown';
+import Dropdown from './Dropdown';
 import closeIcon from '../assets/icons/close.svg';
 import closeAccentIcon from '../assets/icons/close-accent.svg';
 
@@ -51,7 +51,7 @@ function FilterPanel({
           {filters.map((filter) => (
             <div className="ui-filter-label" key={filter.id}>
               <span>{filter.label}</span>
-              <FilterDropdown
+              <Dropdown
                 ariaLabel={filter.ariaLabel}
                 value={filter.value}
                 onChange={filter.onChange}

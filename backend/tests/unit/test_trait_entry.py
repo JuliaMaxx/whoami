@@ -13,6 +13,7 @@ from backend.models.trait import (
     all_genotypes,
     approve,
     content_sha256,
+    entry_json,
     evidence_note,
     is_approved,
     normalize_genotype,
@@ -39,7 +40,8 @@ def test_normalize_genotype_orders_and_rejects() -> None:
 def test_manual_entry_round_trips_and_is_approved() -> None:
     data = load_manual()
     entry = TraitEntry.model_validate(data)
-    assert entry.model_dump(mode="json") == data
+    assert entry_json(entry) == data, "an empty citations block is not written"
+    assert entry.citations == {}
     assert is_approved(entry)
     assert entry.primary_marker is not None and entry.primary_marker.rsid == "rs671"
     assert evidence_note(entry) == "Reported in two included studies."
@@ -83,11 +85,13 @@ def test_hash_ignores_the_review_block_only() -> None:
             "rules must cover every genotype",
         ),
         (
-            lambda d: d["interpretation"]["rules"].__setitem__(
-                0, {"genotype": "GA", "outcome": "no_copies"}
-            )
-            or d["interpretation"]["rules"].append(
-                {"genotype": "GG", "outcome": "one_copy"}
+            lambda d: (
+                d["interpretation"]["rules"].__setitem__(
+                    0, {"genotype": "GA", "outcome": "no_copies"}
+                )
+                or d["interpretation"]["rules"].append(
+                    {"genotype": "GG", "outcome": "one_copy"}
+                )
             ),
             "overlap",
         ),

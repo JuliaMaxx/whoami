@@ -79,3 +79,23 @@ export type DiscoverRequest = components['schemas']['DiscoverRequest'];
 export type DiscoverResponse = components['schemas']['DiscoverResponse'];
 export type SaveSeedRequest = components['schemas']['SaveSeedRequest'];
 export type ValidationError = components['schemas']['ValidationError'];
+// Manual drafts in their editable form: the entry's shape without its rules
+// (empty texts, short lists and missing positions are allowed while writing).
+export type DraftEntry = components['schemas']['DraftEntry-Output'];
+export type DraftSection = components['schemas']['DraftSection'];
+export type DraftMarker = components['schemas']['DraftMarker'];
+export type DraftMeaning = components['schemas']['DraftMeaning'];
+export type DraftOutcome = components['schemas']['DraftOutcome'];
+export type DraftRule = components['schemas']['DraftRule'];
+export type DraftSource = components['schemas']['DraftSource'];
+export type DraftFinding = components['schemas']['DraftFinding'];
+export type DraftPlacement = components['schemas']['DraftPlacement'];
+export type MissingItem = components['schemas']['MissingItem'];
+export type Coverage = components['schemas']['Coverage'];
+export type NewDraftRequest = components['schemas']['NewDraftRequest'];
+export type FirstPassResponse = components['schemas']['FirstPassResponse'];
+export type PreviewRequest = components['schemas']['PreviewRequest'];
+export type PreviewResponse = components['schemas']['PreviewResponse'];
+export type PreviewResult = components['schemas']['PreviewResult'];
+export type ActiveRunInfo = components['schemas']['ActiveRunInfo'];
+export type RunStatus = RunSummary['status'];

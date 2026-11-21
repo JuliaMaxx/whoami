@@ -3,6 +3,9 @@
 The same schema serves the hand-written and the pipeline catalog. Approval is a
 SHA-256 over every block except ``review``; an edited approved file no longer
 matches its hash and is therefore a draft again.
+
+``citations`` links a field to the evidence behind it: a field path (see
+``field_paths``) -> ids of whole sources or of findings (a place in a source).
 """
 
 import hashlib
@@ -10,7 +13,7 @@ import json
 from collections.abc import Iterator, Sequence
 from datetime import datetime, timezone
 from itertools import combinations_with_replacement
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     AwareDatetime,
@@ -290,6 +293,9 @@ class TraitEntry(TraitModel):
     interpretation: Interpretation
     evidence: Evidence
     limitations: list[Text] = Field(min_length=1)
+    # Field path -> source or finding ids. Left out of the file's hash while
+    # empty, so older files and their approvals stay valid.
+    citations: dict[str, list[Text]] = Field(default_factory=dict)
     provenance: Provenance
     review: Review = Field(default_factory=Review)
 
@@ -299,7 +305,21 @@ class TraitEntry(TraitModel):
         if len(set(rsids)) != len(rsids):
             raise ValueError("each marker may appear once per trait")
         finding_ids = {finding.id for finding in self.evidence.findings}
-        for owner, ids in self.citations():
+        source_ids = {source.id for source in self.evidence.sources}
+        # A link names a source or a finding by its id alone, so no id is both.
+        shared = source_ids & finding_ids
+        if shared:
+            raise ValueError(f"ids used by a source and a finding: {sorted(shared)}")
+        paths = set(field_paths(self))
+        for path, ids in self.citations.items():
+            if path not in paths:
+                raise ValueError(f"citations: {path} is not a field of this entry")
+            unknown = set(ids) - source_ids - finding_ids
+            if unknown:
+                raise ValueError(
+                    f"citations: {path} links unknown ids {sorted(unknown)}"
+                )
+        for owner, ids in self.finding_citations():
             missing = set(ids) - finding_ids
             if missing:
                 raise ValueError(f"{owner} cites unknown findings {sorted(missing)}")
@@ -351,8 +371,9 @@ class TraitEntry(TraitModel):
             for index, section in enumerate(items):
                 yield f"{slot}[{index}]", section
 
-    def citations(self) -> Iterator[tuple[str, list[str]]]:
-        """Every place that cites findings, for resolution and completeness checks."""
+    def finding_citations(self) -> Iterator[tuple[str, list[str]]]:
+        """Every finding list (sections, markers, outcomes), for resolution and
+        completeness checks; the ``citations`` block is checked on its own."""
         for slot, section in self.sections():
             yield slot, section.finding_ids
         for marker in self.markers:
@@ -361,7 +382,112 @@ class TraitEntry(TraitModel):
             yield f"outcome {key}", outcome.finding_ids
 
 
-def canonical_content(entry: TraitEntry) -> bytes:
+SECTION_GROUPS = (
+    "layers.simple",
+    "layers.genetic",
+    "layers.technical",
+    "practical_takeaway",
+    "research_spotlight",
+)
+OUTCOME_FIELDS = (
+    "label",
+    "headline",
+    "headline_tooltip",
+    "card_tooltip",
+    "outcome_summary",
+)
+
+
+def sections_in(texts: Any, group: str) -> list[Any]:
+    """The sections of one group ("layers.simple", "practical_takeaway", ...)."""
+    if group.startswith("layers."):
+        return list(getattr(texts.layers, group.removeprefix("layers.")))
+    return list(getattr(texts, group))
+
+
+def field_groups(entry: Any) -> Iterator[tuple[list[str], list[str]]]:
+    """Every linkable field path, in groups, with the finding list that covers
+    the whole group (a section's, a marker's or a result's ``finding_ids``;
+    empty for fields outside such a group). Works on a ``TraitEntry`` and on a
+    half-written manual draft, which has the same attribute names; a marker
+    without an rsID has no paths yet.
+
+    Paths: ``name``, ``keywords``, ``evidence_level``, ``evidence_rationale``,
+    ``texts.description``, ``texts.layers.simple[0].body``,
+    ``markers.rs123.alleles``, ``markers.rs123.placements.GRCh38``,
+    ``markers.rs123.genotypes.AG.meaning``, ``outcomes.fast.headline``,
+    ``rules.AG``, ``limitations[2]``."""
+    yield ["name", "keywords", "evidence_level", "evidence_rationale"], []
+    texts = entry.texts
+    yield (
+        [
+            "texts.description",
+            "texts.simple_summary",
+            "texts.technical_summary",
+            "texts.model_limit_summary",
+        ],
+        [],
+    )
+    for group in SECTION_GROUPS:
+        for index, section in enumerate(sections_in(texts, group)):
+            where = f"texts.{group}[{index}]"
+            yield [f"{where}.title", f"{where}.body"], list(section.finding_ids)
+    for marker in entry.markers:
+        if not marker.rsid:
+            continue
+        where = f"markers.{marker.rsid.lower()}"
+        paths = [
+            f"{where}.rsid",
+            f"{where}.gene",
+            f"{where}.summary",
+            f"{where}.alleles",
+        ]
+        paths += [f"{where}.placements.{p.genome_build}" for p in marker.placements]
+        for meaning in marker.genotype_meanings:
+            if meaning.genotype:
+                genotype = f"{where}.genotypes.{meaning.genotype}"
+                paths += [f"{genotype}.meaning", f"{genotype}.effect"]
+        yield paths, list(marker.finding_ids)
+    interpretation = entry.interpretation
+    for key, outcome in interpretation.outcomes.items():
+        yield (
+            [f"outcomes.{key}.{name}" for name in OUTCOME_FIELDS],
+            list(outcome.finding_ids),
+        )
+    rules = getattr(interpretation, "rules", None) or []
+    yield [f"rules.{rule.genotype}" for rule in rules if rule.genotype], []
+    yield [f"limitations[{index}]" for index in range(len(entry.limitations))], []
+
+
+def field_paths(entry: Any) -> list[str]:
+    return [path for paths, _ in field_groups(entry) for path in paths]
+
+
+def linked_paths(entry: Any) -> tuple[list[str], list[str]]:
+    """(linked, unlinked) field paths. A field is linked by the ``citations``
+    block or by the finding list of its group (a section, a marker or a
+    result: one row of chips in the editor)."""
+    linked: list[str] = []
+    unlinked: list[str] = []
+    for paths, findings in field_groups(entry):
+        for path in paths:
+            if findings or entry.citations.get(path):
+                linked.append(path)
+            else:
+                unlinked.append(path)
+    return linked, unlinked
+
+
+def entry_json(entry: BaseModel) -> dict[str, Any]:
+    """The entry as written to a file: an empty ``citations`` block is left
+    out, so files that link nothing look as they did before it existed."""
+    data = entry.model_dump(mode="json")
+    if not data.get("citations"):
+        data.pop("citations", None)
+    return data
+
+
+def canonical_content(entry: BaseModel) -> bytes:
     """Everything except the review block, serialized the same way every time.
 
     Fields left at their default are omitted, so adding an optional field to
@@ -372,7 +498,7 @@ def canonical_content(entry: TraitEntry) -> bytes:
     ).encode("utf-8")
 
 
-def content_sha256(entry: TraitEntry) -> str:
+def content_sha256(entry: BaseModel) -> str:
     return hashlib.sha256(canonical_content(entry)).hexdigest()
 
 

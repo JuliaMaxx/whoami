@@ -6,18 +6,18 @@ import StatPill from './StatPill';
 
 type Props = {
   trait: TraitAnalysisSummary;
+  // Where the card links; null shows the same card without a link (the
+  // curator preview). Default: the trait's result page.
+  to?: string | null;
 };
 
-function TraitCard({ trait }: Props) {
+function TraitCard({ trait, to }: Props) {
   const missingCount = trait.marker_statuses.filter(
     (marker) => marker.status === 'missing',
   ).length;
 
-  return (
-    <Link
-      to={`/analysis/traits/${trait.trait_id}`}
-      className="group ui-card-link"
-    >
+  const content = (
+    <>
       <div className="flex items-start justify-between gap-md">
         <div>
           <p className="ui-eyebrow">{trait.category}</p>
@@ -53,6 +53,24 @@ function TraitCard({ trait }: Props) {
           />
         </div>
       </div>
+    </>
+  );
+
+  if (to === null) {
+    return (
+      <div className="ui-card-static" data-tooltip-boundary>
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <Link
+      to={to ?? `/analysis/traits/${trait.trait_id}`}
+      className="group ui-card-link"
+      data-tooltip-boundary
+    >
+      {content}
     </Link>
   );
 }

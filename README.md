@@ -42,15 +42,54 @@ The curator routes edit files on disk, so they are opt-in per process:
 $env:WHOAMI_CURATOR = "1"; py -3.12 -m uvicorn backend.main:app --reload
 ```
 
-The app then shows a `Curator` link: list drafts and catalog entries, preview
-an entry exactly as the public pages render it, edit every text slot, read the
-findings and the automatic checks, run the research pipeline for a trait, and
-approve into a catalog. A research run takes a few minutes (the model's draft
-under two, the rest is the network); the page may be closed meanwhile, since
-the run finishes on the server (reload to see the draft). Approval writes a SHA-256 of the content into the
-entry. An approved file saved through the curator is withdrawn at once and
-shown as "needs re-approval"; a file edited elsewhere (an editor, a script)
-stops being served at the next start of the API.
+The app then shows a `Curator` link. All curation, pipeline or manual, is done
+there; no file needs a text editor:
+
+- **The list** on the left: every draft and catalog entry, searchable by name,
+  id, rsID and state, filtered by kind (pipeline or manual, draft or catalog),
+  with its state, errors, warnings and what a manual draft still misses. On a
+  phone it folds into one bar.
+- **The workspace**: the entry's header card (method, state, the run its
+  draft came from) with the approval row (reviewer, "Approve → Pipeline
+  catalog" or Manual; Force only when the checks report errors; Delete draft
+  for drafts), and a bar that stays in view while you work: Save, Discard
+  (back to the saved file) and the tabs Preview · Edit · Seed · Evidence ·
+  Runs (a manual entry has Preview · Edit · Evidence). Unsaved edits, also in
+  the seed form, are never dropped without a question.
+- **Preview** shows the trait page, the catalog card, for every genotype of
+  the primary marker and "not in file" the analysis card and the result page
+  (computed by the real evaluator from a small fake upload), and the rsID
+  page of each marker as it would be with the entry approved. It follows
+  unsaved edits; on a wide screen Edit can show it beside the editor.
+- **Edit**: every group folds, and so does each layer of the texts; sections
+  can be added, removed and moved; every field has a 🔗 that links it to a
+  whole source or to a place in a source (a finding: where, an optional
+  quote, what it says, supports / contradicts / context). Unlinked fields are
+  shown as a coverage figure ("Linked: 23 of 58 fields"), not as warnings.
+- **New pipeline trait** opens the seed form; "Save & run" saves the seed and
+  starts the first run. Later runs start from the trait's **Runs** tab ("Run
+  again"), where each run is a card with its steps, checks and grouped
+  warnings, and can be redrafted, compared, used as the trait's draft or
+  cancelled while it runs.
+- **New manual draft** creates an empty manual entry that you write field by
+  field: sources, markers (rsID, gene, alleles, positions, a row per
+  genotype), results and rules, texts, limitations and findings. It can be
+  saved half-written; a list of what is still missing jumps to each field, and
+  approval waits until nothing is. "Finish first pass" copies the complete
+  draft to `curation/first-pass/manual/` once, for the experiment.
+- **The running indicator** at the bottom of the screen (on every page, also
+  after a reload) shows each run with its time and step and a Cancel button,
+  which asks first; a message says when a draft is ready. A cancelled run
+  writes no draft. It can be redrafted only if its searches had finished.
+
+Pipeline and manual entries never cross: a pipeline run or "Use this draft"
+never replaces a manual draft (nor a draft file that cannot be read), and an
+entry is approved into its own method's
+catalog only. Deleting a draft is permanent (there is no trash folder; run
+folders and first-pass copies stay). Approval writes a SHA-256 of the content
+into the entry. An approved file saved through the curator is withdrawn at
+once and shown as "needs re-approval"; a file edited elsewhere (an editor, a
+script) stops being served at the next start of the API.
 
 ### Building a seed
 
@@ -62,7 +101,8 @@ it comes from: markers, must-read papers, GWAS Catalog terms, trait phrases
 ("rapid caffeine metabolizer") and allele names ("*1F", with its letter
 pre-filled only when a paper states it). Nothing is saved until you tick
 suggestions and press **Save & discover again** (after adding markers) or
-**Save & draft**; the seed is stored in `curation/seeds.json`. From the
+**Save & run**; the seed is stored in `curation/seeds.json`. A trait's seed is
+edited later in its **Seed** tab. From the
 terminal:
 
 ```powershell
@@ -180,7 +220,8 @@ user agent.
 In the curator, open a trait's **Runs** tab. "Redraft" drafts a saved run
 again with the chosen model from the same saved research (no new searches),
 so every model reads the same input; "Use this draft" makes a run's draft the
-trait's draft; ticking two runs shows them side by side with their measures.
+trait's draft (the run marked "In use" is the current one); ticking two runs
+shows them side by side with their measures.
 Every run keeps its automatic measures in `run.json` (`metrics`: sections,
 words, readability, jargon and everyday words, copying from the sources,
 speed, the share of the model on the GPU) and its slot tally (`tally`).
@@ -199,8 +240,11 @@ version, or a draft without all of the gene and Wikipedia text), so redraft one
 research run with every model. One local model drafts at a time: while it
 does, the curator refuses every other local draft and redraft (it would wait
 in Ollama's queue, and the wait would count as drafting time); a hosted
-model may run meanwhile. A run stopped while drafting (the API restarted)
-keeps its research, and Redraft resumes it.
+model may run meanwhile; the buttons say so instead of failing. A run stopped
+while drafting (the API restarted) or cancelled keeps its research, and
+Redraft resumes it. A cancel takes effect at the next step, request or line of
+the model's reply; while a local model is still loading or reading the prompt
+it waits for its first output ("Stopping…").
 
 The run-day protocol is in `curation/EXPERIMENT.md` ("Model comparison").
 Readability scores reward short plain sentences, not interesting ones (the

@@ -1,5 +1,7 @@
 import type { Suggestion, SuggestionKind } from '../../types/api';
 import { suggestionKey } from '../../utils/suggestions';
+import Dropdown from '../Dropdown';
+import InfoTooltip from '../InfoTooltip';
 
 type Props = {
   traitName: string;
@@ -68,7 +70,7 @@ function SuggestionsPanel({
   }
 
   return (
-    <div className="mt-md grid gap-md">
+    <div className="mt-md grid gap-md md:ui-scroll-area md:max-h-[36rem]">
       {groups.map((group) => {
         const items = suggestions.filter((s) => s.kind === group.kind);
         if (items.length === 0) {
@@ -89,67 +91,79 @@ function SuggestionsPanel({
                   : ticked[key];
                 const letter = chosen?.letter ?? suggestion.letter ?? '';
                 return (
-                  <li key={key} className="ui-panel-subtle">
-                    <label className="flex flex-wrap items-center gap-2xs text-sm text-content">
-                      <input
-                        type="checkbox"
-                        className="accent-brand"
-                        checked={Boolean(chosen)}
-                        disabled={
-                          disabled ||
-                          (suggestion.kind === 'allele_alias' && !letter)
-                        }
-                        onChange={(event) =>
-                          isEffect
-                            ? onEffect(event.target.checked ? suggestion : null)
-                            : onChange(
-                                key,
-                                event.target.checked
-                                  ? { ...suggestion, letter: letter || null }
-                                  : null,
-                              )
-                        }
-                      />
-                      <span className="font-medium">{suggestion.value}</span>
-                      {suggestion.rsid && !isEffect ? (
-                        <span>for {suggestion.rsid}</span>
-                      ) : null}
-                      {suggestion.papers > 1 ? (
-                        <span className="ui-detail-note">
-                          {suggestion.papers} papers
-                        </span>
-                      ) : null}
+                  <li
+                    key={key}
+                    className="ui-panel-subtle"
+                    data-tooltip-boundary
+                  >
+                    <div className="flex flex-wrap items-center gap-2xs text-sm text-content">
+                      <label className="flex min-w-0 flex-wrap items-center gap-2xs">
+                        <input
+                          type="checkbox"
+                          className="ui-checkbox"
+                          checked={Boolean(chosen)}
+                          disabled={
+                            disabled ||
+                            (suggestion.kind === 'allele_alias' && !letter)
+                          }
+                          onChange={(event) =>
+                            isEffect
+                              ? onEffect(
+                                  event.target.checked ? suggestion : null,
+                                )
+                              : onChange(
+                                  key,
+                                  event.target.checked
+                                    ? { ...suggestion, letter: letter || null }
+                                    : null,
+                                )
+                          }
+                        />
+                        <span className="font-medium">{suggestion.value}</span>
+                        {suggestion.rsid && !isEffect ? (
+                          <span>for {suggestion.rsid}</span>
+                        ) : null}
+                        {suggestion.papers > 1 ? (
+                          <span className="ui-detail-note">
+                            {suggestion.papers} papers
+                          </span>
+                        ) : null}
+                      </label>
                       {suggestion.kind === 'allele_alias' ? (
-                        <select
-                          aria-label={`Letter of ${suggestion.value}`}
-                          className="ui-search-input w-auto font-normal"
+                        <Dropdown
+                          className="w-32"
+                          ariaLabel={`Letter of ${suggestion.value}`}
                           value={letter}
                           disabled={disabled}
                           // Choosing a letter ticks the name; clearing it unticks.
-                          onChange={(event) => {
-                            const value = event.target.value as
-                              | (typeof letters)[number]
-                              | '';
+                          onChange={(value) =>
                             onChange(
                               key,
                               value ? { ...suggestion, letter: value } : null,
-                            );
-                          }}
-                        >
-                          <option value="">letter…</option>
-                          {letters.map((option) => (
-                            <option key={option} value={option}>
-                              {option}
-                            </option>
-                          ))}
-                        </select>
+                            )
+                          }
+                          options={[
+                            { value: '', label: 'letter…' },
+                            ...letters.map((option) => ({
+                              value: option,
+                              label: option,
+                            })),
+                          ]}
+                        />
                       ) : null}
-                    </label>
+                      <InfoTooltip
+                        content={
+                          isEffect
+                            ? 'Fill in the effect above with this marker, allele and paper; you write the results.'
+                            : 'Add this suggestion to the seed when you save.'
+                        }
+                      />
+                    </div>
                     {suggestion.question ? (
                       <p className="ui-detail-note">{suggestion.question}</p>
                     ) : null}
                     {suggestion.note ? (
-                      <p className="text-xs leading-regular text-warning-content">
+                      <p className="text-xs leading-regular text-warning-content wrap-anywhere">
                         {suggestion.note}
                       </p>
                     ) : null}
@@ -157,7 +171,7 @@ function SuggestionsPanel({
                       {(suggestion.evidence ?? []).map((evidence) => (
                         <li
                           key={`${evidence.source_id}-${evidence.sentence}`}
-                          className="text-xs leading-regular text-content-subtle"
+                          className="text-xs leading-regular text-content-subtle wrap-anywhere"
                         >
                           {/* A GWAS Catalog line is catalog data, not a quote. */}
                           {evidence.source_id.startsWith('gwas_') ? (

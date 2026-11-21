@@ -5,6 +5,7 @@ import { WithChildren } from '../types/react';
 import CatalogSwitch from './CatalogSwitch';
 import GlobalSearch from './GlobalSearch';
 import NavButton from './NavButton';
+import RunningIndicator from './curator/RunningIndicator';
 
 function AppShell({ children }: WithChildren) {
   const { selectedFile } = useAnalysisSession();
@@ -15,7 +16,10 @@ function AppShell({ children }: WithChildren) {
     <main className="relative min-h-screen text-content">
       <div aria-hidden="true" className="bg-app-grid" />
       <div className="relative mx-auto flex flex-col min-h-screen w-full max-w-app px-lg py-3xl sm:px-2xl lg:px-4xl">
-        <header className="mb-xl flex flex-wrap items-center justify-between gap-md border-b border-border pb-lg">
+        <header
+          data-tooltip-boundary
+          className="mb-xl flex flex-wrap items-center justify-between gap-md border-b border-border pb-lg"
+        >
           <div>
             <p className="ui-eyebrow">Genomic trait visualizer</p>
             <Link to="/" className="ui-logo-text flex items-center gap-2xs">
@@ -49,6 +53,7 @@ function AppShell({ children }: WithChildren) {
           </div>
         </header>
         {children}
+        {curatorAvailability === 'on' ? <RunningIndicator /> : null}
       </div>
     </main>
   );

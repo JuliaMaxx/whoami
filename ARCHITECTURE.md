@@ -6,7 +6,8 @@ One flow, two catalogs, one schema.
 trait name
   | research   -> curation/runs/<run_id>/        saved API responses, RefSNP records, timing
   | draft      -> curation/drafts/<trait_id>.json complete entry, review.status = draft
-  | review     -> curator page or editor: edit slots, then approve (writes review.approved_sha256)
+                  (a manual draft is written in the curator, field by field, and may be half-written)
+  | review     -> curator page: edit slots, link fields to sources, then approve (writes review.approved_sha256)
   | approve    -> data/catalog/pipeline/<trait_id>.json
                   data/catalog/manual/<trait_id>.json   hand-written, same schema, same approval
 FastAPI start  -> load both folders, verify hashes, derive the trait, rsID and search indexes
@@ -19,7 +20,8 @@ DNA upload     -> detect format -> parser -> raw calls per rsID -> observe marke
 
 ```text
 backend/main.py                 app factory; curator routes only with WHOAMI_CURATOR=1
-backend/models/trait.py         the trait entry schema, canonical hash, approve()
+backend/models/trait.py         the trait entry schema, field paths and links, canonical hash, approve()
+backend/models/draft.py         a manual draft's shape while half-written, its readable "missing" list
 backend/models/api.py           response models of the public and curator routes
 backend/routes/                 traits, analyze, rsids, search, curator
 backend/services/catalog.py     loader (approved + unedited only), projections, indexes, search
@@ -27,17 +29,20 @@ backend/services/ingest.py      provider profiles, read_upload, call classificat
 backend/services/parsers/       one parser per provider plus shared helpers
 backend/services/evaluator.py   decision table evaluation, marker trace, explanations
 backend/services/research/      pipeline: seeds, acquire, refsnp, findings, drafters, checks, run
-backend/services/curator.py     list, read, save, check, approve entries; terminal commands
+backend/services/curator.py     list, read, save, check, approve, delete entries, manual drafts,
+                                first pass, run status; terminal commands
+backend/services/preview.py     an entry's public pages, every result from a fake upload
 backend/services/experiment/    slot diff and report for the thesis comparison
 backend/tests/                  unit and integration tests, DNA sample files, API fixtures
 frontend/src/pages/             Landing, Analysis, TraitAnalysis, TraitCatalog, TraitDetail,
                                 RsidCatalog, RsidDetail, Curator
-frontend/src/components/        shared UI; TraitDetailView is the public rendering reused by
-                                the curator preview
+frontend/src/components/        shared UI; TraitDetailView and TraitAnalysisView are the public
+                                renderings reused by the curator preview
 data/catalog/{manual,pipeline}/ served entries
 curation/seeds.json             human starting points per trait
 curation/prompts/               system and user prompts, JSON schema, README
-curation/drafts/                working copies of pipeline drafts
+curation/drafts/                working copies of drafts, pipeline or manual
+curation/first-pass/manual/     the untouched first complete version of each manual entry
 curation/runs/                  one folder per run (gitignored)
 curation/cache/refsnp/          cached RefSNP records (gitignored)
 curation/cache/llm/             cached model replies by request hash (gitignored)
@@ -56,13 +61,26 @@ One JSON file per trait, validated by `backend/models/trait.py`.
 | `interpretation` | a decision table (primary marker, genotype to outcome rules, outcomes with tone, label, headline, tooltips and summary, plus the `unavailable` outcome) or an educational entry with one `educational` outcome |
 | `evidence` | sources (name, url, reference, notes, DOI, PMID) and findings (statement, locator, support, rsid, allele, phenotype, population, verbatim quote) |
 | `limitations` | plain sentences shown under "Limits of this trait" |
+| `citations` | optional: a field path (`name`, `texts.layers.simple[0].body`, `markers.rs123.alleles`, `markers.rs123.genotypes.AG.meaning`, `outcomes.fast.headline`, `rules.AG`, `limitations[2]`, ...) mapped to the ids of whole sources or of findings (a place in a source); left out of the file and the hash while empty |
 | `provenance` | `manual` or `pipeline`, run id, generator, prompt version, drafting time, notes |
 | `review` | `draft` or `approved`, reviewer, time, `approved_sha256` |
 
 Validation rejects incomplete decision tables, unknown finding ids, alleles
 outside the marker pair, duplicate placements per build and genotypes that are
 not two of A, C, G and T. Genotypes are stored with their letters sorted, so
-AG and GA are the same call.
+AG and GA are the same call. Source and finding ids are unique across both
+lists, and every link of `citations` must name an existing field and id: a
+stale path is an error, never dropped. The curator editor moves the links
+when sections or limitations are reordered and renames them with an rsID or
+a result key.
+
+A manual draft may be saved half-written as long as it has the entry's shape
+(`backend/models/draft.py`): empty texts, short lists, missing alleles or
+positions. What the strict model still refuses is listed as readable
+"missing" items ("Simple layer needs at least one section"), and approval
+needs none left. Pipeline drafts are always complete. The checks warn about
+every field of a manual entry that is linked to nothing (`unlinked_field`)
+and report how many fields are linked; they never block approval.
 
 ## Approval
 
@@ -138,10 +156,18 @@ Both catalog folders are read once at start. Every public route takes
 
 With `WHOAMI_CURATOR=1` the app also mounts `/curator/status`,
 `/curator/entries`, `/curator/entries/{location}/{trait_id}` (GET, PUT),
-`/curator/entries/{location}/{trait_id}/approve`, `/curator/research`, and for
-building seeds `/curator/seeds` (GET), `/curator/seeds/{trait_id}` (GET, PUT
-with the ticked suggestions) and `/curator/discover` (suggestions only; it
-writes no seed and no draft).
+`/curator/entries/{location}/{trait_id}/approve`, `POST /curator/entries/drafts`
+(a new, empty manual draft), `DELETE /curator/entries/drafts/{trait_id}`
+(permanent; refused when the file changed since it was opened),
+`POST /curator/entries/drafts/{trait_id}/first-pass`, `POST /curator/preview`
+(the public pages of an entry, saved or not: the trait page, the catalog card,
+every result, and the rsID page of each marker built from the served catalog
+with the entry put in), `/curator/research`, the runs
+(`/curator/runs?trait_id=`, `/curator/runs/active`, `/curator/runs/{run_id}`,
+`.../draft`, `.../redraft`, `.../use`, `.../cancel`), and for building seeds
+`/curator/seeds` (GET), `/curator/seeds/{trait_id}` (GET, PUT with the ticked
+suggestions) and `/curator/discover` (suggestions only; it writes no seed and
+no draft).
 Approval reloads the served catalog in place. `frontend/openapi.json` holds
 the full contract and `npm run api:generate` regenerates the TypeScript types.
 
@@ -322,7 +348,14 @@ lets one local model draft at a time (`run.holding_local_model`, held by the
 worker thread for the whole run): another local draft or redraft gets 409,
 since it would wait in Ollama's queue and the wait would count as drafting
 time; hosted models are not held up. Runs started from the command line are
-another process and are not seen.
+another process and are not seen. `run.RUNNING` maps each run going on in the
+API to its kind (research, redraft, discover), trait, model, step and record
+as it grows; the curator page polls `/curator/runs/active` to show it. A
+cancel sets the run's event, checked before each step, before each request
+and on every streamed line of a model reply (closing the stream stops
+Ollama); the run is recorded as cancelled, writes no draft and keeps its
+saved research. Pipeline output never replaces a manual draft in
+`curation/drafts/`: the run keeps its draft in its own folder with a warning.
 
 ## Thesis experiment
 

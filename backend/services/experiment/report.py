@@ -104,6 +104,7 @@ class RunSummary(ExperimentModel):
     warnings: int
     error: str | None
     finished: bool = True  # False: killed (or still drafting) before its end
+    cancelled: bool = False  # stopped by the curator, not a failure
 
 
 class DraftDiff(ExperimentModel):
@@ -321,6 +322,7 @@ def _run_summary(record: RunRecord) -> RunSummary:
         warnings=len(record.warnings),
         error=record.error,
         finished=record.completed_at is not None,
+        cancelled=record.cancelled,
     )
 
 
@@ -502,7 +504,11 @@ def render_markdown(report: Report) -> str:
                 str(run.check_errors),
                 str(run.check_warnings),
                 str(run.warnings),
-                _yes(run.error is not None) if run.finished else "unfinished",
+                (
+                    "cancelled"
+                    if run.cancelled
+                    else _yes(run.error is not None) if run.finished else "unfinished"
+                ),
             ]
             for run in report.runs
         ],

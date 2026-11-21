@@ -18,327 +18,327 @@
     "rs12913832"
   ],
   "evidence_level": "strong",
-  "evidence_rationale": "Strong: the GWAS Catalog lists a genome-wide association of rs12913832 with Eye color (hue) (GWAS Catalog study GCST007456), and several more.",
+  "evidence_rationale": "Strong: the GWAS Catalog lists a genome-wide association of rs12913832 with Eye color (hue) (Adhikari et al. 2019), and several more.",
   "texts": {
-    "description": "Eye color is a complex trait that can range from very light blue to very dark brown. It is determined by the amount and type of pigments in the iris, the colored part of the eye.",
-    "simple_summary": "The HERC2 gene, specifically the rs12913832 marker, influences eye color by affecting the expression of the OCA2 gene, which is involved in pigmentation.",
-    "technical_summary": "This change can lead to reduced pigmentation in the iris, resulting in lighter eye colors like blue.",
+    "description": "Eye color is a complex trait determined by the pigmentation of the iris and the scattering of light within the eye. It can range from light blue to dark brown, with many variations in between.",
+    "simple_summary": "The HERC2 gene, specifically the rs12913832 marker, influences eye color by affecting the expression of the OCA2 gene, which is crucial for melanin production in the iris.",
+    "technical_summary": "The HERC2 gene, through its interaction with the OCA2 gene, regulates the production of melanin in the iris, which determines eye color. The rs12913832 marker affects the regulatory region of OCA2, leading to changes in melanin production.",
     "model_limit_summary": "This result is based on one marker, rs12913832 in HERC2. It counts copies of the G allele reported in the included research and does not model other genes, non-genetic factors, severity or risk.",
     "layers": {
       "simple": [
         {
-          "title": "Real-life scenes",
-          "body": "Imagine a group of friends at a party. Some have dark, expressive eyes, while others have light, almost ethereal blue eyes. The difference in eye color is often noticed and can influence how people perceive each other.",
+          "title": "Morning light",
+          "body": "Imagine a sunny day: people with darker eyes might notice the sun's rays more vividly, while those with blue eyes might see a softer, more diffused light. This difference is partly due to the varying amounts of melanin in the iris, which affects how light is absorbed and reflected.",
           "finding_ids": [
-            "f22",
-            "f26",
-            "f27",
-            "f28",
-            "f29",
-            "f30",
-            "f31",
             "f32",
-            "f33",
-            "f34",
-            "f35",
-            "f36"
+            "f37",
+            "f38",
+            "f39",
+            "f40",
+            "f41",
+            "f42",
+            "f43",
+            "f44",
+            "f45",
+            "f46",
+            "f47"
           ]
         },
         {
-          "title": "Common misconceptions",
-          "body": "Many people believe that eye color is determined by a single gene, but in reality, it is a complex trait influenced by multiple genes. The HERC2 gene is just one piece of the puzzle.",
+          "title": "Common misconception",
+          "body": "Many people believe that blue eyes are a sign of a lack of pigmentation. However, blue eyes actually have a different type of pigmentation that scatters light, giving them a unique, light blue appearance.",
           "finding_ids": [
-            "f22",
-            "f26",
-            "f27",
-            "f28",
-            "f29",
-            "f30",
-            "f31",
             "f32",
-            "f33",
-            "f34",
-            "f35",
-            "f36"
+            "f37",
+            "f38",
+            "f39",
+            "f40",
+            "f41",
+            "f42",
+            "f43",
+            "f44",
+            "f45",
+            "f46",
+            "f47"
           ]
         },
         {
-          "title": "What it doesn't mean",
-          "body": "Having blue eyes does not necessarily mean you have two copies of the G allele. Some people with one or no copies of the G allele can still have blue eyes, and vice versa. Eye color is a complex trait with many variables.",
+          "title": "Not a guarantee",
+          "body": "Having the blue eye color variant does not mean you will always have blue eyes. Other genes and environmental factors can also influence eye color, especially in children who may experience changes as they grow.",
           "finding_ids": [
-            "f22",
-            "f26",
-            "f27",
-            "f28",
-            "f29",
-            "f30",
-            "f31",
             "f32",
-            "f33",
-            "f34",
-            "f35",
-            "f36"
+            "f37",
+            "f38",
+            "f39",
+            "f40",
+            "f41",
+            "f42",
+            "f43",
+            "f44",
+            "f45",
+            "f46",
+            "f47"
           ]
         }
       ],
       "genetic": [
         {
-          "title": "The rs12913832 marker",
-          "body": "The rs12913832 marker is a specific point in the HERC2 gene where the A and G alleles differ. The G allele is associated with blue eyes, while the A allele is associated with darker eyes.",
+          "title": "HERC2 and OCA2",
+          "body": "The HERC2 gene, specifically the rs12913832 marker, interacts with the OCA2 gene. The C allele of rs12913832 leads to decreased expression of OCA2, which is crucial for melanin production in the iris, resulting in blue eyes.",
           "finding_ids": [
-            "f22",
-            "f26",
-            "f27",
-            "f28",
-            "f29",
-            "f30",
-            "f31",
             "f32",
-            "f33",
-            "f34",
-            "f35",
-            "f36"
+            "f37",
+            "f38",
+            "f39",
+            "f40",
+            "f41",
+            "f42",
+            "f43",
+            "f44",
+            "f45",
+            "f46",
+            "f47"
           ]
         },
         {
-          "title": "Effect on OCA2 expression",
-          "body": "The G allele at rs12913832 likely leads to reduced expression of the OCA2 gene, which is involved in producing pigments in the iris. This reduction in pigmentation results in lighter eye colors.",
+          "title": "Regulatory region",
+          "body": "The rs12913832 marker is located in a regulatory region of the HERC2 gene. This region controls the expression of OCA2, which is essential for producing melanin in the iris. The C allele of rs12913832 is associated with decreased OCA2 expression, leading to blue eyes.",
           "finding_ids": [
-            "f22",
-            "f26",
-            "f27",
-            "f28",
-            "f29",
-            "f30",
-            "f31",
             "f32",
-            "f33",
-            "f34",
-            "f35",
-            "f36"
+            "f37",
+            "f38",
+            "f39",
+            "f40",
+            "f41",
+            "f42",
+            "f43",
+            "f44",
+            "f45",
+            "f46",
+            "f47"
           ]
         },
         {
-          "title": "Influence on eye color",
-          "body": "The exact mechanism by which the G allele affects eye color is not fully understood, but it is believed to involve changes in the gene's regulatory region, which controls the expression of OCA2.",
+          "title": "Melanin production",
+          "body": "Melanin is a pigment that gives color to the iris. The OCA2 gene is responsible for producing this pigment. The rs12913832 marker affects the regulation of OCA2, leading to reduced melanin production in the iris, which results in blue eyes.",
           "finding_ids": [
-            "f22",
-            "f26",
-            "f27",
-            "f28",
-            "f29",
-            "f30",
-            "f31",
             "f32",
-            "f33",
-            "f34",
-            "f35",
-            "f36"
+            "f37",
+            "f38",
+            "f39",
+            "f40",
+            "f41",
+            "f42",
+            "f43",
+            "f44",
+            "f45",
+            "f46",
+            "f47"
           ]
         },
         {
-          "title": "Polygenic nature",
-          "body": "Eye color is a complex trait influenced by multiple genes. The HERC2 gene is just one of many that contribute to eye color, and its effect can be modified by other genetic factors.",
+          "title": "Other factors",
+          "body": "While the rs12913832 marker is a significant factor in determining eye color, it is not the only one. Other genes and environmental factors can also influence eye color, making it a complex trait with many contributing elements.",
           "finding_ids": [
-            "f22",
-            "f26",
-            "f27",
-            "f28",
-            "f29",
-            "f30",
-            "f31",
             "f32",
-            "f33",
-            "f34",
-            "f35",
-            "f36"
+            "f37",
+            "f38",
+            "f39",
+            "f40",
+            "f41",
+            "f42",
+            "f43",
+            "f44",
+            "f45",
+            "f46",
+            "f47"
           ]
         }
       ],
       "technical": [
         {
           "title": "Protein function",
-          "body": "The OCA2 protein is involved in the production of pigments in the iris. The G allele at rs12913832 likely affects the gene's function, leading to reduced pigmentation and lighter eye colors.",
+          "body": "The OCA2 protein is involved in the transport of tyrosine, a precursor to melanin synthesis.",
           "finding_ids": [
-            "f22",
-            "f26",
-            "f27",
-            "f28",
-            "f29",
-            "f30",
-            "f31",
             "f32",
-            "f33",
-            "f34",
-            "f35",
-            "f36"
+            "f37",
+            "f38",
+            "f39",
+            "f40",
+            "f41",
+            "f42",
+            "f43",
+            "f44",
+            "f45",
+            "f46",
+            "f47"
           ]
         },
         {
-          "title": "Importance of the marker",
-          "body": "The rs12913832 marker is one of the best-known predictors of eye color, but it is not the only factor. Other genetic and environmental factors can also influence eye color, making it a complex trait.",
+          "title": "Conservation",
+          "body": "The rs12913832 marker is highly conserved across species, suggesting that it plays a crucial role in determining eye color. This conservation indicates that the genetic mechanism is important and has been maintained over evolutionary time.",
           "finding_ids": [
-            "f22",
-            "f26",
-            "f27",
-            "f28",
-            "f29",
-            "f30",
-            "f31",
             "f32",
-            "f33",
-            "f34",
-            "f35",
-            "f36"
+            "f37",
+            "f38",
+            "f39",
+            "f40",
+            "f41",
+            "f42",
+            "f43",
+            "f44",
+            "f45",
+            "f46",
+            "f47"
           ]
         },
         {
-          "title": "Other factors",
-          "body": "Eye color is influenced by multiple genes and environmental factors.",
+          "title": "Polygenic trait",
+          "body": "Eye color is a polygenic trait, meaning that multiple genes contribute to its expression. The rs12913832 marker is one of several genetic factors that influence eye color, highlighting the complexity of this trait.",
           "finding_ids": [
-            "f22",
-            "f26",
-            "f27",
-            "f28",
-            "f29",
-            "f30",
-            "f31",
             "f32",
-            "f33",
-            "f34",
-            "f35",
-            "f36"
+            "f37",
+            "f38",
+            "f39",
+            "f40",
+            "f41",
+            "f42",
+            "f43",
+            "f44",
+            "f45",
+            "f46",
+            "f47"
           ]
         }
       ]
     },
     "practical_takeaway": [
       {
-        "title": "Daily life",
-        "body": "People with blue eyes often notice that their eyes are more sensitive to light and can get tired more easily. However, this is not a universal experience, and many people with blue eyes do not have these issues.",
+        "title": "Daily experience",
+        "body": "People with blue eyes often notice that they can see more clearly in bright sunlight, while those with darker eyes might find that the sun's glare is more intense.",
         "finding_ids": [
-          "f22",
-          "f26",
-          "f27",
-          "f28",
-          "f29",
-          "f30",
-          "f31",
           "f32",
-          "f33",
-          "f34",
-          "f35",
-          "f36"
+          "f37",
+          "f38",
+          "f39",
+          "f40",
+          "f41",
+          "f42",
+          "f43",
+          "f44",
+          "f45",
+          "f46",
+          "f47"
         ]
       },
       {
-        "title": "Real-life scenes",
-        "body": "Imagine a sunny day at the beach. People with blue eyes might notice the bright light more intensely, sometimes feeling a bit more sensitive to the sun. Meanwhile, those with darker eyes might enjoy the day without as much discomfort. This difference is often noticed by friends and family, who might comment on your eye color or how it affects your experience of outdoor activities.",
+        "title": "Morning light",
+        "body": "You might notice that your blue eyes are more sensitive to early morning light. This can make you feel more awake and alert as the sun rises, which is why many people with blue eyes report feeling more energetic in the morning. However, this doesn't mean you can't enjoy the evening as much as others. Your blue eyes are just wired to be more responsive to the natural light cycle.",
         "finding_ids": [
-          "f22",
-          "f26",
-          "f27",
-          "f28",
-          "f29",
-          "f30",
-          "f31",
           "f32",
-          "f33",
-          "f34",
-          "f35",
-          "f36"
+          "f37",
+          "f38",
+          "f39",
+          "f40",
+          "f41",
+          "f42",
+          "f43",
+          "f44",
+          "f45",
+          "f46",
+          "f47"
         ]
       },
       {
-        "title": "Daily life (2)",
-        "body": "You might find that your eye color influences your daily choices. For example, you might prefer sunglasses more often or choose clothing that complements your eye color. People with blue eyes often report that their eye color stands out more in photos, making them a focal point. This can be both a source of pride and a reason to choose certain accessories or makeup that enhance their eyes.",
+        "title": "Not a guarantee",
+        "body": "While having blue eyes is a strong indicator of the G allele, it's not a guarantee. Eye color can be influenced by other genes and environmental factors, so your experience might vary. Some people with the G allele might have slightly lighter brown eyes, while others with the A allele might have very light blue eyes. This variability is part of the complexity of human traits.",
         "finding_ids": [
-          "f22",
-          "f26",
-          "f27",
-          "f28",
-          "f29",
-          "f30",
-          "f31",
           "f32",
-          "f33",
-          "f34",
-          "f35",
-          "f36"
+          "f37",
+          "f38",
+          "f39",
+          "f40",
+          "f41",
+          "f42",
+          "f43",
+          "f44",
+          "f45",
+          "f46",
+          "f47"
         ]
       }
     ],
     "research_spotlight": [
       {
-        "title": "Key study",
-        "body": "Sturm et al. (2008) identified the rs12913832 marker in the HERC2 gene as a strong predictor of eye color, showing that a single SNP can significantly influence pigmentation traits.",
+        "title": "Initial discovery",
+        "body": "In 2008, Sturm et al. identified the rs12913832 marker in the HERC2 gene as a key determinant of human blue-brown eye color. This discovery provided a significant breakthrough in understanding the genetic basis of eye color.",
         "finding_ids": [
-          "f22",
-          "f26",
-          "f27",
-          "f28",
-          "f29",
-          "f30",
-          "f31",
           "f32",
-          "f33",
-          "f34",
-          "f35",
-          "f36"
+          "f37",
+          "f38",
+          "f39",
+          "f40",
+          "f41",
+          "f42",
+          "f43",
+          "f44",
+          "f45",
+          "f46",
+          "f47"
         ]
       },
       {
-        "title": "Later work",
-        "body": "Subsequent studies have added to our understanding of the genetic basis of eye color, identifying other genes and polymorphisms that modify the effects of the HERC2 gene. This research has contributed to advancements in pigmentation genetics and forensic applications.",
+        "title": "Further research",
+        "body": "Subsequent studies have shown that the rs12913832 marker is highly associated with eye color, with a significant impact on the expression of the OCA2 gene. This research has contributed to advancements in pigmentation genetics and forensic applications.",
         "finding_ids": [
-          "f22",
-          "f26",
-          "f27",
-          "f28",
-          "f29",
-          "f30",
-          "f31",
           "f32",
-          "f33",
-          "f34",
-          "f35",
-          "f36"
+          "f37",
+          "f38",
+          "f39",
+          "f40",
+          "f41",
+          "f42",
+          "f43",
+          "f44",
+          "f45",
+          "f46",
+          "f47"
+        ]
+      },
+      {
+        "title": "Polygenic nature",
+        "body": "Eye color is a complex trait influenced by multiple genetic factors.",
+        "finding_ids": [
+          "f32",
+          "f37",
+          "f38",
+          "f39",
+          "f40",
+          "f41",
+          "f42",
+          "f43",
+          "f44",
+          "f45",
+          "f46",
+          "f47"
         ]
       },
       {
         "title": "Forensic applications",
-        "body": "The ability to predict eye color from genetic information has important forensic applications, such as identifying individuals or predicting the appearance of suspects or victims based on DNA evidence.",
+        "body": "The genetic basis of eye color has important implications for forensic science. Understanding the genetic factors that influence eye color can help in the identification of individuals and the reconstruction of genetic profiles from DNA evidence.",
         "finding_ids": [
-          "f22",
-          "f26",
-          "f27",
-          "f28",
-          "f29",
-          "f30",
-          "f31",
           "f32",
-          "f33",
-          "f34",
-          "f35",
-          "f36"
-        ]
-      },
-      {
-        "title": "More about it",
-        "body": "It also highlights the complex nature of genetic traits and the importance of considering multiple factors.",
-        "finding_ids": [
-          "f22",
-          "f26",
-          "f27",
-          "f28",
-          "f29",
-          "f30",
-          "f31",
-          "f32",
-          "f33",
-          "f34",
-          "f35",
-          "f36"
+          "f37",
+          "f38",
+          "f39",
+          "f40",
+          "f41",
+          "f42",
+          "f43",
+          "f44",
+          "f45",
+          "f46",
+          "f47"
         ]
       }
     ]
@@ -347,7 +347,7 @@
     {
       "rsid": "rs12913832",
       "gene": "HERC2",
-      "summary": "The rs12913832 marker in the HERC2 gene is associated with blue eye color.",
+      "summary": "rs12913832 in HERC2 is read with the alleles A and G; the research reports its G allele for eye color.",
       "alleles": [
         "A",
         "G"
@@ -386,18 +386,19 @@
       ],
       "finding_ids": [
         "f1",
-        "f12",
-        "f13",
-        "f14",
-        "f15",
-        "f16",
-        "f17",
-        "f18",
-        "f19",
         "f22",
         "f23",
         "f24",
-        "f25"
+        "f25",
+        "f26",
+        "f27",
+        "f28",
+        "f29",
+        "f32",
+        "f33",
+        "f34",
+        "f35",
+        "f36"
       ]
     }
   ],
@@ -425,34 +426,34 @@
         "headline": "You may have darker eyes.",
         "headline_tooltip": "Your rs12913832 genotype has no copy of the G allele, which the research links to \"Darker eyes\".",
         "card_tooltip": "Your rs12913832 genotype has no copy of the G allele. Educational, not medical advice.",
-        "outcome_summary": "For eye color, your result is \"Darker eyes\".",
+        "outcome_summary": "People with darker eyes often have a richer, more intense color, which can range from brown to green.",
         "finding_ids": [
-          "f25",
-          "f12"
+          "f36",
+          "f22"
         ]
       },
       "one_copy": {
         "tone": "less_likely",
         "label": "Darker eyes",
         "headline": "You may have darker eyes.",
-        "headline_tooltip": "Your one copy of the G allele does not change the gene's function significantly, so your eyes are likely to be darker.",
+        "headline_tooltip": "Your rs12913832 genotype has one copy of the G allele, and one copy reads like no copies: \"Darker eyes\".",
         "card_tooltip": "Your rs12913832 genotype has one copy of the G allele. Educational, not medical advice.",
-        "outcome_summary": "For eye color, your result is \"Darker eyes\".",
+        "outcome_summary": "People with darker eyes often have a richer, more intense color, which can range from brown to green.",
         "finding_ids": [
-          "f25",
-          "f12"
+          "f36",
+          "f22"
         ]
       },
       "two_copies": {
         "tone": "likely",
         "label": "Blue eyes",
         "headline": "You likely have blue eyes.",
-        "headline_tooltip": "Your two copies of the G allele likely lead to a change in the gene's function, resulting in blue eyes.",
+        "headline_tooltip": "Your copies of the HERC2 gene have the variant linked to blue eyes, so your eyes are likely to be blue.",
         "card_tooltip": "Your rs12913832 genotype has two copies of the G allele. Educational, not medical advice.",
-        "outcome_summary": "People with this genotype often have blue eyes, which are lighter in color compared to brown, hazel, or green eyes.",
+        "outcome_summary": "People with blue eyes often have a lighter, more delicate color, which can range from light blue to gray.",
         "finding_ids": [
-          "f25",
-          "f12"
+          "f36",
+          "f22"
         ]
       },
       "unavailable": {
@@ -514,6 +515,60 @@
         "pmid": "22234890"
       },
       {
+        "id": "pmid_21926416",
+        "name": "Amos et al. 2011",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/21926416/",
+        "reference": "Human molecular genetics 2011; 20:5012-5023",
+        "notes": "Genome-wide association study identifies novel loci predisposing to cutaneous melanoma.",
+        "doi": "10.1093/hmg/ddr415",
+        "pmid": "21926416"
+      },
+      {
+        "id": "pmid_20463881",
+        "name": "Liu et al. 2010",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/20463881/",
+        "reference": "PLoS genetics 2010; 6:e1000934",
+        "notes": "Digital quantification of human eye color highlights genetic association of three new loci.",
+        "doi": "10.1371/journal.pgen.1000934",
+        "pmid": "20463881"
+      },
+      {
+        "id": "pmid_30664655",
+        "name": "Adhikari et al. 2019",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/30664655/",
+        "reference": "Nature communications 2019; 10:358",
+        "notes": "A GWAS in Latin Americans highlights the convergent evolution of lighter skin pigmentation in Eurasia.",
+        "doi": "10.1038/s41467-018-08147-0",
+        "pmid": "30664655"
+      },
+      {
+        "id": "pmid_23531865",
+        "name": "Abdellaoui et al. 2013",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/23531865/",
+        "reference": "European journal of human genetics : EJHG 2013; 21:1277-1285",
+        "notes": "Population structure, migration, and diversifying selection in the Netherlands.",
+        "doi": "10.1038/ejhg.2013.48",
+        "pmid": "23531865"
+      },
+      {
+        "id": "pmid_41898888",
+        "name": "González-Ortiz et al. 2026",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/41898888/",
+        "reference": "Genes 2026; 17:354",
+        "notes": "Performance of the ForenSeq<sup>TM</sup> Imagen Kit for Forensic DNA Phenotyping Under Partial Genotyping Conditions.",
+        "doi": "10.3390/genes17030354",
+        "pmid": "41898888"
+      },
+      {
+        "id": "pmid_39245076",
+        "name": "Gelmi et al. 2025",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/39245076/",
+        "reference": "Ophthalmology 2025; 132:299-308",
+        "notes": "Survival in Patients with Uveal Melanoma Is Linked to Genetic Variation at HERC2 Single Nucleotide Polymorphism rs12913832.",
+        "doi": "10.1016/j.ophtha.2024.09.001",
+        "pmid": "39245076"
+      },
+      {
         "id": "pmid_41872255",
         "name": "Abbatangelo et al. 2026",
         "url": "https://pubmed.ncbi.nlm.nih.gov/41872255/",
@@ -523,13 +578,13 @@
         "pmid": "41872255"
       },
       {
-        "id": "pmid_36980970",
-        "name": "Salvo et al. 2023",
-        "url": "https://pubmed.ncbi.nlm.nih.gov/36980970/",
-        "reference": "Genes 2023; 14:698",
-        "notes": "Association between Variants in the OCA2-HERC2 Region and Blue Eye Colour in HERC2 rs12913832 AA and AG Individuals.",
-        "doi": "10.3390/genes14030698",
-        "pmid": "36980970"
+        "id": "pmid_37902747",
+        "name": "Wu et al. 2023",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/37902747/",
+        "reference": "Investigative ophthalmology & visual science 2023; 64:45",
+        "notes": "Worldwide Incidence of Ocular Melanoma and Correlation With Pigmentation-Related Risk Factors.",
+        "doi": "10.1167/iovs.64.13.45",
+        "pmid": "37902747"
       },
       {
         "id": "pmid_36672889",
@@ -541,33 +596,6 @@
         "pmid": "36672889"
       },
       {
-        "id": "gwas_GCST007456",
-        "name": "GWAS Catalog study GCST007456",
-        "url": "https://www.ebi.ac.uk/gwas/studies/GCST007456",
-        "reference": "NHGRI-EBI GWAS Catalog, study GCST007456",
-        "notes": "Associations reported for Eye color (hue).",
-        "doi": null,
-        "pmid": "30664655"
-      },
-      {
-        "id": "gwas_GCST007455",
-        "name": "GWAS Catalog study GCST007455",
-        "url": "https://www.ebi.ac.uk/gwas/studies/GCST007455",
-        "reference": "NHGRI-EBI GWAS Catalog, study GCST007455",
-        "notes": "Associations reported for Eye color (brightness).",
-        "doi": null,
-        "pmid": "30664655"
-      },
-      {
-        "id": "gwas_GCST007453",
-        "name": "GWAS Catalog study GCST007453",
-        "url": "https://www.ebi.ac.uk/gwas/studies/GCST007453",
-        "reference": "NHGRI-EBI GWAS Catalog, study GCST007453",
-        "notes": "Associations reported for Eye color.",
-        "doi": null,
-        "pmid": "30664655"
-      },
-      {
         "id": "gwas_GCST001929",
         "name": "GWAS Catalog study GCST001929",
         "url": "https://www.ebi.ac.uk/gwas/studies/GCST001929",
@@ -575,15 +603,6 @@
         "notes": "Associations reported for Eye color.",
         "doi": null,
         "pmid": "23548203"
-      },
-      {
-        "id": "gwas_GCST000685",
-        "name": "GWAS Catalog study GCST000685",
-        "url": "https://www.ebi.ac.uk/gwas/studies/GCST000685",
-        "reference": "NHGRI-EBI GWAS Catalog, study GCST000685",
-        "notes": "Associations reported for Eye color traits.",
-        "doi": null,
-        "pmid": "20463881"
       }
     ],
     "findings": [
@@ -721,7 +740,127 @@
       },
       {
         "id": "f12",
-        "source_id": "gwas_GCST007456",
+        "source_id": "pmid_36672889",
+        "statement": "In the GWAS Catalog, the T allele of rs373425948 is associated with Eye color (p = 3e-47; effect 0.560708 unit increase; sample: 4,987 Iberian ancestry individuals).",
+        "locator": "GWAS Catalog association 104179224, study GCST90255684",
+        "support": "context",
+        "rsid": "rs373425948",
+        "allele": "T",
+        "phenotype": "Eye color",
+        "population": "4,987 Iberian ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f13",
+        "source_id": "pmid_36672889",
+        "statement": "In the GWAS Catalog, the C allele of rs397854007 is associated with Eye color (p = 2e-44; effect 0.626451 unit increase; sample: 4,987 Iberian ancestry individuals).",
+        "locator": "GWAS Catalog association 104179236, study GCST90255684",
+        "support": "context",
+        "rsid": "rs397854007",
+        "allele": "C",
+        "phenotype": "Eye color",
+        "population": "4,987 Iberian ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f14",
+        "source_id": "pmid_36672889",
+        "statement": "In the GWAS Catalog, the C allele of rs869190367 is associated with Eye color (p = 4e-44; effect 0.564306 unit increase; sample: 4,987 Iberian ancestry individuals).",
+        "locator": "GWAS Catalog association 104179425, study GCST90255684",
+        "support": "context",
+        "rsid": "rs869190367",
+        "allele": "C",
+        "phenotype": "Eye color",
+        "population": "4,987 Iberian ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f15",
+        "source_id": "pmid_36672889",
+        "statement": "In the GWAS Catalog, rs755407864 (effect allele not reported) is associated with Eye color (p = 5e-44; effect 0.640537 unit decrease; sample: 4,987 Iberian ancestry individuals).",
+        "locator": "GWAS Catalog association 104179409, study GCST90255684",
+        "support": "context",
+        "rsid": "rs755407864",
+        "allele": null,
+        "phenotype": "Eye color",
+        "population": "4,987 Iberian ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f16",
+        "source_id": "pmid_36672889",
+        "statement": "In the GWAS Catalog, the G allele of rs4778137 is associated with Eye color (p = 7e-44; effect 0.306655 unit increase; sample: 4,987 Iberian ancestry individuals).",
+        "locator": "GWAS Catalog association 104179259, study GCST90255684",
+        "support": "context",
+        "rsid": "rs4778137",
+        "allele": "G",
+        "phenotype": "Eye color",
+        "population": "4,987 Iberian ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f17",
+        "source_id": "pmid_36672889",
+        "statement": "In the GWAS Catalog, the C allele of rs34369918 is associated with Eye color (p = 2e-42; effect 0.377395 unit increase; sample: 4,987 Iberian ancestry individuals).",
+        "locator": "GWAS Catalog association 104179188, study GCST90255684",
+        "support": "context",
+        "rsid": "rs34369918",
+        "allele": "C",
+        "phenotype": "Eye color",
+        "population": "4,987 Iberian ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f18",
+        "source_id": "pmid_36672889",
+        "statement": "In the GWAS Catalog, the C allele of rs4074658 is associated with Eye color (p = 3e-40; effect 0.285344 unit decrease; sample: 4,987 Iberian ancestry individuals).",
+        "locator": "GWAS Catalog association 104179248, study GCST90255684",
+        "support": "context",
+        "rsid": "rs4074658",
+        "allele": "C",
+        "phenotype": "Eye color",
+        "population": "4,987 Iberian ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f19",
+        "source_id": "pmid_36672889",
+        "statement": "In the GWAS Catalog, the C allele of rs72714109 is associated with Eye color (p = 2e-35; effect 0.32768 unit increase; sample: 4,987 Iberian ancestry individuals).",
+        "locator": "GWAS Catalog association 104179368, study GCST90255684",
+        "support": "context",
+        "rsid": "rs72714109",
+        "allele": "C",
+        "phenotype": "Eye color",
+        "population": "4,987 Iberian ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f20",
+        "source_id": "pmid_36672889",
+        "statement": "In the GWAS Catalog, the G allele of rs7182377 is associated with Eye color (p = 4e-33; effect 0.394566 unit increase; sample: 4,987 Iberian ancestry individuals).",
+        "locator": "GWAS Catalog association 104179362, study GCST90255684",
+        "support": "context",
+        "rsid": "rs7182377",
+        "allele": "G",
+        "phenotype": "Eye color",
+        "population": "4,987 Iberian ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f21",
+        "source_id": "pmid_36672889",
+        "statement": "In the GWAS Catalog, the A allele of rs56743903 is associated with Eye color (p = 1e-32; effect 0.467037 unit increase; sample: 4,987 Iberian ancestry individuals).",
+        "locator": "GWAS Catalog association 104179298, study GCST90255684",
+        "support": "context",
+        "rsid": "rs56743903",
+        "allele": "A",
+        "phenotype": "Eye color",
+        "population": "4,987 Iberian ancestry individuals",
+        "quote": null
+      },
+      {
+        "id": "f22",
+        "source_id": "pmid_30664655",
         "statement": "In the GWAS Catalog, rs12913832 (effect allele not reported) is associated with Eye color (hue) (p = 1e-92).",
         "locator": "GWAS Catalog association 37790344, study GCST007456",
         "support": "supports",
@@ -732,8 +871,8 @@
         "quote": null
       },
       {
-        "id": "f13",
-        "source_id": "gwas_GCST007455",
+        "id": "f23",
+        "source_id": "pmid_30664655",
         "statement": "In the GWAS Catalog, rs12913832 (effect allele not reported) is associated with Eye color (brightness) (p = 1e-200).",
         "locator": "GWAS Catalog association 37790315, study GCST007455",
         "support": "supports",
@@ -744,8 +883,8 @@
         "quote": null
       },
       {
-        "id": "f14",
-        "source_id": "gwas_GCST007453",
+        "id": "f24",
+        "source_id": "pmid_30664655",
         "statement": "In the GWAS Catalog, rs12913832 (effect allele not reported) is associated with Eye color (p = 1e-200).",
         "locator": "GWAS Catalog association 37790245, study GCST007453",
         "support": "supports",
@@ -756,7 +895,7 @@
         "quote": null
       },
       {
-        "id": "f15",
+        "id": "f25",
         "source_id": "gwas_GCST001929",
         "statement": "In the GWAS Catalog, the G allele of rs12913832 is associated with Eye color (p = 1e-158; effect 2.84 unit decrease).",
         "locator": "GWAS Catalog association 34069, study GCST001929",
@@ -768,7 +907,7 @@
         "quote": null
       },
       {
-        "id": "f16",
+        "id": "f26",
         "source_id": "gwas_GCST001929",
         "statement": "In the GWAS Catalog, the A allele of rs12913832 is associated with Eye color (p = 1e-177; effect 2.82 unit increase).",
         "locator": "GWAS Catalog association 34051, study GCST001929",
@@ -780,7 +919,7 @@
         "quote": null
       },
       {
-        "id": "f17",
+        "id": "f27",
         "source_id": "pmid_20585627",
         "statement": "In the GWAS Catalog, the A allele of rs12913832 is associated with Eye color (p = 3e-52; odds ratio 8.43).",
         "locator": "GWAS Catalog association 15595, study GCST000710",
@@ -792,7 +931,7 @@
         "quote": null
       },
       {
-        "id": "f18",
+        "id": "f28",
         "source_id": "pmid_20585627",
         "statement": "In the GWAS Catalog, the A allele of rs12913832 is associated with Eye color (p = 1e-300; effect 2.49 unit increase).",
         "locator": "GWAS Catalog association 15590, study GCST000710",
@@ -804,8 +943,8 @@
         "quote": null
       },
       {
-        "id": "f19",
-        "source_id": "gwas_GCST000685",
+        "id": "f29",
+        "source_id": "pmid_20463881",
         "statement": "In the GWAS Catalog, rs12913832 (effect allele not reported) is associated with Eye color traits (p = 1e-300).",
         "locator": "GWAS Catalog association 15409, study GCST000685",
         "support": "supports",
@@ -816,7 +955,7 @@
         "quote": null
       },
       {
-        "id": "f20",
+        "id": "f30",
         "source_id": "pmid_18252222",
         "statement": "A single SNP in an evolutionary conserved region within intron 86 of the HERC2 gene determines human blue-brown eye color.",
         "locator": "Title",
@@ -828,7 +967,7 @@
         "quote": null
       },
       {
-        "id": "f21",
+        "id": "f31",
         "source_id": "pmid_18172690",
         "statement": "Blue eye color in humans may be caused by a perfectly associated founder mutation in a regulatory element located within the HERC2 gene inhibiting OCA2 expression.",
         "locator": "Title",
@@ -840,7 +979,7 @@
         "quote": null
       },
       {
-        "id": "f22",
+        "id": "f32",
         "source_id": "pmid_18252222",
         "statement": "We conclude that the conserved region around rs12913832 represents a regulatory region controlling constitutive expression of OCA2 and that the C allele at rs12913832 leads to decreased expression of OCA2, particularly within iris melanocytes, which we postulate to be the ultimate cause of blue eye color.",
         "locator": "Abstract (sentence scan)",
@@ -852,7 +991,19 @@
         "quote": "We conclude that the conserved region around rs12913832 represents a regulatory region controlling constitutive expression of OCA2 and that the C allele at rs12913832 leads to decreased expression of OCA2, particularly within iris melanocytes, which we postulate to be the ultimate cause of blue eye color."
       },
       {
-        "id": "f23",
+        "id": "f33",
+        "source_id": "pmid_39245076",
+        "statement": "Conclusions The G/G genotype of rs12913832 (HERC2), which is related to blue eye color, not only is a genetic factor related to the risk of UM develop, but also is linked to a worse prognosis because of an association with a higher risk of a high-risk UM developing (carrying monosomy of chromosome 3).",
+        "locator": "Abstract (sentence scan)",
+        "support": "supports",
+        "rsid": "rs12913832",
+        "allele": "G",
+        "phenotype": "Eye Color",
+        "population": null,
+        "quote": "Conclusions The G/G genotype of rs12913832 (HERC2), which is related to blue eye color, not only is a genetic factor related to the risk of UM develop, but also is linked to a worse prognosis because of an association with a higher risk of a high-risk UM developing (carrying monosomy of chromosome 3)."
+      },
+      {
+        "id": "f34",
         "source_id": "pmid_41872255",
         "statement": "We present a stratified analysis of iris pigmentation genetics in individuals with an expected “blue eye” background (rs12913832:GG genotype) and individuals with an expected “brown eye” background (rs12913832:AA + AG) in a sample of European ancestry from the Canadian Partnership for Tomorrow’s Health (CanPath) cohort.",
         "locator": "Abstract (sentence scan)",
@@ -864,7 +1015,7 @@
         "quote": "We present a stratified analysis of iris pigmentation genetics in individuals with an expected “blue eye” background (rs12913832:GG genotype) and individuals with an expected “brown eye” background (rs12913832:AA + AG) in a sample of European ancestry from the Canadian Partnership for Tomorrow’s Health (CanPath) cohort."
       },
       {
-        "id": "f24",
+        "id": "f35",
         "source_id": "pmid_41872255",
         "statement": "We identified variants in SLC45A2, TYRP1, TYR, SLC24A4 and TSPAN10, which may influence eye colour presentation in individuals with the rs12913832:GG genotype and variants in IRF4, TYRP1 and OCA2, which may influence eye colour presentation in individuals with the rs12913832:AA + AG genotype.",
         "locator": "Abstract (sentence scan)",
@@ -876,7 +1027,7 @@
         "quote": "We identified variants in SLC45A2, TYRP1, TYR, SLC24A4 and TSPAN10, which may influence eye colour presentation in individuals with the rs12913832:GG genotype and variants in IRF4, TYRP1 and OCA2, which may influence eye colour presentation in individuals with the rs12913832:AA + AG genotype."
       },
       {
-        "id": "f25",
+        "id": "f36",
         "source_id": "pmid_18252222",
         "statement": "Curator-declared effect: allele G of rs12913832; no copies: Darker eyes, one copy: Darker eyes, two copies: Blue eyes.",
         "locator": "Curator declaration",
@@ -888,7 +1039,7 @@
         "quote": null
       },
       {
-        "id": "f26",
+        "id": "f37",
         "source_id": "pmid_18172690",
         "statement": "Blue eye color in humans may be caused by a perfectly associated founder mutation in a regulatory element located within the HERC2 gene inhibiting OCA2 expression.",
         "locator": "Title (snippet)",
@@ -900,7 +1051,31 @@
         "quote": "Blue eye color in humans may be caused by a perfectly associated founder mutation in a regulatory element located within the HERC2 gene inhibiting OCA2 expression."
       },
       {
-        "id": "f27",
+        "id": "f38",
+        "source_id": "pmid_41898888",
+        "statement": "Results Eye color prediction showed both reduced feasibility (68.3%) and lower overall accuracy (56.1%), primarily driven by systematic prediction failure when rs12913832 ( HERC2 ) was absent, although accuracy among successfully predicted samples remained high (82.1%).",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "Results Eye color prediction showed both reduced feasibility (68.3%) and lower overall accuracy (56.1%), primarily driven by systematic prediction failure when rs12913832 ( HERC2 ) was absent, although accuracy among successfully predicted samples remained high (82.1%)."
+      },
+      {
+        "id": "f39",
+        "source_id": "pmid_37902747",
+        "statement": "Overall, trends are stable, and the spatial correlation among OM incidence, iris color, and rs12913832 may support the role of pigmentation-related risk factors in OM development.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "Overall, trends are stable, and the spatial correlation among OM incidence, iris color, and rs12913832 may support the role of pigmentation-related risk factors in OM development."
+      },
+      {
+        "id": "f40",
         "source_id": "pmid_18252222",
         "statement": "We screened an additional 92 SNPs in 300-3000 European individuals and found that a single SNP in intron 86 of HERC2, rs12913832, predicted eye color significantly better (ordinal logistic regression R(2) = 0.68, association LOD = 444) than our previous best OCA2 haplotype.",
         "locator": "Abstract (snippet)",
@@ -912,7 +1087,7 @@
         "quote": "We screened an additional 92 SNPs in 300-3000 European individuals and found that a single SNP in intron 86 of HERC2, rs12913832, predicted eye color significantly better (ordinal logistic regression R(2) = 0.68, association LOD = 444) than our previous best OCA2 haplotype."
       },
       {
-        "id": "f28",
+        "id": "f41",
         "source_id": "pmid_22234890",
         "statement": "However, the exact functional role of HERC2 rs12913832 in human pigmentation is unknown.",
         "locator": "Abstract (snippet)",
@@ -924,7 +1099,19 @@
         "quote": "However, the exact functional role of HERC2 rs12913832 in human pigmentation is unknown."
       },
       {
-        "id": "f29",
+        "id": "f42",
+        "source_id": "pmid_23531865",
+        "statement": "The strongest signal was observed between North and South for the functional SNP in HERC2 that determines human blue/brown eye color.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "The strongest signal was observed between North and South for the functional SNP in HERC2 that determines human blue/brown eye color."
+      },
+      {
+        "id": "f43",
         "source_id": "pmid_41872255",
         "statement": "This research highlights the polygenic nature of pigmentation traits, identifying polymorphisms that modify the well-known effects of rs12913832 on eye colour, contributing to advancements in pigmentation genetics and forensic applications.",
         "locator": "Abstract (snippet)",
@@ -936,7 +1123,7 @@
         "quote": "This research highlights the polygenic nature of pigmentation traits, identifying polymorphisms that modify the well-known effects of rs12913832 on eye colour, contributing to advancements in pigmentation genetics and forensic applications."
       },
       {
-        "id": "f30",
+        "id": "f44",
         "source_id": "pmid_18252222",
         "statement": "A single SNP in an evolutionary conserved region within intron 86 of the HERC2 gene determines human blue-brown eye color.",
         "locator": "Title (snippet)",
@@ -948,7 +1135,7 @@
         "quote": "A single SNP in an evolutionary conserved region within intron 86 of the HERC2 gene determines human blue-brown eye color."
       },
       {
-        "id": "f31",
+        "id": "f45",
         "source_id": "pmid_18172690",
         "statement": "The brown eye color allele of rs12913832 is highly conserved throughout a number of species.",
         "locator": "Abstract (snippet)",
@@ -960,64 +1147,28 @@
         "quote": "The brown eye color allele of rs12913832 is highly conserved throughout a number of species."
       },
       {
-        "id": "f32",
-        "source_id": "pmid_22234890",
-        "statement": "HERC2 rs12913832 modulates human pigmentation by attenuating chromatin-loop formation between a long-range enhancer and the OCA2 promoter.",
-        "locator": "Title (snippet)",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": null,
-        "population": null,
-        "quote": "HERC2 rs12913832 modulates human pigmentation by attenuating chromatin-loop formation between a long-range enhancer and the OCA2 promoter."
-      },
-      {
-        "id": "f33",
-        "source_id": "pmid_22234890",
-        "statement": "The SNP rs12913832 has strong statistical association with human pigmentation.",
+        "id": "f46",
+        "source_id": "pmid_21926416",
+        "statement": "The most significant single-nucleotide polymorphisms (SNPs) in the 15q13.1 locus (rs1129038 and rs12913832) lie within a genomic region that has profound effects on eye and skin color; notably, 50% of variability in eye color is associated with variation in the SNP rs12913832.",
         "locator": "Abstract (snippet)",
         "support": "context",
         "rsid": null,
         "allele": null,
         "phenotype": null,
         "population": null,
-        "quote": "The SNP rs12913832 has strong statistical association with human pigmentation."
+        "quote": "The most significant single-nucleotide polymorphisms (SNPs) in the 15q13.1 locus (rs1129038 and rs12913832) lie within a genomic region that has profound effects on eye and skin color; notably, 50% of variability in eye color is associated with variation in the SNP rs12913832."
       },
       {
-        "id": "f34",
-        "source_id": "pmid_36980970",
-        "statement": "Association between Variants in the OCA2-HERC2 Region and Blue Eye Colour in HERC2 rs12913832 AA and AG Individuals.",
-        "locator": "Title (snippet)",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": null,
-        "population": null,
-        "quote": "Association between Variants in the OCA2-HERC2 Region and Blue Eye Colour in HERC2 rs12913832 AA and AG Individuals."
-      },
-      {
-        "id": "f35",
-        "source_id": "pmid_36980970",
-        "statement": "The HERC2 SNP rs12913832 is currently the best-known predictor for blue and brown eye colour.",
+        "id": "f47",
+        "source_id": "pmid_37902747",
+        "statement": "SNP rs12913832 correlated with OM incidence (r = 0.83, P ≤ 0.001), blue iris color (r = 0.56, P ≤ 0.05), green iris color (r = 0.51, P ≤ 0.05), and brown iris color (r = -0.64, P ≤ 0.01).",
         "locator": "Abstract (snippet)",
         "support": "context",
         "rsid": null,
         "allele": null,
         "phenotype": null,
         "population": null,
-        "quote": "The HERC2 SNP rs12913832 is currently the best-known predictor for blue and brown eye colour."
-      },
-      {
-        "id": "f36",
-        "source_id": "pmid_36980970",
-        "statement": "However, in a previous study we found that 43 of 166 Norwegians with the brown eye colour genotype rs12913832:AA or AG, did not have the expected brown eye colour.",
-        "locator": "Abstract (snippet)",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": null,
-        "population": null,
-        "quote": "However, in a previous study we found that 43 of 166 Norwegians with the brown eye colour genotype rs12913832:AA or AG, did not have the expected brown eye colour."
+        "quote": "SNP rs12913832 correlated with OM incidence (r = 0.83, P ≤ 0.001), blue iris color (r = 0.56, P ≤ 0.05), green iris color (r = 0.51, P ≤ 0.05), and brown iris color (r = -0.64, P ≤ 0.01)."
       }
     ]
   },
@@ -1030,10 +1181,10 @@
   ],
   "provenance": {
     "method": "pipeline",
-    "run_id": "eye_color-20261119T113106Z",
+    "run_id": "eye_color-20261120T073348Z",
     "generator": "whoami-research/3",
-    "prompt_version": "abca370d5b9d",
-    "drafted_at": "2026-11-19T11:31:06.935482Z",
+    "prompt_version": "3f383c740043",
+    "drafted_at": "2026-11-20T07:37:09.915408Z",
     "notes": null
   },
   "review": {

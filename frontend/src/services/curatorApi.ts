@@ -1,18 +1,25 @@
 import { API_BASE_URL } from '../config/env';
 import type {
+  ActiveRunInfo,
   ApproveRequest,
   ApproveResponse,
   CuratorStatus,
   DiscoverRequest,
   DiscoverResponse,
+  DraftEntry,
   EntryDetail,
   EntryLocation,
   EntrySummary,
+  FirstPassResponse,
   ModelInfo,
+  NewDraftRequest,
+  PreviewRequest,
+  PreviewResponse,
   RedraftRequest,
   RefSnpInfo,
   ResearchRequest,
   ResearchResponse,
+  RunRecord,
   RunSummary,
   SaveEntryRequest,
   SaveSeedRequest,
@@ -230,6 +237,88 @@ export function saveCuratorSeed(body: SaveSeedRequest, signal?: AbortSignal) {
   return request<Seed>(
     `/seeds/${encodeURIComponent(body.seed.trait_id)}`,
     jsonInit('PUT', body),
+    signal,
+  );
+}
+
+// A new, empty manual draft (409 when the trait already has a draft).
+export function createManualDraft(body: NewDraftRequest, signal?: AbortSignal) {
+  return request<EntryDetail>(
+    '/entries/drafts',
+    jsonInit('POST', body),
+    signal,
+  );
+}
+
+// Saves a manual entry in its editable form; a manual draft may be half-written.
+export function saveManualDraft(
+  location: EntryLocation,
+  traitId: string,
+  draft: DraftEntry,
+  expectedSha256: string,
+  signal?: AbortSignal,
+) {
+  const body: SaveEntryRequest = { draft, expected_sha256: expectedSha256 };
+  return request<EntryDetail>(
+    entryPath(location, traitId),
+    jsonInit('PUT', body),
+    signal,
+  );
+}
+
+// Deletes a draft file for good; refused (409) when it changed since opened.
+export async function deleteDraft(
+  traitId: string,
+  expectedSha256: string,
+  signal?: AbortSignal,
+) {
+  const query = `expected_sha256=${encodeURIComponent(expectedSha256)}`;
+  const response = await fetch(
+    `${CURATOR_URL}${entryPath('drafts', traitId)}?${query}`,
+    { method: 'DELETE', signal },
+  );
+  if (!response.ok) {
+    let details: string[] = [];
+    try {
+      details = describeDetail(
+        ((await response.json()) as { detail?: unknown }).detail,
+      );
+    } catch {
+      details = [];
+    }
+    throw new CuratorApiError(response.status, details);
+  }
+}
+
+// Copies a complete manual draft to curation/first-pass/manual, once.
+export function takeFirstPass(traitId: string, signal?: AbortSignal) {
+  return request<FirstPassResponse>(
+    `${entryPath('drafts', traitId)}/first-pass`,
+    { method: 'POST' },
+    signal,
+  );
+}
+
+// The public pages of an entry as the editor holds it, saved or not.
+export function previewEntry(body: PreviewRequest, signal?: AbortSignal) {
+  return request<PreviewResponse>('/preview', jsonInit('POST', body), signal);
+}
+
+// The runs going on in the API now.
+export function fetchActiveRuns(signal?: AbortSignal) {
+  return request<ActiveRunInfo[]>('/runs/active', {}, signal);
+}
+
+// A run's full record: steps, checks and warnings (live while it runs).
+export function fetchRun(runId: string, signal?: AbortSignal) {
+  return request<RunRecord>(`/runs/${encodeURIComponent(runId)}`, {}, signal);
+}
+
+// Stops a run at its next check point; it then writes no draft.
+export function cancelRun(runId: string, signal?: AbortSignal) {
+  return request<ActiveRunInfo>(
+    `/runs/${encodeURIComponent(runId)}/cancel`,
+    { method: 'POST' },
     signal,
   );
 }

@@ -12,13 +12,19 @@ so a slow model that keeps writing is never cut off. Every exchange is written
 to the run folder with its token counts, and with ``cache_dir`` a reply is
 kept under the SHA-256 of its endpoint and exact request once the caller
 accepts it: asking the same model the same thing again (a re-run, ``research
-resume``) costs nothing."""
+resume``) costs nothing.
+
+A run's ``cancel`` event is checked before every call and on every streamed
+line; closing the stream stops Ollama writing. While the model is still
+loading or reading the prompt nothing arrives to check, so a cancel takes
+effect at its first output."""
 
 import hashlib
 import json
 import os
 import re
 import tempfile
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -27,6 +33,8 @@ from pathlib import Path
 from typing import Any, Literal
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+
+from .cancel import CANCELLED, RunCancelled
 
 Transport = Callable[[str, dict[str, str], bytes | None], tuple[int, bytes]]
 """(url, headers, body or None for GET) -> (status, body). A streamed body is
@@ -100,10 +108,15 @@ class LLMConfig:
         return f"{self.base_url}/chat/completions"
 
 
-def urllib_transport(timeout: float, first_token_timeout: float) -> Transport:
+def urllib_transport(
+    timeout: float,
+    first_token_timeout: float,
+    should_stop: Callable[[], bool] | None = None,
+) -> Transport:
     """Plain HTTP. Up to ``first_token_timeout`` for the response to start,
     then ``timeout`` for every later wait, so a streamed reply may take as long
-    as the model keeps writing."""
+    as the model keeps writing. ``should_stop`` is asked on every streamed
+    line; when it says yes the stream is closed and ``RunCancelled`` raised."""
 
     def send(
         url: str, headers: dict[str, str], body: bytes | None
@@ -125,6 +138,8 @@ def urllib_transport(timeout: float, first_token_timeout: float) -> Transport:
         try:
             with response:
                 for line in response:
+                    if should_stop is not None and should_stop():
+                        raise RunCancelled(CANCELLED)  # leaving closes the stream
                     chunks.append(line)
         except (OSError, HTTPException) as error:
             raise LLMUnavailable(
@@ -296,14 +311,19 @@ class LLMClient:
     # The availability check; a short timeout, so a dead endpoint costs seconds.
     probe: Transport | None = None
     problem: str | None = None  # why ``available()`` last said no
+    # Set by a run: once set, the next call or streamed line raises RunCancelled.
+    cancel: threading.Event | None = None
 
     def __post_init__(self) -> None:
         if self.transport is None:
             self.transport = urllib_transport(
-                self.config.timeout, self.config.first_token_timeout
+                self.config.timeout, self.config.first_token_timeout, self.stopped
             )
             if self.probe is None:
                 self.probe = urllib_transport(PROBE_TIMEOUT, PROBE_TIMEOUT)
+
+    def stopped(self) -> bool:
+        return self.cancel is not None and self.cancel.is_set()
 
     def _send(
         self, url: str, headers: dict[str, str], body: bytes | None
@@ -440,6 +460,8 @@ class LLMClient:
 
     def _exchange(self, payload: dict[str, Any]) -> tuple[int, bytes, float, bool]:
         """Send one request (or read its cached reply) and log both sides."""
+        if self.stopped():
+            raise RunCancelled(CANCELLED)
         body = json.dumps(payload).encode("utf-8")
         self.calls += 1
         self._log(f"{self.calls:03d}-request.json", body)

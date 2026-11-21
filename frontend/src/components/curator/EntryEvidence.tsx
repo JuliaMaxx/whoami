@@ -1,9 +1,22 @@
-import type { CheckItem, EntryEvidence, Finding } from '../../types/api';
+import type {
+  CheckItem,
+  DraftFinding,
+  EntryEvidence,
+  Finding,
+} from '../../types/api';
+import { countOf } from '../../utils/runs';
 import SourceLink from '../SourceLink';
+
+// An entry's evidence, or a manual draft's (whose findings are still loose,
+// e.g. an allele not checked yet): the panel only shows them.
+export type ShownEvidence = {
+  sources: EntryEvidence['sources'];
+  findings: (Finding | DraftFinding)[];
+};
 
 type Props = {
   checks: CheckItem[];
-  evidence: EntryEvidence;
+  evidence: ShownEvidence;
 };
 
 const supportTones: Record<Finding['support'], string> = {
@@ -15,7 +28,15 @@ const supportTones: Record<Finding['support'], string> = {
 function EntryEvidencePanel({ checks, evidence }: Props) {
   const errors = checks.filter((check) => check.level === 'error');
   const warnings = checks.filter((check) => check.level === 'warning');
-  const orderedChecks = [...errors, ...warnings];
+  // "Not linked yet" comes once per field of a manual entry: it folds into
+  // one line so the other warnings stay readable.
+  const unlinked = warnings.filter(
+    (check) => check.name.toLowerCase() === 'unlinked_field',
+  );
+  const orderedChecks = [
+    ...errors,
+    ...warnings.filter((check) => !unlinked.includes(check)),
+  ];
   const sourceById = new Map(
     evidence.sources.map((source) => [source.id, source]),
   );
@@ -25,12 +46,12 @@ function EntryEvidencePanel({ checks, evidence }: Props) {
       <section className="ui-panel">
         <p className="ui-eyebrow">automatic checks</p>
         <h2 className="ui-section-title">
-          {checks.length === 0
-            ? 'No findings from the checks'
-            : `${errors.length} errors, ${warnings.length} warnings`}
+          {orderedChecks.length === 0
+            ? 'All checks passed'
+            : `${countOf(errors.length, 'error')}, ${countOf(orderedChecks.length - errors.length, 'warning')}`}
         </h2>
         {orderedChecks.length > 0 ? (
-          <ul className="mt-lg grid gap-2xs">
+          <ul className="mt-lg grid gap-2xs md:ui-scroll-area md:max-h-96">
             {orderedChecks.map((check, index) => (
               <li
                 key={`${index}-${check.name}`}
@@ -47,11 +68,29 @@ function EntryEvidencePanel({ checks, evidence }: Props) {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="ui-eyebrow">{check.name}</p>
-                  <p className="ui-item-body">{check.message}</p>
+                  <p className="ui-item-body wrap-anywhere">{check.message}</p>
                 </div>
               </li>
             ))}
           </ul>
+        ) : null}
+        {unlinked.length > 0 ? (
+          <details className="ui-fold mt-sm rounded-sm border border-border p-sm">
+            <summary className="text-sm text-content-subtle">
+              {unlinked.length} field{unlinked.length === 1 ? '' : 's'} not
+              linked to a source yet
+            </summary>
+            <ul className="mt-2xs grid gap-4xs md:ui-scroll-area md:max-h-60">
+              {unlinked.map((check, index) => (
+                <li
+                  key={`${index}-${check.message}`}
+                  className="text-xs leading-regular text-content-subtle wrap-anywhere"
+                >
+                  {check.message}
+                </li>
+              ))}
+            </ul>
+          </details>
         ) : null}
       </section>
 
@@ -61,7 +100,7 @@ function EntryEvidencePanel({ checks, evidence }: Props) {
         {evidence.findings.length === 0 ? (
           <p className="ui-item-body">This entry cites no findings.</p>
         ) : (
-          <div className="ui-section-content-stack">
+          <div className="ui-section-content-stack md:ui-scroll-area md:max-h-[40rem]">
             {evidence.findings.map((finding) => {
               const source = sourceById.get(finding.source_id);
 
@@ -74,7 +113,11 @@ function EntryEvidencePanel({ checks, evidence }: Props) {
                     >
                       {finding.support}
                     </span>
-                    {source ? (
+                    {source && !source.url ? (
+                      <span className="text-sm text-content">
+                        {source.name}
+                      </span>
+                    ) : source ? (
                       <a
                         href={source.url}
                         target="_blank"
@@ -92,7 +135,9 @@ function EntryEvidencePanel({ checks, evidence }: Props) {
                   <p className="ui-item-body text-content">
                     {finding.statement}
                   </p>
-                  <p className="ui-detail-note mt-2xs">{finding.locator}</p>
+                  <p className="ui-detail-note mt-2xs wrap-anywhere">
+                    {finding.locator}
+                  </p>
                   {finding.quote ? (
                     <blockquote className="mt-2xs border-l border-brand-line pl-sm text-sm italic leading-regular text-content-subtle">
                       {finding.quote}
@@ -133,7 +178,16 @@ function EntryEvidencePanel({ checks, evidence }: Props) {
           <div className="ui-section-content-grid">
             {evidence.sources.map((source) => (
               <div key={source.id} className="grid gap-2xs">
-                <SourceLink source={source} />
+                {source.url ? (
+                  <SourceLink source={source} />
+                ) : (
+                  // A manual source still being written: no link yet.
+                  <div className="ui-panel-subtle">
+                    <p className="ui-item-title">{source.name}</p>
+                    <p className="ui-item-body">{source.reference}</p>
+                    <p className="ui-detail-note">{source.notes}</p>
+                  </div>
+                )}
                 <p className="ui-detail-note break-words">
                   {source.id}
                   {source.doi ? ` · DOI ${source.doi}` : ''}

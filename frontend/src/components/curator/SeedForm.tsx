@@ -1,4 +1,4 @@
-import { type FormEvent, useId, useState } from 'react';
+import { type FormEvent, useEffect, useId, useState } from 'react';
 
 import useRefSnp from '../../hooks/useRefSnp';
 import type {
@@ -9,14 +9,26 @@ import type {
   Suggestion,
   TraitCategory,
 } from '../../types/api';
+import { capitalize } from '../../utils/formatLabels';
 import { emptySeed, slugify, splitList } from '../../utils/suggestions';
 import Button from '../Button';
+import Dropdown from '../Dropdown';
 import { firstUsableModel } from '../../utils/models';
 import ModelSelect from './ModelSelect';
+import { useActiveRuns } from '../../context/ActiveRunsContext';
+import { localModelBusy } from '../../utils/runs';
 import SuggestionsPanel from './SuggestionsPanel';
 
 type Props = {
+  // 'new': the first run of a trait starts here ("Save & run"). 'trait': the
+  // Seed tab of a pipeline trait, whose later runs start from its Runs tab.
+  mode: 'new' | 'trait';
+  // The seed to start from (the trait's own in the Seed tab).
+  initial?: Seed;
   seeds: Seed[];
+  // 'new' only: the ids of the traits that have a draft or a catalog entry.
+  // Their later runs start from their Runs tab, not from this form.
+  takenIds?: string[];
   models: ModelInfo[];
   discovery: RunRecord | null;
   isBusy: boolean;
@@ -26,12 +38,13 @@ type Props = {
   onSave: (seed: Seed, accepted: Suggestion[]) => Promise<Seed | null>;
   // modelId '' drafts without a model (the template text); null drafts with
   // the backend's default model (the model list has not loaded).
-  onDraft: (
-    traitId: string,
-    modelId: string | null,
-    overwrite: boolean,
-  ) => void;
+  onDraft: (traitId: string, modelId: string | null) => void;
+  // Told whenever the form gains or loses unsaved changes, so the page can
+  // ask before it drops them.
+  onDirtyChange?: (dirty: boolean) => void;
 };
+
+const NO_IDS: string[] = [];
 
 const categories: TraitCategory[] = [
   'health',
@@ -160,7 +173,10 @@ function effectOf(fields: Fields): Effect | null {
 }
 
 function SeedForm({
+  mode,
+  initial,
   seeds,
+  takenIds = NO_IDS,
   models,
   discovery,
   isBusy,
@@ -169,20 +185,44 @@ function SeedForm({
   onDiscover,
   onSave,
   onDraft,
+  onDirtyChange,
 }: Props) {
   const ids = useId();
-  const [base, setBase] = useState<Seed>(emptySeed());
-  const [fields, setFields] = useState<Fields>(fieldsOf(emptySeed()));
+  const [base, setBase] = useState<Seed>(initial ?? emptySeed());
+  const [fields, setFields] = useState<Fields>(
+    fieldsOf(initial ?? emptySeed()),
+  );
+  const { runs } = useActiveRuns();
   const [ticked, setTicked] = useState<Record<string, Suggestion>>({});
   // null until the curator picks one: then the default model is shown.
   const [chosenModel, setChosenModel] = useState<string | null>(null);
   const modelId = chosenModel ?? firstUsableModel(models);
-  const [overwrite, setOverwrite] = useState(false);
   const [savedNote, setSavedNote] = useState('');
   const refsnp = useRefSnp(fields.effectRsid);
+  // A local model drafts one at a time: say why instead of failing later.
+  const chosenIsLocal =
+    models.find((model) => model.id === modelId)?.provider === 'ollama';
+  const runBlocked = chosenIsLocal ? localModelBusy(runs, models) : '';
   const busy = isBusy || isDrafting;
   const isNew = !seeds.some((seed) => seed.trait_id === base.trait_id);
   const problem = effectProblem(fields);
+  // Seeds saved without a draft (a first run that failed or was cancelled):
+  // the only ones this form starts from.
+  const unfinished = seeds.filter((seed) => !takenIds.includes(seed.trait_id));
+  // The typed name is a trait that exists already.
+  const exists =
+    mode === 'new' &&
+    takenIds.includes(base.trait_id || slugify(fields.name.trim()));
+  // Unsaved work: a changed field or a ticked suggestion.
+  const dirty =
+    JSON.stringify(fields) !== JSON.stringify(fieldsOf(base)) ||
+    Object.keys(ticked).length > 0;
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
+  // A form that leaves the screen has nothing unsaved any more.
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   // The markers the effect can name: the seed's own and the ticked ones.
   const markerChoices = Array.from(
     new Set([
@@ -299,8 +339,15 @@ function SeedForm({
   async function saveAndDraft() {
     const saved = await save();
     if (saved) {
-      onDraft(saved.trait_id, modelId, overwrite);
+      onDraft(saved.trait_id, modelId);
     }
+  }
+
+  // "Discard": back to the seed as it was last saved.
+  function discard() {
+    setFields(fieldsOf(base));
+    setTicked({});
+    setSavedNote('');
   }
 
   const declared = [
@@ -314,36 +361,43 @@ function SeedForm({
   ];
 
   return (
-    <form className="ui-panel" onSubmit={(event) => void handleDiscover(event)}>
+    <form
+      className="ui-panel"
+      data-tooltip-boundary
+      onSubmit={(event) => void handleDiscover(event)}
+    >
       <p className="ui-eyebrow">seed</p>
-      <h2 className="ui-section-title">Build a trait's seed</h2>
+      <h2 className="ui-section-title">
+        {mode === 'new' ? 'New pipeline trait' : 'The seed of this trait'}
+      </h2>
       <p className="ui-item-body">
-        Name the trait, list its markers and say what each genotype means; then
-        save and draft. Discover is optional: it proposes markers, papers and
-        wording, each with the sentence it comes from.
+        {mode === 'new'
+          ? 'Name the trait, list its markers and say what each genotype means; then save and run. Discover is optional: it proposes markers, papers and wording, each with the sentence it comes from.'
+          : 'What the pipeline starts from. Save your changes here, then start a new run from the Runs tab.'}
       </p>
 
       <div className="mt-lg grid gap-sm md:grid-cols-2">
-        <label
-          htmlFor={`${ids}-pick`}
-          className="ui-filter-label md:col-span-2"
-        >
-          <span>Start from</span>
-          <select
-            id={`${ids}-pick`}
-            className="ui-search-input font-normal"
-            value={isNew ? '' : base.trait_id}
-            onChange={(event) => pick(event.target.value)}
-            disabled={busy}
+        {mode === 'new' && unfinished.length > 0 ? (
+          <label
+            htmlFor={`${ids}-pick`}
+            className="ui-filter-label md:col-span-2"
           >
-            <option value="">A new trait</option>
-            {seeds.map((seed) => (
-              <option key={seed.trait_id} value={seed.trait_id}>
-                {seed.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            <span>Start from (a seed saved without a draft)</span>
+            <Dropdown
+              id={`${ids}-pick`}
+              value={isNew ? '' : base.trait_id}
+              onChange={pick}
+              disabled={busy}
+              options={[
+                { value: '', label: 'A new trait' },
+                ...unfinished.map((seed) => ({
+                  value: seed.trait_id,
+                  label: seed.name,
+                })),
+              ]}
+            />
+          </label>
+        ) : null}
         <label htmlFor={`${ids}-name`} className="ui-filter-label">
           <span>Trait name</span>
           <input
@@ -357,21 +411,16 @@ function SeedForm({
         </label>
         <label htmlFor={`${ids}-category`} className="ui-filter-label">
           <span>Category</span>
-          <select
+          <Dropdown
             id={`${ids}-category`}
-            className="ui-search-input font-normal"
             value={fields.category}
-            onChange={(event) =>
-              update('category', event.target.value as TraitCategory)
-            }
+            onChange={(value) => update('category', value)}
             disabled={busy}
-          >
-            {categories.map((category) => (
-              <option key={category} value={category}>
-                {category}
-              </option>
-            ))}
-          </select>
+            options={categories.map((category) => ({
+              value: category,
+              label: capitalize(category),
+            }))}
+          />
         </label>
         <label htmlFor={`${ids}-rsids`} className="ui-filter-label">
           <span>Markers (rsIDs, comma separated)</span>
@@ -421,45 +470,42 @@ function SeedForm({
         <div className="mt-xs grid gap-sm md:grid-cols-2">
           <label htmlFor={`${ids}-effect-rsid`} className="ui-filter-label">
             <span>Deciding marker</span>
-            <select
+            <Dropdown
               id={`${ids}-effect-rsid`}
-              className="ui-search-input font-normal"
               value={fields.effectRsid}
-              onChange={(event) => {
-                update('effectRsid', event.target.value);
+              onChange={(value) => {
+                update('effectRsid', value);
                 update('effectAllele', '');
               }}
               disabled={busy}
-            >
-              <option value="">none</option>
-              {markerChoices.map((rsid) => (
-                <option key={rsid} value={rsid}>
-                  {rsid}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', label: 'none' },
+                ...markerChoices.map((rsid) => ({ value: rsid, label: rsid })),
+              ]}
+            />
           </label>
           <label htmlFor={`${ids}-effect-allele`} className="ui-filter-label">
             <span>Allele that counts</span>
-            <select
+            <Dropdown
               id={`${ids}-effect-allele`}
-              className="ui-search-input font-normal"
               value={fields.effectAllele}
-              onChange={(event) => update('effectAllele', event.target.value)}
+              onChange={(value) => update('effectAllele', value)}
               disabled={busy || letterChoices.length === 0}
-            >
-              <option value="">letter…</option>
-              {letterChoices.map((letter) => (
-                <option key={letter} value={letter}>
-                  {letter}
-                  {info?.reference_allele === letter ? ' (reference)' : ''}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', label: 'letter…' },
+                ...letterChoices.map((letter) => ({
+                  value: letter,
+                  label:
+                    info?.reference_allele === letter
+                      ? `${letter} (reference)`
+                      : letter,
+                })),
+              ]}
+            />
           </label>
         </div>
         {fields.effectRsid ? (
-          <p className="ui-detail-note mt-xs" role="status">
+          <p className="ui-detail-note mt-xs wrap-anywhere" role="status">
             {refsnp.isLoading && !info
               ? `Looking up ${fields.effectRsid} in dbSNP…`
               : info
@@ -470,7 +516,7 @@ function SeedForm({
           </p>
         ) : null}
         {choice?.warning ? (
-          <p className="mt-xs text-xs leading-regular text-warning-content">
+          <p className="mt-xs text-xs leading-regular text-warning-content wrap-anywhere">
             {choice.warning}
           </p>
         ) : null}
@@ -555,38 +601,65 @@ function SeedForm({
       ) : null}
 
       <div className="mt-md flex flex-wrap items-center gap-sm">
-        <Button
-          disabled={!fields.name.trim() || busy || Boolean(problem)}
-          onClick={() => void saveAndDraft()}
-        >
-          {isDrafting ? 'Drafting...' : 'Save & draft'}
-        </Button>
+        {mode === 'new' ? (
+          <Button
+            disabled={
+              !fields.name.trim() ||
+              busy ||
+              exists ||
+              Boolean(problem) ||
+              Boolean(runBlocked)
+            }
+            onClick={() => void saveAndDraft()}
+          >
+            {isDrafting ? 'Running…' : 'Save & run'}
+          </Button>
+        ) : (
+          <>
+            <Button
+              variant={dirty ? 'primary' : 'secondary'}
+              disabled={
+                !dirty || !fields.name.trim() || busy || Boolean(problem)
+              }
+              onClick={() => void save()}
+            >
+              {dirty ? 'Save •' : 'Saved'}
+            </Button>
+            {dirty ? (
+              <Button variant="secondary" disabled={busy} onClick={discard}>
+                Discard
+              </Button>
+            ) : null}
+          </>
+        )}
         <Button
           type="submit"
           variant="secondary"
           disabled={!fields.name.trim() || busy}
         >
-          {isBusy && !discovery ? 'Discovering...' : 'Discover'}
+          {isBusy && !discovery ? 'Discovering…' : 'Discover'}
         </Button>
-        <div className="min-w-[16rem]">
-          <ModelSelect
-            models={models}
-            value={modelId ?? ''}
-            onChange={setChosenModel}
-            disabled={busy}
-          />
-        </div>
-        <label className="flex items-center gap-2xs text-sm text-content-muted">
-          <input
-            type="checkbox"
-            className="accent-brand"
-            checked={overwrite}
-            onChange={(event) => setOverwrite(event.target.checked)}
-            disabled={busy}
-          />
-          Overwrite an existing draft
-        </label>
+        {mode === 'new' ? (
+          <div className="w-full sm:w-auto sm:min-w-[16rem]">
+            <ModelSelect
+              models={models}
+              value={modelId ?? ''}
+              onChange={setChosenModel}
+              disabled={busy}
+            />
+          </div>
+        ) : null}
       </div>
+      {exists ? (
+        <p className="ui-detail-note mt-xs text-warning-content">
+          This trait exists already: open it from the list; its Runs tab starts
+          new runs.
+        </p>
+      ) : mode === 'new' && runBlocked ? (
+        <p className="ui-detail-note mt-xs">
+          Save &amp; run waits: {runBlocked}.
+        </p>
+      ) : null}
 
       {isBusy ? (
         <p
@@ -604,8 +677,8 @@ function SeedForm({
           role="status"
           aria-live="polite"
         >
-          Drafting: a few minutes. You may close the page; the run finishes on
-          the server and its draft is in the list after a reload.
+          Running: a few minutes; the indicator at the bottom of the screen
+          follows it. You may close the page: the run finishes on the server.
         </p>
       ) : null}
       {errorMessage ? (
@@ -651,7 +724,7 @@ function SeedForm({
           <div className="mt-md flex flex-wrap items-center gap-sm">
             <Button
               variant="secondary"
-              disabled={busy || Boolean(problem)}
+              disabled={busy || exists || Boolean(problem)}
               onClick={() => void saveAndDiscover()}
             >
               Save & discover again
@@ -660,8 +733,7 @@ function SeedForm({
           <p className="ui-detail-note mt-xs">
             {Object.keys(ticked).length} ticked. Save &amp; discover again after
             adding markers: phrases, allele names and effects come from
-            sentences about them. The draft run appears under "Research a
-            trait".
+            sentences about them.
           </p>
         </div>
       ) : null}

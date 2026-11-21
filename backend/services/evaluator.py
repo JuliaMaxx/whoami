@@ -5,9 +5,11 @@ from backend.models.api import (
     MarkerAnalysis,
     MarkerRole,
     MarkerStatus,
+    MarkerStatusItem,
     OutcomeContent,
     SectionView,
     TraitAnalysisMetrics,
+    TraitAnalysisSummary,
     UploadSummary,
 )
 from backend.models.trait import (
@@ -61,6 +63,30 @@ def evaluate(entry: TraitEntry, upload: Upload) -> TraitAnalysisMetrics:
         evidence_note=evidence_note(entry),
         result_explanation=_explanation(entry, markers, outcome_key),
         upload=upload_summary(upload),
+    )
+
+
+def analysis_summary(
+    entry: TraitEntry, analysis: TraitAnalysisMetrics
+) -> TraitAnalysisSummary:
+    """The trait's card on the analysis page."""
+    return TraitAnalysisSummary(
+        trait_id=entry.id,
+        name=entry.name,
+        category=entry.category,
+        description=entry.texts.description,
+        evidence_level=entry.evidence_level,
+        evidence_note=evidence_note(entry),
+        outcome=analysis.outcome,
+        tone=analysis.tone,
+        outcome_label=analysis.result_content.label,
+        result_badge_tooltip=analysis.result_content.card_tooltip,
+        marker_statuses=[
+            MarkerStatusItem(rsid=item.rsid, status=item.status)
+            for item in analysis.markers
+        ],
+        markers_found=analysis.markers_found,
+        markers_total=analysis.markers_total,
     )
 
 

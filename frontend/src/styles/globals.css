@@ -1,6 +1,34 @@
 html {
   min-height: 100%;
   background: var(--color-app);
+  /* Scrollbars, checkboxes, selects and date pickers in their dark style. */
+  color-scheme: dark;
+}
+
+/* Thin scrollbars in the app's colours: the standard properties (Firefox,
+   Chromium 121+) and the WebKit pseudo-elements for Safari. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 0.5rem;
+  height: 0.5rem;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: var(--color-border-strong);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-brand-line);
 }
 
 body {
@@ -41,4 +69,11 @@ input::placeholder {
 
 button {
   cursor: pointer;
+}
+
+/* The curator's "Preview beside": the public pages sit in a narrow column
+   there, so the layouts that open up by screen width stay in one column. */
+.curator-preview-column
+  :is(.ui-detail-hero-layout, .ui-section-content-grid, .lg\:grid-cols-2) {
+  grid-template-columns: minmax(0, 1fr);
 }

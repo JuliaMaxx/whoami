@@ -4,12 +4,15 @@ import {
   fetchCuratorEntry,
   isEntryChangedError,
   saveCuratorEntry,
+  saveManualDraft,
 } from '../services/curatorApi';
 import type { EntryDetail, EntryLocation, TraitEntry } from '../types/api';
+import { type ManualDraft, normalizeDraft } from '../utils/manualDraft';
 
 export type EntryRef = { location: EntryLocation; traitId: string };
 
 export type EntryUpdate = (entry: TraitEntry) => TraitEntry;
+export type ManualUpdate = (draft: ManualDraft) => ManualDraft;
 
 function refKey(location: EntryLocation | null, traitId: string | null) {
   return location && traitId ? `${location}/${traitId}` : null;
@@ -22,7 +25,9 @@ function refKey(location: EntryLocation | null, traitId: string | null) {
 // so a save or an approval can never reach the newly selected location with
 // the previous entry's text. A save sends the content hash of the loaded
 // detail; when the file changed on disk since, the backend refuses it and
-// `isStale` asks the page to offer a reload.
+// `isStale` asks the page to offer a reload. A manual entry is edited in its
+// draft form (`manual`), which a draft may save half-written; a pipeline
+// entry as the entry itself (`draft`).
 function useCuratorEntry(selected: EntryRef | null) {
   const location = selected?.location ?? null;
   const traitId = selected?.traitId ?? null;
@@ -30,19 +35,26 @@ function useCuratorEntry(selected: EntryRef | null) {
 
   const [detail, setDetail] = useState<EntryDetail | null>(null);
   const [draft, setDraft] = useState<TraitEntry | null>(null);
+  const [manual, setManual] = useState<ManualDraft | null>(null);
   const [isDirty, setIsDirty] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveErrors, setSaveErrors] = useState<string[]>([]);
   const [isStale, setIsStale] = useState(false);
+  // Counts loads from disk (not saves): the editor is keyed by it, so it
+  // starts afresh on a reload and keeps its folds and focus across a save.
+  const [version, setVersion] = useState(0);
 
   const controllerRef = useRef<AbortController | null>(null);
   const selectionRef = useRef<string | null>(null);
+  // Counts local edits, to tell whether any came in while a save ran.
+  const editsRef = useRef(0);
 
   const replaceDetail = useCallback((next: EntryDetail | null) => {
     setDetail(next);
-    setDraft(next ? next.entry : null);
+    setDraft(next && !next.draft ? next.entry : null);
+    setManual(next?.draft ? normalizeDraft(next.draft) : null);
     setIsDirty(false);
     setSaveErrors([]);
     setIsStale(false);
@@ -81,6 +93,7 @@ function useCuratorEntry(selected: EntryRef | null) {
 
       if (!controller.signal.aborted) {
         replaceDetail(data);
+        setVersion((value) => value + 1);
       }
     } catch (error) {
       if (!controller.signal.aborted) {
@@ -115,33 +128,54 @@ function useCuratorEntry(selected: EntryRef | null) {
       : null;
 
   const updateDraft = useCallback((update: EntryUpdate) => {
+    editsRef.current += 1;
     setDraft((value) => (value ? update(value) : value));
     setIsDirty(true);
   }, []);
 
+  const updateManual = useCallback((update: ManualUpdate) => {
+    editsRef.current += 1;
+    setManual((value) => (value ? update(value) : value));
+    setIsDirty(true);
+  }, []);
+
   const save = useCallback(async () => {
-    if (!current || !draft) {
+    if (!current || (!draft && !manual)) {
       return null;
     }
 
     // The location of the loaded detail, never just the current selection.
     const { location: savedLocation, trait_id: savedId } = current.summary;
     const target = refKey(savedLocation, savedId);
+    const editsAtStart = editsRef.current;
     setIsSaving(true);
     setSaveErrors([]);
     setIsStale(false);
 
     try {
-      const data = await saveCuratorEntry(
-        savedLocation,
-        savedId,
-        draft,
-        current.content_sha256,
-      );
+      const data = manual
+        ? await saveManualDraft(
+            savedLocation,
+            savedId,
+            manual,
+            current.content_sha256,
+          )
+        : await saveCuratorEntry(
+            savedLocation,
+            savedId,
+            draft as TraitEntry,
+            current.content_sha256,
+          );
 
       // The curator may have picked another entry while the save was running.
       if (selectionRef.current === target) {
-        replaceDetail(data);
+        if (editsRef.current === editsAtStart) {
+          replaceDetail(data);
+        } else {
+          // Edits typed during the save stay, unsaved, on top of the new
+          // file (whose hash the next save sends).
+          setDetail(data);
+        }
       }
       return data;
     } catch (error) {
@@ -161,18 +195,21 @@ function useCuratorEntry(selected: EntryRef | null) {
     } finally {
       setIsSaving(false);
     }
-  }, [current, draft, replaceDetail]);
+  }, [current, draft, manual, replaceDetail]);
 
   return {
     detail: current,
     draft: current ? draft : null,
+    manual: current ? manual : null,
     isDirty: current ? isDirty : false,
     errorMessage,
     isLoading,
     isSaving,
     saveErrors,
     isStale: current ? isStale : false,
+    version,
     updateDraft,
+    updateManual,
     save,
     reload: loadEntry,
   };

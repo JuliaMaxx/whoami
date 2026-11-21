@@ -1,5 +1,7 @@
 import type { ModelInfo } from '../../types/api';
 import { TEMPLATE_ONLY } from '../../utils/models';
+import { duration } from '../../utils/runs';
+import Dropdown, { type DropdownOption } from '../Dropdown';
 
 type Props = {
   id?: string;
@@ -15,12 +17,14 @@ function describe(model: ModelInfo) {
   const time =
     model.median_seconds === null || model.median_seconds === undefined
       ? ''
-      : `, about ${Math.round(model.median_seconds)} s per draft`;
+      : `, about ${duration(model.median_seconds)} per draft`;
   return model.available
     ? `${model.label}${time}`
-    : `${model.label} (not available: ${model.problem ?? 'no answer'})`;
+    : `${model.label} (not available)`;
 }
 
+// The model picker: a model that does not answer stays listed, disabled,
+// with the reason; each model's notes (size, GPU) sit under its name.
 function ModelSelect({
   id,
   models,
@@ -30,26 +34,30 @@ function ModelSelect({
   allowTemplate = true,
 }: Props) {
   const chosen = models.find((model) => model.id === value);
+  const options: DropdownOption<string>[] = [
+    ...(allowTemplate
+      ? [{ value: TEMPLATE_ONLY, label: 'No model (template text)' }]
+      : []),
+    ...models.map((model) => ({
+      value: model.id,
+      label: describe(model),
+      disabled: !model.available,
+      reason: model.problem ?? 'no answer',
+      description: model.notes || undefined,
+    })),
+  ];
 
   return (
-    <div className="grid gap-4xs">
-      <select
+    <div className="grid min-w-0 gap-4xs">
+      <Dropdown
         id={id}
-        aria-label={id ? undefined : 'Model that writes the text'}
-        className="ui-search-input font-normal"
+        ariaLabel={id ? undefined : 'Model that writes the text'}
+        options={options}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={onChange}
         disabled={disabled}
-      >
-        {allowTemplate ? (
-          <option value={TEMPLATE_ONLY}>No model (template text)</option>
-        ) : null}
-        {models.map((model) => (
-          <option key={model.id} value={model.id} disabled={!model.available}>
-            {describe(model)}
-          </option>
-        ))}
-      </select>
+        placeholder={models.length === 0 ? 'Loading models…' : 'Choose a model'}
+      />
       {chosen?.notes ? <p className="ui-detail-note">{chosen.notes}</p> : null}
     </div>
   );

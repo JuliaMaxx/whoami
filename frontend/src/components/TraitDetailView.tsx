@@ -23,12 +23,19 @@ type Props = {
   traitDetail: TraitCatalogDetail;
   // The curator preview sits under the page's own h1, so it asks for an h2.
   titleAs?: 'h1' | 'h2';
+  // Marker cards link to the served rsID page. The curator preview turns this
+  // off: a draft's marker may be missing there or belong to another trait.
+  linkMarkers?: boolean;
 };
 
 // The public rendering of one catalog trait. TraitDetailPage shows it for a
 // served trait and the curator page shows it for an entry's preview, so what
 // the curator approves is literally what visitors will see.
-function TraitDetailView({ traitDetail, titleAs: Title = 'h1' }: Props) {
+function TraitDetailView({
+  traitDetail,
+  titleAs: Title = 'h1',
+  linkMarkers = true,
+}: Props) {
   const [explanationMode, setExplanationMode] =
     useState<ExplanationMode>('simple');
 
@@ -43,7 +50,7 @@ function TraitDetailView({ traitDetail, titleAs: Title = 'h1' }: Props) {
 
   return (
     <>
-      <section className="ui-panel-gradient">
+      <section className="ui-panel-gradient" data-tooltip-boundary>
         <div className="ui-detail-hero-layout">
           <div>
             <p className="ui-eyebrow">{traitDetail.category}</p>
@@ -117,8 +124,11 @@ function TraitDetailView({ traitDetail, titleAs: Title = 'h1' }: Props) {
           <div className="mt-lg ui-panel-accent">
             <p className="ui-eyebrow-accent">{activeMode?.view}</p>
             <div className="mt-lg grid gap-md">
-              {explanations[explanationMode].map((entry) => (
-                <div key={entry.title} className="ui-panel-subtle">
+              {explanations[explanationMode].map((entry, index) => (
+                <div
+                  key={`${index}-${entry.title}`}
+                  className="ui-panel-subtle"
+                >
                   <p className="ui-item-title">{entry.title}</p>
                   <p className="ui-item-body">{entry.body}</p>
                 </div>
@@ -131,8 +141,8 @@ function TraitDetailView({ traitDetail, titleAs: Title = 'h1' }: Props) {
           <p className="ui-eyebrow">everyday context</p>
           <h2 className="ui-section-title">Useful ways to think about it</h2>
           <div className="mt-lg grid gap-md">
-            {traitDetail.practical_takeaway.map((entry) => (
-              <div key={entry.title} className="ui-panel-subtle">
+            {traitDetail.practical_takeaway.map((entry, index) => (
+              <div key={`${index}-${entry.title}`} className="ui-panel-subtle">
                 <p className="ui-item-title">{entry.title}</p>
                 <p className="ui-item-body">{entry.body}</p>
               </div>
@@ -149,7 +159,7 @@ function TraitDetailView({ traitDetail, titleAs: Title = 'h1' }: Props) {
         <div className="ui-section-content-grid">
           {traitDetail.research_spotlight.map((entry, index) => (
             <article
-              key={entry.title}
+              key={`${index}-${entry.title}`}
               className={index < 2 ? 'ui-panel-accent' : 'ui-panel-subtle'}
             >
               <p className="ui-item-title">{entry.title}</p>
@@ -164,7 +174,7 @@ function TraitDetailView({ traitDetail, titleAs: Title = 'h1' }: Props) {
           {traitDetail.markers.map((marker) => (
             <TeaserCard
               key={marker.rsid}
-              to={`/rsids/${marker.rsid}`}
+              to={linkMarkers ? `/rsids/${marker.rsid}` : undefined}
               eyebrow={marker.rsid}
               title={marker.gene}
               description={marker.description}
@@ -198,8 +208,11 @@ function TraitDetailView({ traitDetail, titleAs: Title = 'h1' }: Props) {
       >
         <p className="ui-item-body">{traitDetail.model_limit_summary}</p>
         <ul className="mt-md grid gap-2xs">
-          {traitDetail.limitations.map((limitation) => (
-            <li key={limitation} className="ui-panel-subtle ui-item-body-faint">
+          {traitDetail.limitations.map((limitation, index) => (
+            <li
+              key={`${index}-${limitation}`}
+              className="ui-panel-subtle ui-item-body-faint"
+            >
               {limitation}
             </li>
           ))}
@@ -209,11 +222,8 @@ function TraitDetailView({ traitDetail, titleAs: Title = 'h1' }: Props) {
       {traitDetail.sources.length > 0 ? (
         <DisclosurePanel eyebrow="references" title="Sources">
           <div className="ui-section-content-grid">
-            {traitDetail.sources.map((source) => (
-              <SourceLink
-                key={`${source.name}-${source.url}`}
-                source={source}
-              />
+            {traitDetail.sources.map((source, index) => (
+              <SourceLink key={`${index}-${source.name}`} source={source} />
             ))}
           </div>
         </DisclosurePanel>
