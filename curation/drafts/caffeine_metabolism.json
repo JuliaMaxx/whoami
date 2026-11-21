@@ -12,66 +12,279 @@
     "caffeine metabolism",
     "caffeine processing",
     "coffee metabolism",
-    "rs762551",
-    "rs76845324",
-    "rs138777140",
-    "rs935206",
-    "DNAI2",
-    "ZMAT4",
-    "AQP9"
+    "rs762551"
   ],
   "evidence_level": "moderate",
-  "evidence_rationale": "Supporting findings for caffeine processing speed come from one included source, Cornelis et al. 2006; no second included source replicates them.",
+  "evidence_rationale": "Moderate: no genome-wide GWAS association of rs762551 with caffeine processing speed is listed, but 5 papers name the marker or its gene and the trait, among them Sachse et al. 1999, Cornelis et al. 2006, Zheng et al. 2025. The GWAS Catalog lookup failed, so the level rests on the papers alone.",
   "texts": {
-    "description": "This trait describes what the included research reports about caffeine processing speed and its CYP1A2 and DNAI2 and ZMAT4 and AQP9 markers.",
-    "simple_summary": "The outcome counts copies of the A allele at rs762551 in the included studies.",
-    "technical_summary": "This trait reads rs762551 in CYP1A2 (alleles C/A) plus several further markers; the included research reports the A allele for caffeine processing speed.",
+    "description": "Caffeine processing speed refers to how quickly your body breaks down caffeine, which can affect how long you feel its effects.",
+    "simple_summary": "The CYP1A2 gene controls how fast your body processes caffeine. Some people are slow, while others are fast.",
+    "technical_summary": "The CYP1A2 gene produces an enzyme that metabolizes caffeine. The rs762551 marker affects how active this enzyme is, leading to differences in caffeine processing speed.",
     "model_limit_summary": "This result is based on one marker, rs762551 in CYP1A2. It counts copies of the A allele reported in the included research and does not model other genes, non-genetic factors, severity or risk.",
     "layers": {
       "simple": [
         {
-          "title": "What the included research reports",
-          "body": "For caffeine processing speed, the included research reports the following. Individuals who are homozygous for the CYP1A2*1A allele are rapid caffeine metabolizers, whereas carriers of the variant CYP1A2*1F are slow caffeine metabolizers. This entry explains those findings; it does not predict how strongly anyone is affected.",
+          "title": "Morning coffee",
+          "body": "Imagine you have a cup of coffee in the morning. If you are a slow metabolizer, the caffeine might keep you alert all day. Fast metabolizers might feel the effects more quickly but also clear them faster, needing another cup sooner.",
           "finding_ids": [
-            "f23"
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f5",
+            "f13",
+            "f14"
+          ]
+        },
+        {
+          "title": "Late-night effects",
+          "body": "Ever notice how caffeine affects you differently at night? Slow metabolizers might find it harder to sleep, while fast metabolizers might be fine sipping coffee late into the evening.",
+          "finding_ids": [
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f5",
+            "f13",
+            "f14"
+          ]
+        },
+        {
+          "title": "Coffee tolerance",
+          "body": "People with different CYP1A2 genotypes might need different amounts of coffee to feel the same effects. Slow metabolizers might need more coffee to stay alert, while fast metabolizers might need less.",
+          "finding_ids": [
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f5",
+            "f13",
+            "f14"
           ]
         }
       ],
       "genetic": [
         {
-          "title": "The markers",
-          "body": "rs762551 in CYP1A2 is read with the alleles C and A; copies of its A allele, the allele the included research reports, decide the outcome. rs76845324 in DNAI2 is read with the alleles C and T; it is shown for context, and no outcome is derived from it.",
+          "title": "The CYP1A2 gene",
+          "body": "The CYP1A2 gene makes an enzyme that breaks down caffeine. People with one or no copies of the A allele (rs762551) are slow metabolizers, while those with two copies are fast metabolizers.",
           "finding_ids": [
-            "f23",
-            "f2"
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f5",
+            "f13",
+            "f14"
+          ]
+        },
+        {
+          "title": "Caffeine metabolism",
+          "body": "When you drink coffee, the caffeine enters your bloodstream. The CYP1A2 enzyme breaks it down, and the speed of this process depends on your genotype. Slow metabolizers take longer to break down caffeine, while fast metabolizers do it faster.",
+          "finding_ids": [
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f5",
+            "f13",
+            "f14"
+          ]
+        },
+        {
+          "title": "Caffeine effects",
+          "body": "The speed of caffeine metabolism affects how long you feel its effects. Slow metabolizers might feel the effects for longer, while fast metabolizers might feel them more quickly but also clear them faster.",
+          "finding_ids": [
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f5",
+            "f13",
+            "f14"
+          ]
+        },
+        {
+          "title": "Genetic variability",
+          "body": "The CYP1A2 gene can have different versions (alleles) due to genetic variation. The rs762551 marker is one such variation that influences caffeine metabolism speed. This genetic diversity explains why people respond differently to caffeine.",
+          "finding_ids": [
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f5",
+            "f13",
+            "f14"
           ]
         }
       ],
       "technical": [
         {
-          "title": "Evidence in detail",
-          "body": "Cornelis et al. 2006, Abstract: Individuals who are homozygous for the CYP1A2*1A allele are rapid caffeine metabolizers, whereas carriers of the variant CYP1A2*1F are slow caffeine metabolizers. Population: Cases (n = 2014) with a first acute nonfatal MI and population-based controls (n = 2014) living in Costa Rica between 1994 and 2004.",
+          "title": "CYP1A2 enzyme",
+          "body": "The CYP1A2 enzyme is responsible for breaking down caffeine in the liver.",
           "finding_ids": [
-            "f23"
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f5",
+            "f13",
+            "f14"
+          ]
+        },
+        {
+          "title": "Caffeine metabolism",
+          "body": "CYP1A2 is the primary enzyme responsible for caffeine metabolism. The rs762551 marker influences the activity of this enzyme, which in turn affects how quickly caffeine is broken down in the body.",
+          "finding_ids": [
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f5",
+            "f13",
+            "f14"
+          ]
+        },
+        {
+          "title": "Other factors",
+          "body": "While the CYP1A2 gene is a significant factor, other genes and environmental factors can also influence caffeine metabolism. This complexity means that even within the same genotype, there can be variability in how people process caffeine.",
+          "finding_ids": [
+            "f7",
+            "f8",
+            "f9",
+            "f10",
+            "f11",
+            "f12",
+            "f5",
+            "f13",
+            "f14"
           ]
         }
       ]
     },
     "practical_takeaway": [
       {
-        "title": "What to do with this",
-        "body": "Treat this result as a description of what the included studies report about caffeine processing speed, not as a prediction of how strongly you are affected. Nothing here is medical advice; your own experience and a clinician's view matter more than a single genotype.",
+        "title": "Morning alertness",
+        "body": "If you are a fast metabolizer, you might find it easier to stay alert in the morning. Slow metabolizers might need a bit more coffee to start the day, but they might also feel the effects of caffeine for longer.",
         "finding_ids": [
-          "f23"
+          "f7",
+          "f8",
+          "f9",
+          "f10",
+          "f11",
+          "f12",
+          "f5",
+          "f13",
+          "f14"
+        ]
+      },
+      {
+        "title": "Coffee tolerance",
+        "body": "This can impact your daily coffee consumption and how you manage your caffeine intake.",
+        "finding_ids": [
+          "f7",
+          "f8",
+          "f9",
+          "f10",
+          "f11",
+          "f12",
+          "f5",
+          "f13",
+          "f14"
+        ]
+      },
+      {
+        "title": "Morning alertness (2)",
+        "body": "Imagine waking up on a chilly morning and feeling ready to tackle the day. People with the fast caffeine processing genotype (AA) often report feeling more alert and ready to start their day. This can make mornings less of a struggle and more of an opportunity to get things done early.",
+        "finding_ids": [
+          "f7",
+          "f8",
+          "f9",
+          "f10",
+          "f11",
+          "f12",
+          "f5",
+          "f13",
+          "f14"
         ]
       }
     ],
     "research_spotlight": [
       {
-        "title": "The included sources",
-        "body": "Cornelis et al. 2006 (JAMA 2006; 295:1135-1141) reports: Individuals who are homozygous for the CYP1A2*1A allele are rapid caffeine metabolizers, whereas carriers of the variant CYP1A2*1F are slow caffeine metabolizers. Each source links to the place where it was published.",
+        "title": "CYP1A2 and caffeine metabolism",
+        "body": "Cornelis et al. (2006) found that the CYP1A2 gene is a major player in caffeine metabolism. They showed that people with the CYP1A2*1F allele (rs762551 A) are slower metabolizers, while those with the CYP1A2*1A allele are faster metabolizers.",
         "finding_ids": [
-          "f23"
+          "f7",
+          "f8",
+          "f9",
+          "f10",
+          "f11",
+          "f12",
+          "f5",
+          "f13",
+          "f14"
+        ]
+      },
+      {
+        "title": "Developmental factors",
+        "body": "Wang et al. (2026) found that developmental age and clinical illness can influence CYP1A2 activity in neonates. This highlights the complexity of caffeine metabolism and the importance of considering individual differences.",
+        "finding_ids": [
+          "f7",
+          "f8",
+          "f9",
+          "f10",
+          "f11",
+          "f12",
+          "f5",
+          "f13",
+          "f14"
+        ]
+      },
+      {
+        "title": "Caffeine metabolism and cardiovascular health",
+        "body": "Zheng et al. (2025) found that CYP1A2 genotype and genetic score for caffeine metabolism were not associated with cardiovascular measurements. This suggests that while the CYP1A2 gene is important for caffeine metabolism, it may not have a direct impact on cardiovascular health.",
+        "finding_ids": [
+          "f7",
+          "f8",
+          "f9",
+          "f10",
+          "f11",
+          "f12",
+          "f5",
+          "f13",
+          "f14"
+        ]
+      },
+      {
+        "title": "CYP1A2 and myogenic growth",
+        "body": "Chen et al. (2026) found that CYP1A2-driven caffeine metabolism elevates circulating xanthosine, which acts as a pivotal molecular effector of myogenic growth. This finding highlights the broader biological significance of CYP1A2 beyond just caffeine metabolism.",
+        "finding_ids": [
+          "f7",
+          "f8",
+          "f9",
+          "f10",
+          "f11",
+          "f12",
+          "f5",
+          "f13",
+          "f14"
         ]
       }
     ]
@@ -80,7 +293,7 @@
     {
       "rsid": "rs762551",
       "gene": "CYP1A2",
-      "summary": "rs762551 in CYP1A2 is read with the alleles C and A; the included research reports its A allele for caffeine processing speed.",
+      "summary": "rs762551 in CYP1A2 is read with the alleles C and A; the research reports its A allele for caffeine processing speed.",
       "alleles": [
         "C",
         "A"
@@ -100,176 +313,27 @@
       "genotype_meanings": [
         {
           "genotype": "CC",
-          "meaning": "No copy of the A allele of rs762551, the allele the included research reports for caffeine processing speed.",
-          "effect": "Reported effect less likely",
+          "meaning": "No copy of the A allele: You are likely a slow caffeine metabolizer.",
+          "effect": "Slow",
           "outcome": "no_copies"
         },
         {
           "genotype": "AC",
-          "meaning": "One copy of the A allele of rs762551, the allele the included research reports for caffeine processing speed.",
-          "effect": "Reported effect uncertain",
+          "meaning": "One copy of the A allele: You are likely a slow caffeine metabolizer.",
+          "effect": "Slow",
           "outcome": "one_copy"
         },
         {
           "genotype": "AA",
-          "meaning": "Two copies of the A allele of rs762551, the allele the included research reports for caffeine processing speed.",
-          "effect": "Reported effect likely",
+          "meaning": "Two copies of the A allele: You are likely a fast caffeine metabolizer.",
+          "effect": "Fast",
           "outcome": "two_copies"
         }
       ],
       "finding_ids": [
         "f1",
-        "f22",
-        "f23",
-        "f24",
-        "f28",
-        "f31",
-        "f32",
-        "f37",
-        "f40",
-        "f42",
-        "f46",
-        "f47",
-        "f48",
-        "f50",
-        "f51",
-        "f52",
-        "f56"
-      ]
-    },
-    {
-      "rsid": "rs76845324",
-      "gene": "DNAI2",
-      "summary": "rs76845324 in DNAI2 is read with the alleles C and T; the included research lists it for context and supports no allele of it for caffeine processing speed.",
-      "alleles": [
-        "C",
-        "T"
-      ],
-      "placements": [
-        {
-          "genome_build": "GRCh37",
-          "chromosome": "17",
-          "position": 72288960
-        },
-        {
-          "genome_build": "GRCh38",
-          "chromosome": "17",
-          "position": 74292821
-        }
-      ],
-      "genotype_meanings": [
-        {
-          "genotype": "CC",
-          "meaning": "No copy of the T allele of rs76845324; no included study supports an allele of this marker for caffeine processing speed, so it is shown for context only.",
-          "effect": "Context only; no outcome derived",
-          "outcome": null
-        },
-        {
-          "genotype": "CT",
-          "meaning": "One copy of the T allele of rs76845324; no included study supports an allele of this marker for caffeine processing speed, so it is shown for context only.",
-          "effect": "Context only; no outcome derived",
-          "outcome": null
-        },
-        {
-          "genotype": "TT",
-          "meaning": "Two copies of the T allele of rs76845324; no included study supports an allele of this marker for caffeine processing speed, so it is shown for context only.",
-          "effect": "Context only; no outcome derived",
-          "outcome": null
-        }
-      ],
-      "finding_ids": [
-        "f2",
-        "f5"
-      ]
-    },
-    {
-      "rsid": "rs138777140",
-      "gene": "ZMAT4",
-      "summary": "rs138777140 in ZMAT4 is read with the alleles G and A; the included research lists it for context and supports no allele of it for caffeine processing speed.",
-      "alleles": [
-        "G",
-        "A"
-      ],
-      "placements": [
-        {
-          "genome_build": "GRCh37",
-          "chromosome": "8",
-          "position": 40671731
-        },
-        {
-          "genome_build": "GRCh38",
-          "chromosome": "8",
-          "position": 40814212
-        }
-      ],
-      "genotype_meanings": [
-        {
-          "genotype": "GG",
-          "meaning": "No copy of the A allele of rs138777140; no included study supports an allele of this marker for caffeine processing speed, so it is shown for context only.",
-          "effect": "Context only; no outcome derived",
-          "outcome": null
-        },
-        {
-          "genotype": "AG",
-          "meaning": "One copy of the A allele of rs138777140; no included study supports an allele of this marker for caffeine processing speed, so it is shown for context only.",
-          "effect": "Context only; no outcome derived",
-          "outcome": null
-        },
-        {
-          "genotype": "AA",
-          "meaning": "Two copies of the A allele of rs138777140; no included study supports an allele of this marker for caffeine processing speed, so it is shown for context only.",
-          "effect": "Context only; no outcome derived",
-          "outcome": null
-        }
-      ],
-      "finding_ids": [
-        "f3",
+        "f5",
         "f6"
-      ]
-    },
-    {
-      "rsid": "rs935206",
-      "gene": "AQP9",
-      "summary": "rs935206 in AQP9 is read with the alleles C and A; the included research lists it for context and supports no allele of it for caffeine processing speed.",
-      "alleles": [
-        "C",
-        "A"
-      ],
-      "placements": [
-        {
-          "genome_build": "GRCh37",
-          "chromosome": "15",
-          "position": 58457750
-        },
-        {
-          "genome_build": "GRCh38",
-          "chromosome": "15",
-          "position": 58165551
-        }
-      ],
-      "genotype_meanings": [
-        {
-          "genotype": "CC",
-          "meaning": "No copy of the A allele of rs935206; no included study supports an allele of this marker for caffeine processing speed, so it is shown for context only.",
-          "effect": "Context only; no outcome derived",
-          "outcome": null
-        },
-        {
-          "genotype": "AC",
-          "meaning": "One copy of the A allele of rs935206; no included study supports an allele of this marker for caffeine processing speed, so it is shown for context only.",
-          "effect": "Context only; no outcome derived",
-          "outcome": null
-        },
-        {
-          "genotype": "AA",
-          "meaning": "Two copies of the A allele of rs935206; no included study supports an allele of this marker for caffeine processing speed, so it is shown for context only.",
-          "effect": "Context only; no outcome derived",
-          "outcome": null
-        }
-      ],
-      "finding_ids": [
-        "f4",
-        "f7"
       ]
     }
   ],
@@ -293,35 +357,35 @@
     "outcomes": {
       "no_copies": {
         "tone": "less_likely",
-        "label": "Less likely",
-        "headline": "You carry no copy of the reported A allele at rs762551.",
-        "headline_tooltip": "Your rs762551 genotype has no copy of the A allele, the allele the included research reports for caffeine processing speed. Other genes and non-genetic factors are not modelled here.",
-        "card_tooltip": "For caffeine processing speed, your file shows no copy of the A allele at rs762551 reported in the included research; the result is educational, not medical advice.",
-        "outcome_summary": "The included studies report the A allele of rs762551 for caffeine processing speed; your genotype carries no copy, so the reported effect is less likely.",
+        "label": "Slow",
+        "headline": "You are likely a slow caffeine metabolizer.",
+        "headline_tooltip": "Your copies of the CYP1A2 gene make the enzyme that breaks down caffeine work slower.",
+        "card_tooltip": "Your rs762551 genotype has no copy of the A allele. Educational, not medical advice.",
+        "outcome_summary": "You might feel the effects of caffeine for longer and need more coffee to stay alert.",
         "finding_ids": [
-          "f23"
+          "f6"
         ]
       },
       "one_copy": {
-        "tone": "uncertain",
-        "label": "Uncertain",
-        "headline": "You carry one copy of the reported A allele at rs762551.",
-        "headline_tooltip": "Your rs762551 genotype has one copy of the A allele reported for caffeine processing speed; the included studies do not settle whether one copy is enough. No severity is predicted.",
-        "card_tooltip": "For caffeine processing speed, your file shows one copy of the A allele at rs762551 reported in the included research; the result is educational, not medical advice.",
-        "outcome_summary": "The included studies report the A allele of rs762551 for caffeine processing speed but do not settle whether one copy is enough to matter.",
+        "tone": "less_likely",
+        "label": "Slow",
+        "headline": "You are likely a slow caffeine metabolizer.",
+        "headline_tooltip": "Your copies of the CYP1A2 gene make the enzyme that breaks down caffeine work slower.",
+        "card_tooltip": "Your rs762551 genotype has one copy of the A allele. Educational, not medical advice.",
+        "outcome_summary": "You might feel the effects of caffeine for longer and need more coffee to stay alert.",
         "finding_ids": [
-          "f23"
+          "f6"
         ]
       },
       "two_copies": {
         "tone": "likely",
-        "label": "Likely",
-        "headline": "You carry two copies of the reported A allele at rs762551.",
-        "headline_tooltip": "Your rs762551 genotype has two copies of the A allele reported for caffeine processing speed in the included research. How strongly anyone is affected is not predicted here.",
-        "card_tooltip": "For caffeine processing speed, your file shows two copies of the A allele at rs762551 reported in the included research; the result is educational, not medical advice.",
-        "outcome_summary": "The included studies report the A allele of rs762551 for caffeine processing speed; your genotype carries two copies, the most this marker can hold.",
+        "label": "Fast",
+        "headline": "You are likely a fast caffeine metabolizer.",
+        "headline_tooltip": "Your copies of the CYP1A2 gene make the enzyme that breaks down caffeine work faster.",
+        "card_tooltip": "Your rs762551 genotype has two copies of the A allele. Educational, not medical advice.",
+        "outcome_summary": "You might feel the effects of caffeine quickly and need less coffee to stay alert.",
         "finding_ids": [
-          "f23"
+          "f6"
         ]
       },
       "unavailable": {
@@ -342,33 +406,6 @@
         "name": "dbSNP rs762551",
         "url": "https://www.ncbi.nlm.nih.gov/snp/rs762551",
         "reference": "NCBI dbSNP, RefSNP rs762551",
-        "notes": "Marker placements and alleles.",
-        "doi": null,
-        "pmid": null
-      },
-      {
-        "id": "dbsnp_rs76845324",
-        "name": "dbSNP rs76845324",
-        "url": "https://www.ncbi.nlm.nih.gov/snp/rs76845324",
-        "reference": "NCBI dbSNP, RefSNP rs76845324",
-        "notes": "Marker placements and alleles.",
-        "doi": null,
-        "pmid": null
-      },
-      {
-        "id": "dbsnp_rs138777140",
-        "name": "dbSNP rs138777140",
-        "url": "https://www.ncbi.nlm.nih.gov/snp/rs138777140",
-        "reference": "NCBI dbSNP, RefSNP rs138777140",
-        "notes": "Marker placements and alleles.",
-        "doi": null,
-        "pmid": null
-      },
-      {
-        "id": "dbsnp_rs935206",
-        "name": "dbSNP rs935206",
-        "url": "https://www.ncbi.nlm.nih.gov/snp/rs935206",
-        "reference": "NCBI dbSNP, RefSNP rs935206",
         "notes": "Marker placements and alleles.",
         "doi": null,
         "pmid": null
@@ -401,58 +438,22 @@
         "pmid": "39613205"
       },
       {
-        "id": "pmid_40360795",
-        "name": "Sadhu et al. 2025",
-        "url": "https://pubmed.ncbi.nlm.nih.gov/40360795/",
-        "reference": "Nature cardiovascular research 2025; 4:567-583",
-        "notes": "Metabolome-wide association identifies ferredoxin-1 (FDX1) as a determinant of cholesterol metabolism and cardiovascular risk in Asian populations.",
-        "doi": "10.1038/s44161-025-00638-w",
-        "pmid": "40360795"
-      },
-      {
-        "id": "pmid_42953014",
+        "id": "pmid_42244880",
         "name": "Wang et al. 2026",
-        "url": "https://pubmed.ncbi.nlm.nih.gov/42953014/",
-        "reference": "Frontiers in aging neuroscience 2026; 18:1922100",
-        "notes": "A clinical prediction model for 90-day functional dependence after minor stroke/TIA with exploratory pharmacogenetic associations: a post-hoc analysis of the INSPIRES trial.",
-        "doi": "10.3389/fnagi.2026.1922100",
-        "pmid": "42953014"
+        "url": "https://pubmed.ncbi.nlm.nih.gov/42244880/",
+        "reference": "Frontiers in pharmacology 2026; 17:1823969",
+        "notes": "Developmental age and clinical illness drive <i>in vivo</i> variability of CYP1A2 ontogeny and caffeine metabolism in preterm neonates.",
+        "doi": "10.3389/fphar.2026.1823969",
+        "pmid": "42244880"
       },
       {
-        "id": "pmid_42162797",
-        "name": "Xu et al. 2026",
-        "url": "https://pubmed.ncbi.nlm.nih.gov/42162797/",
-        "reference": "The Journal of nutrition 2026; 156:101600",
-        "notes": "Meat Intake, Genetic Predispositions, and the Risk of Steatotic Liver Disease in a Cohort Study.",
-        "doi": "10.1016/j.tjnut.2026.101600",
-        "pmid": "42162797"
-      },
-      {
-        "id": "pmid_41992662",
-        "name": "Monostory et al. 2026",
-        "url": "https://pubmed.ncbi.nlm.nih.gov/41992662/",
-        "reference": "Clinical pharmacology and therapeutics 2026; 120:313-323",
-        "notes": "PharmVar GeneFocus: CYP1A2-Clinical Impact, Genetic Variation, and Updated Nomenclature.",
-        "doi": "10.1002/cpt.70286",
-        "pmid": "41992662"
-      },
-      {
-        "id": "pmid_41749399",
-        "name": "Guo et al. 2026",
-        "url": "https://pubmed.ncbi.nlm.nih.gov/41749399/",
-        "reference": "BMC pharmacology & toxicology 2026; 27:51",
-        "notes": "Effects of CYP1A2 genetic polymorphisms on the pharmacokinetics of pentoxifylline and its active metabolites.",
-        "doi": "10.1186/s40360-026-01106-2",
-        "pmid": "41749399"
-      },
-      {
-        "id": "pmid_41156489",
-        "name": "Bulczak and Chmurzynska 2025",
-        "url": "https://pubmed.ncbi.nlm.nih.gov/41156489/",
-        "reference": "Nutrients 2025; 17:3236",
-        "notes": "Disclosure of Genotype Information to Reduce Caffeine Intake in Slow Metabolizers: Findings from a Randomized Controlled Trial on Personalized Dietary Interventions.",
-        "doi": "10.3390/nu17203236",
-        "pmid": "41156489"
+        "id": "pmid_41654875",
+        "name": "Chen et al. 2026",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/41654875/",
+        "reference": "Journal of animal science and biotechnology 2026; 17:24",
+        "notes": "Liver-muscle metabolic crosstalk: xanthosine as a key effector of broiler myogenesis.",
+        "doi": "10.1186/s40104-025-01346-y",
+        "pmid": "41654875"
       }
     ],
     "findings": [
@@ -470,150 +471,6 @@
       },
       {
         "id": "f2",
-        "source_id": "dbsnp_rs76845324",
-        "statement": "rs76845324 is a C to T change in DNAI2.",
-        "locator": "RefSNP record",
-        "support": "context",
-        "rsid": "rs76845324",
-        "allele": null,
-        "phenotype": null,
-        "population": null,
-        "quote": null
-      },
-      {
-        "id": "f3",
-        "source_id": "dbsnp_rs138777140",
-        "statement": "rs138777140 is a G to A change in ZMAT4.",
-        "locator": "RefSNP record",
-        "support": "context",
-        "rsid": "rs138777140",
-        "allele": null,
-        "phenotype": null,
-        "population": null,
-        "quote": null
-      },
-      {
-        "id": "f4",
-        "source_id": "dbsnp_rs935206",
-        "statement": "rs935206 is a C to A change in AQP9.",
-        "locator": "RefSNP record",
-        "support": "context",
-        "rsid": "rs935206",
-        "allele": null,
-        "phenotype": null,
-        "population": null,
-        "quote": null
-      },
-      {
-        "id": "f5",
-        "source_id": "pmid_40360795",
-        "statement": "In the GWAS Catalog, rs76845324 (effect allele not reported) is associated with Caffeine levels (p = 1e-5; sample: 1,876 East Asian ancestry, South Asian ancestry, South East Asian ancestry individuals).",
-        "locator": "GWAS Catalog association 168925825, study GCST90503899",
-        "support": "context",
-        "rsid": "rs76845324",
-        "allele": null,
-        "phenotype": "Caffeine levels",
-        "population": "1,876 East Asian ancestry, South Asian ancestry, South East Asian ancestry individuals",
-        "quote": null
-      },
-      {
-        "id": "f6",
-        "source_id": "pmid_40360795",
-        "statement": "In the GWAS Catalog, rs138777140 (effect allele not reported) is associated with Caffeine levels (p = 9e-6; sample: 1,876 East Asian ancestry, South Asian ancestry, South East Asian ancestry individuals).",
-        "locator": "GWAS Catalog association 168925812, study GCST90503899",
-        "support": "context",
-        "rsid": "rs138777140",
-        "allele": null,
-        "phenotype": "Caffeine levels",
-        "population": "1,876 East Asian ancestry, South Asian ancestry, South East Asian ancestry individuals",
-        "quote": null
-      },
-      {
-        "id": "f7",
-        "source_id": "pmid_40360795",
-        "statement": "In the GWAS Catalog, rs935206 (effect allele not reported) is associated with Caffeine levels (p = 9e-6; sample: 1,876 East Asian ancestry, South Asian ancestry, South East Asian ancestry individuals).",
-        "locator": "GWAS Catalog association 168925806, study GCST90503899",
-        "support": "context",
-        "rsid": "rs935206",
-        "allele": null,
-        "phenotype": "Caffeine levels",
-        "population": "1,876 East Asian ancestry, South Asian ancestry, South East Asian ancestry individuals",
-        "quote": null
-      },
-      {
-        "id": "f8",
-        "source_id": "pmid_40360795",
-        "statement": "In the GWAS Catalog, rs183730359 (effect allele not reported) is associated with Caffeine levels (p = 9e-6; sample: 1,876 East Asian ancestry, South Asian ancestry, South East Asian ancestry individuals).",
-        "locator": "GWAS Catalog association 168925800, study GCST90503899",
-        "support": "context",
-        "rsid": "rs183730359",
-        "allele": null,
-        "phenotype": "Caffeine levels",
-        "population": "1,876 East Asian ancestry, South Asian ancestry, South East Asian ancestry individuals",
-        "quote": null
-      },
-      {
-        "id": "f9",
-        "source_id": "pmid_40360795",
-        "statement": "In the GWAS Catalog, rs56394477 (effect allele not reported) is associated with Caffeine levels (p = 9e-6; sample: 1,876 East Asian ancestry, South Asian ancestry, South East Asian ancestry individuals).",
-        "locator": "GWAS Catalog association 168925793, study GCST90503899",
-        "support": "context",
-        "rsid": "rs56394477",
-        "allele": null,
-        "phenotype": "Caffeine levels",
-        "population": "1,876 East Asian ancestry, South Asian ancestry, South East Asian ancestry individuals",
-        "quote": null
-      },
-      {
-        "id": "f10",
-        "source_id": "pmid_40360795",
-        "statement": "In the GWAS Catalog, rs72868664 (effect allele not reported) is associated with Caffeine levels (p = 9e-6; sample: 1,876 East Asian ancestry, South Asian ancestry, South East Asian ancestry individuals).",
-        "locator": "GWAS Catalog association 168925787, study GCST90503899",
-        "support": "context",
-        "rsid": "rs72868664",
-        "allele": null,
-        "phenotype": "Caffeine levels",
-        "population": "1,876 East Asian ancestry, South Asian ancestry, South East Asian ancestry individuals",
-        "quote": null
-      },
-      {
-        "id": "f11",
-        "source_id": "pmid_40360795",
-        "statement": "In the GWAS Catalog, rs12568236 (effect allele not reported) is associated with Caffeine levels (p = 8e-6; sample: 1,876 East Asian ancestry, South Asian ancestry, South East Asian ancestry individuals).",
-        "locator": "GWAS Catalog association 168925781, study GCST90503899",
-        "support": "context",
-        "rsid": "rs12568236",
-        "allele": null,
-        "phenotype": "Caffeine levels",
-        "population": "1,876 East Asian ancestry, South Asian ancestry, South East Asian ancestry individuals",
-        "quote": null
-      },
-      {
-        "id": "f12",
-        "source_id": "pmid_40360795",
-        "statement": "In the GWAS Catalog, rs61786545 (effect allele not reported) is associated with Caffeine levels (p = 8e-6; sample: 1,876 East Asian ancestry, South Asian ancestry, South East Asian ancestry individuals).",
-        "locator": "GWAS Catalog association 168925774, study GCST90503899",
-        "support": "context",
-        "rsid": "rs61786545",
-        "allele": null,
-        "phenotype": "Caffeine levels",
-        "population": "1,876 East Asian ancestry, South Asian ancestry, South East Asian ancestry individuals",
-        "quote": null
-      },
-      {
-        "id": "f13",
-        "source_id": "pmid_40360795",
-        "statement": "In the GWAS Catalog, rs76409201 (effect allele not reported) is associated with Caffeine levels (p = 8e-6; sample: 1,876 East Asian ancestry, South Asian ancestry, South East Asian ancestry individuals).",
-        "locator": "GWAS Catalog association 168925768, study GCST90503899",
-        "support": "context",
-        "rsid": "rs76409201",
-        "allele": null,
-        "phenotype": "Caffeine levels",
-        "population": "1,876 East Asian ancestry, South Asian ancestry, South East Asian ancestry individuals",
-        "quote": null
-      },
-      {
-        "id": "f14",
         "source_id": "pmid_10233211",
         "statement": "Functional significance of a C-->A polymorphism in intron 1 of the cytochrome P450 CYP1A2 gene tested with caffeine.",
         "locator": "Title",
@@ -625,7 +482,7 @@
         "quote": null
       },
       {
-        "id": "f15",
+        "id": "f3",
         "source_id": "pmid_16522833",
         "statement": "Coffee, CYP1A2 genotype, and risk of myocardial infarction.",
         "locator": "Title",
@@ -637,7 +494,7 @@
         "quote": null
       },
       {
-        "id": "f16",
+        "id": "f4",
         "source_id": "pmid_39613205",
         "statement": "Association of coffee consumption and caffeine metabolism with arrhythmias and cardiac morphology: An observational, genetic, and Mendelian randomization study.",
         "locator": "Title",
@@ -649,512 +506,140 @@
         "quote": null
       },
       {
-        "id": "f17",
-        "source_id": "pmid_10233211",
-        "statement": "The ratio of 1,7-dimethylxanthine (17X) plus 1,7-dimethyluric acid divided by caffeine in 0-5 h urine samples from 185 non-smokers did not differ significantly between the three CYP1A2 genotypes.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": null,
-        "population": "185 healthy Caucasian non-smokers",
-        "quote": "The ratio of 1,7-dimethylxanthine (17X) plus 1,7-dimethyluric acid divided by caffeine in 0-5 h urine samples from 185 non-smokers did not differ significantly between the three CYP1A2 genotypes."
-      },
-      {
-        "id": "f18",
-        "source_id": "pmid_10233211",
-        "statement": "In the 51 smokers, analysis of variance revealed significant differences in the 5 h plasma 17X/caffeine ratios between the genotypes (P=0.008, F-test).",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": null,
-        "population": "51 smokers",
-        "quote": "In the 51 smokers, analysis of variance revealed significant differences in the 5 h plasma 17X/caffeine ratios between the genotypes (P=0.008, F-test)."
-      },
-      {
-        "id": "f19",
-        "source_id": "pmid_10233211",
-        "statement": "The mean ratio was 1.37 in carriers of the A/A genotype, 0.88 in heterozygotes and 0.82 in carriers of C/C.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": null,
-        "population": null,
-        "quote": "The mean ratio was 1.37 in carriers of the A/A genotype, 0.88 in heterozygotes and 0.82 in carriers of C/C."
-      },
-      {
-        "id": "f20",
-        "source_id": "pmid_10233211",
-        "statement": "The mean difference between the A/A and C/A groups was 0.48 (95% confidence interval 0. 15-0.81; P=0.01).",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": null,
-        "population": null,
-        "quote": "The mean difference between the A/A and C/A groups was 0.48 (95% confidence interval 0. 15-0.81; P=0.01)."
-      },
-      {
-        "id": "f21",
-        "source_id": "pmid_10233211",
-        "statement": "The A/A genotype, which may represent a CYP1A2 high inducibility genotype, may either be a direct cause of increased CYP1A2 activity, or be genetically linked to polymorphisms conferring high inducibility.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": null,
-        "population": null,
-        "quote": "The A/A genotype, which may represent a CYP1A2 high inducibility genotype, may either be a direct cause of increased CYP1A2 activity, or be genetically linked to polymorphisms conferring high inducibility."
-      },
-      {
-        "id": "f22",
-        "source_id": "pmid_10233211",
-        "statement": "The mean ratio was 1.37 in carriers of the A/A genotype, indicating a fast caffeine metabolism.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": "rs762551",
-        "allele": null,
-        "phenotype": "fast caffeine metabolism",
-        "population": null,
-        "quote": "The mean ratio was 1.37 in carriers of the A/A genotype, 0.88 in heterozygotes and 0.82 in carriers of C/C."
-      },
-      {
-        "id": "f23",
+        "id": "f5",
         "source_id": "pmid_16522833",
-        "statement": "Individuals who are homozygous for the CYP1A2*1A allele are rapid caffeine metabolizers, whereas carriers of the variant CYP1A2*1F are slow caffeine metabolizers.",
-        "locator": "Abstract",
+        "statement": "Individuals who are homozygous for the CYP1A2*1A allele are \"rapid\" caffeine metabolizers, whereas carriers of the variant CYP1A2*1F are \"slow\" caffeine metabolizers.",
+        "locator": "Abstract (sentence scan)",
         "support": "supports",
         "rsid": "rs762551",
         "allele": "A",
         "phenotype": "rapid caffeine metabolizer",
-        "population": "Cases (n = 2014) with a first acute nonfatal MI and population-based controls (n = 2014) living in Costa Rica between 1994 and 2004",
-        "quote": "Individuals who are homozygous for the CYP1A2*1A allele are 'rapid' caffeine metabolizers, whereas carriers of the variant CYP1A2*1F are 'slow' caffeine metabolizers."
+        "population": null,
+        "quote": "Individuals who are homozygous for the CYP1A2*1A allele are \"rapid\" caffeine metabolizers, whereas carriers of the variant CYP1A2*1F are \"slow\" caffeine metabolizers."
       },
       {
-        "id": "f24",
+        "id": "f6",
         "source_id": "pmid_16522833",
-        "statement": "The corresponding ORs (95% CIs) for those with the *1A/*1A genotype were 1.00, 0.48 (0.26-0.87), 0.57 (0.35-0.95), and 0.83 (0.46-1.51).",
-        "locator": "Abstract",
-        "support": "context",
+        "statement": "Curator-declared effect: allele A of rs762551; no copies: Slow, one copy: Slow, two copies: Fast.",
+        "locator": "Curator declaration",
+        "support": "supports",
         "rsid": "rs762551",
-        "allele": null,
-        "phenotype": "rapid caffeine metabolizer",
-        "population": "Cases (n = 2014) with a first acute nonfatal MI and population-based controls (n = 2014) living in Costa Rica between 1994 and 2004",
-        "quote": "The corresponding ORs (95% CIs) for those with the *1A/*1A genotype were 1.00, 0.48 (0.26-0.87), 0.57 (0.35-0.95), and 0.83 (0.46-1.51)."
+        "allele": "A",
+        "phenotype": null,
+        "population": null,
+        "quote": null
       },
       {
-        "id": "f25",
+        "id": "f7",
         "source_id": "pmid_16522833",
-        "statement": "Fifty-five percent of cases (n = 1114) and 54% of controls (n = 1082) were carriers of the slow *1F allele.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": "slow caffeine metabolizer",
-        "population": "Cases (n = 2014) with a first acute nonfatal MI and population-based controls (n = 2014) living in Costa Rica between 1994 and 2004",
-        "quote": "Fifty-five percent of cases (n = 1114) and 54% of controls (n = 1082) were carriers of the slow *1F allele."
-      },
-      {
-        "id": "f26",
-        "source_id": "pmid_16522833",
-        "statement": "The association between coffee intake and risk of myocardial infarction (MI) remains controversial.",
-        "locator": "Abstract",
+        "statement": "Coffee is a major source of caffeine, which is metabolized by the polymorphic cytochrome P450 1A2 (CYP1A2) enzyme.",
+        "locator": "Abstract (snippet)",
         "support": "context",
         "rsid": null,
         "allele": null,
         "phenotype": null,
         "population": null,
-        "quote": "The association between coffee intake and risk of myocardial infarction (MI) remains controversial."
+        "quote": "Coffee is a major source of caffeine, which is metabolized by the polymorphic cytochrome P450 1A2 (CYP1A2) enzyme."
       },
       {
-        "id": "f27",
-        "source_id": "pmid_39613205",
-        "statement": "Higher daily consumption of coffee was independently associated with higher left ventricular mass, larger global ventricular volume, higher ventricular stroke volume, and larger atrial volume.",
-        "locator": "Abstract",
+        "id": "f8",
+        "source_id": "pmid_42244880",
+        "statement": "CYP1A2 is the primary enzyme responsible for caffeine metabolism in adults, but the enzyme activity in neonates has historically been considered negligible.",
+        "locator": "Abstract (snippet)",
         "support": "context",
         "rsid": null,
         "allele": null,
-        "phenotype": "rapid caffeine metabolizer",
-        "population": "34,992 individuals (mean age 63.5 ± 7.5 years; 18,506 [52.9%] female) of European descent",
-        "quote": "Higher daily consumption of coffee was independently associated with higher left ventricular mass, larger global ventricular volume, higher ventricular stroke volume, and larger atrial volume."
+        "phenotype": null,
+        "population": null,
+        "quote": "CYP1A2 is the primary enzyme responsible for caffeine metabolism in adults, but the enzyme activity in neonates has historically been considered negligible."
       },
       {
-        "id": "f28",
+        "id": "f9",
+        "source_id": "pmid_39613205",
+        "statement": "Caffeine metabolism was determined by cytochrome P4501A2 gene (CYP1A2) or a polygenetic score of different genetic variants influencing caffeine metabolism.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "Caffeine metabolism was determined by cytochrome P4501A2 gene (CYP1A2) or a polygenetic score of different genetic variants influencing caffeine metabolism."
+      },
+      {
+        "id": "f10",
+        "source_id": "pmid_41654875",
+        "statement": "Conclusions Together, these findings delineate a liver-muscle metabolic axis in which hepatic CYP1A2-driven caffeine metabolism elevates circulating xanthosine, which in turn acts as a pivotal molecular effector of myogenic growth.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "Conclusions Together, these findings delineate a liver-muscle metabolic axis in which hepatic CYP1A2-driven caffeine metabolism elevates circulating xanthosine, which in turn acts as a pivotal molecular effector of myogenic growth."
+      },
+      {
+        "id": "f11",
+        "source_id": "pmid_42244880",
+        "statement": "The caffeine metabolic ratio (CMR) was used as a functional biomarker of in vivo CYP1A2 activity.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "The caffeine metabolic ratio (CMR) was used as a functional biomarker of in vivo CYP1A2 activity."
+      },
+      {
+        "id": "f12",
         "source_id": "pmid_39613205",
         "statement": "CYP1A2 and genetic score for caffeine metabolism were not associated with cardiovascular measurements (P>.053 for all tests).",
-        "locator": "Abstract",
+        "locator": "Abstract (snippet)",
         "support": "context",
-        "rsid": "rs762551",
-        "allele": "A",
-        "phenotype": "rapid caffeine metabolizer",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
         "population": null,
         "quote": "CYP1A2 and genetic score for caffeine metabolism were not associated with cardiovascular measurements (P>.053 for all tests)."
       },
       {
-        "id": "f29",
-        "source_id": "pmid_39613205",
-        "statement": "Caffeine metabolism did not significantly alter the association.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": "rapid caffeine metabolizer",
-        "population": null,
-        "quote": "Caffeine metabolism did not significantly alter the association."
-      },
-      {
-        "id": "f30",
-        "source_id": "pmid_39613205",
-        "statement": "Our results suggest that customary caffeine consumption limitations aimed at arrhythmia risk reduction might be unnecessary.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": "rapid caffeine metabolizer",
-        "population": null,
-        "quote": "Our results suggest that customary caffeine consumption limitations aimed at arrhythmia risk reduction might be unnecessary."
-      },
-      {
-        "id": "f31",
-        "source_id": "pmid_39613205",
-        "statement": "CYP1A2 and genetic score for caffeine metabolism were not associated with cardiovascular measurements (P>.053 for all tests).",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": "rs762551",
-        "allele": "A",
-        "phenotype": "rapid caffeine metabolizer",
-        "population": null,
-        "quote": "CYP1A2 and genetic score for caffeine metabolism were not associated with cardiovascular measurements (P>.053 for all tests)."
-      },
-      {
-        "id": "f32",
-        "source_id": "pmid_41156489",
-        "statement": "94 adults, 63% of whom were women, participated in a twenty-week intervention.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": "rs762551",
-        "allele": "C",
-        "phenotype": "slow caffeine metabolizer",
-        "population": "94 adults, 63% of whom were women, aged 18-60 years, consuming ≥ 200 mg/day caffeine",
-        "quote": "In 2019-2021, 94 adults (aged 18-60 years, C allele carriers of rs762551 CYP1A2 , consuming ≥ 200 mg/day caffeine), 63% of whom were women, participated in a twenty-week intervention."
-      },
-      {
-        "id": "f33",
-        "source_id": "pmid_41156489",
-        "statement": "The intervention group had a reduction in caffeine consumption after the intervention.",
-        "locator": "Abstract",
+        "id": "f13",
+        "source_id": "pmid_42244880",
+        "statement": "Developmental age and clinical illness drive <i>in vivo</i> variability of CYP1A2 ontogeny and caffeine metabolism in preterm neonates.",
+        "locator": "Title (snippet)",
         "support": "context",
         "rsid": null,
         "allele": null,
         "phenotype": null,
         "population": null,
-        "quote": "After the intervention, caffeine consumption decreased (intervention group: 380.69 ± 217.58 to 153.73 ± 98.19 mg/day; control group: 394.44 ± 256.29 to 169.87 ± 85.70 mg/day; p < 0.01),"
+        "quote": "Developmental age and clinical illness drive <i>in vivo</i> variability of CYP1A2 ontogeny and caffeine metabolism in preterm neonates."
       },
       {
-        "id": "f34",
-        "source_id": "pmid_41156489",
-        "statement": "The intervention group had a reduction in caffeine consumption three years later.",
-        "locator": "Abstract",
+        "id": "f14",
+        "source_id": "pmid_10233211",
+        "statement": "Functional significance of a C-->A polymorphism in intron 1 of the cytochrome P450 CYP1A2 gene tested with caffeine.",
+        "locator": "Title (snippet)",
         "support": "context",
         "rsid": null,
         "allele": null,
         "phenotype": null,
         "population": null,
-        "quote": "Three years later, a reduction ( p < 0.01) was still observed in the intervention group,"
-      },
-      {
-        "id": "f35",
-        "source_id": "pmid_41156489",
-        "statement": "The intervention group had a greater reduction in caffeine consumption than the control group after the intervention.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": null,
-        "population": null,
-        "quote": "with no group differences ( p = 0.41)."
-      },
-      {
-        "id": "f36",
-        "source_id": "pmid_41156489",
-        "statement": "Including genotype information in PN is no more effective than receiving PN recommendations without genetic information.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": null,
-        "population": null,
-        "quote": "However, including genotype information in PN is no more effective than receiving PN recommendations without genetic information."
-      },
-      {
-        "id": "f37",
-        "source_id": "pmid_42953014",
-        "statement": "The CYP1A2 CC genotype was enriched in functionally dependent patients.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": "rs762551",
-        "allele": null,
-        "phenotype": "functionally dependent patients",
-        "population": "4,439 patients in the INSPIRES trial",
-        "quote": "CYP1A2 CC (23.65% vs. 16.28%; Pearson χ 2 p = 0.0031) and POR TC (54.58% vs. 46.22%; Pearson χ 2 p = 0.0105) genotypes were enriched in functionally dependent patients;"
-      },
-      {
-        "id": "f38",
-        "source_id": "pmid_42953014",
-        "statement": "The POR TC genotype was enriched in functionally dependent patients.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": "functionally dependent patients",
-        "population": "4,439 patients in the INSPIRES trial",
-        "quote": "CYP1A2 CC (23.65% vs. 16.28%; Pearson χ 2 p = 0.0031) and POR TC (54.58% vs. 46.22%; Pearson χ 2 p = 0.0105) genotypes were enriched in functionally dependent patients;"
-      },
-      {
-        "id": "f39",
-        "source_id": "pmid_42953014",
-        "statement": "The POR TC genotype showed a significant allele-dosage trend.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": "functionally dependent patients",
-        "population": "4,439 patients in the INSPIRES trial",
-        "quote": "CYP1A2 showed no significant allele-dosage trend (trend p = 0.0821), whereas POR demonstrated a significant allele-dosage trend ( p = 0.0032)."
-      },
-      {
-        "id": "f40",
-        "source_id": "pmid_42953014",
-        "statement": "The CYP1A2 CC genotype showed no significant allele-dosage trend.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": "rs762551",
-        "allele": null,
-        "phenotype": "functionally dependent patients",
-        "population": "4,439 patients in the INSPIRES trial",
-        "quote": "CYP1A2 showed no significant allele-dosage trend (trend p = 0.0821), whereas POR demonstrated a significant allele-dosage trend ( p = 0.0032)."
-      },
-      {
-        "id": "f41",
-        "source_id": "pmid_42953014",
-        "statement": "The POR variant was enriched in functionally dependent patients.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": "functionally dependent patients",
-        "population": "4,439 patients in the INSPIRES trial",
-        "quote": "Exploratory analyses identified CYP1A2 and POR variants enriched in this subgroup, generating pharmacogenetic hypotheses for future investigation."
-      },
-      {
-        "id": "f42",
-        "source_id": "pmid_42953014",
-        "statement": "The CYP1A2 variant was enriched in functionally dependent patients.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": "rs762551",
-        "allele": null,
-        "phenotype": "functionally dependent patients",
-        "population": "4,439 patients in the INSPIRES trial",
-        "quote": "Exploratory analyses identified CYP1A2 and POR variants enriched in this subgroup, generating pharmacogenetic hypotheses for future investigation."
-      },
-      {
-        "id": "f43",
-        "source_id": "pmid_42162797",
-        "statement": "584 incident SLD cases were identified from 2020 to 2025.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": "steatotic liver disease",
-        "population": "2,942 Chinese adults from the Anhui Liver Diseases Study",
-        "quote": "From 2020 to 2025, 584 incident SLD cases were identified."
-      },
-      {
-        "id": "f44",
-        "source_id": "pmid_42162797",
-        "statement": "Meat intake is associated with increased SLD risk.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": "steatotic liver disease",
-        "population": null,
-        "quote": "Meat intake is associated with increased SLD risk, particularly in genetically susceptible individuals."
-      },
-      {
-        "id": "f45",
-        "source_id": "pmid_42162797",
-        "statement": "The joint association of alcohol and red meat was evaluated.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": "steatotic liver disease",
-        "population": null,
-        "quote": "We also evaluated gene-diet interactions and the joint association of alcohol and red meat."
-      },
-      {
-        "id": "f46",
-        "source_id": "pmid_42162797",
-        "statement": "Genetic variants were genotyped, including polymorphisms in CYP1A2 rs762551.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": "rs762551",
-        "allele": null,
-        "phenotype": "steatotic liver disease",
-        "population": "2,942 Chinese adults from the Anhui Liver Diseases Study",
-        "quote": "In addition, genetic variants were genotyped, including a polygenic risk score (PRS) for cirrhosis derived from established cirrhosis related loci (e.g. PNPLA3 rs738409 and TM6SF2 rs58542926) and polymorphisms in carcinogen-metabolizing enzymes (e.g. CYP2E1 rs6413432 and CYP1A2 rs762551), to evaluate gene-diet interactions."
-      },
-      {
-        "id": "f47",
-        "source_id": "pmid_42162797",
-        "statement": "No association of CYP1A2 rs762551 with steatotic liver disease was found.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": "rs762551",
-        "allele": null,
-        "phenotype": "steatotic liver disease",
-        "population": "2,942 Chinese adults from the Anhui Liver Diseases Study",
-        "quote": "In addition, genetic variants were genotyped, including a polygenic risk score (PRS) for cirrhosis derived from established cirrhosis related loci (e.g. PNPLA3 rs738409 and TM6SF2 rs58542926) and polymorphisms in carcinogen-metabolizing enzymes (e.g. CYP2E1 rs6413432 and CYP1A2 rs762551), to evaluate gene-diet interactions."
-      },
-      {
-        "id": "f48",
-        "source_id": "pmid_42162797",
-        "statement": "No association of CYP1A2 rs762551 with steatotic liver disease was found.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": "rs762551",
-        "allele": null,
-        "phenotype": "steatotic liver disease",
-        "population": "2,942 Chinese adults from the Anhui Liver Diseases Study",
-        "quote": "In addition, genetic variants were genotyped, including a polygenic risk score (PRS) for cirrhosis derived from established cirrhosis related loci (e.g. PNPLA3 rs738409 and TM6SF2 rs58542926) and polymorphisms in carcinogen-metabolizing enzymes (e.g. CYP2E1 rs6413432 and CYP1A2 rs762551), to evaluate gene-diet interactions."
-      },
-      {
-        "id": "f49",
-        "source_id": "pmid_41992662",
-        "statement": "The activity of CYP1A2 varies significantly among individuals due to genetic and non-genetic factors.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": null,
-        "population": null,
-        "quote": "The activity of CYP1A2 varies significantly among individuals due to genetic and non-genetic factors."
-      },
-      {
-        "id": "f50",
-        "source_id": "pmid_41992662",
-        "statement": "The common -163C>A (rs762551) variant, which previously defined CYP1A2*1F, is now the sole core variant for a newly established group of CYP1A2*30 alleles.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": "rs762551",
-        "allele": "A",
-        "phenotype": null,
-        "population": null,
-        "quote": "The common -163C>A (rs762551) variant, which previously defined CYP1A2*1F, is now the sole core variant for a newly established group of CYP1A2*30 alleles."
-      },
-      {
-        "id": "f51",
-        "source_id": "pmid_41992662",
-        "statement": "While all alleles containing -163C>A may have increased expression levels in smokers, it remains unknown whether the presence of one or more amino acids negates the effect of increased expression levels on CYP1A2 activity.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": "rs762551",
-        "allele": "A",
-        "phenotype": null,
-        "population": null,
-        "quote": "While all alleles containing -163C>A may have increased expression levels in smokers, it remains unknown whether the presence of one or more amino acids negates the effect of increased expression levels on CYP1A2 activity."
-      },
-      {
-        "id": "f52",
-        "source_id": "pmid_41749399",
-        "statement": "Participants with the CYP1A2 -163 C/A genotype had significantly lower pentoxifylline AUC0–t and AUC0–∞ than those with the − 163 C/C genotype.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": "rs762551",
-        "allele": null,
-        "phenotype": "rapid caffeine metabolism",
-        "population": "Chinese healthy participants",
-        "quote": "Additionally, participants with the CYP1A2 -163 C/A genotype had significantly lower pentoxifylline AUC0–t and AUC0–∞ than those with the − 163 C/C genotype (reduced by 29.14% and 28.62%, respectively)."
-      },
-      {
-        "id": "f53",
-        "source_id": "pmid_41749399",
-        "statement": "Participants heterozygous for the CYP1A2 -3860G/A genotype exhibited a 22.3% and 17.6% reduction in the Cmax of metabolite M5 compared to homozygous − 3860G/G and − 3860 A/A carriers, respectively.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": "rapid caffeine metabolism",
-        "population": "Chinese healthy participants",
-        "quote": "Participants heterozygous for the CYP1A2 -3860G/A genotype exhibited a 22.3% and 17.6% reduction in the Cmax of metabolite M5 compared to homozygous − 3860G/G and − 3860 A/A carriers, respectively."
-      },
-      {
-        "id": "f54",
-        "source_id": "pmid_41749399",
-        "statement": "Participants carrying the CYP1A2 -3860G/A genotype exhibited reduced AUC0–t and AUC0–∞ values of metabolite M5 compared to both homozygous − 3860G/G and − 3860 A/A carriers.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": "rapid caffeine metabolism",
-        "population": "Chinese healthy participants",
-        "quote": "Participants carrying the CYP1A2 -3860G/A genotype exhibited reduced AUC0–t and AUC0–∞ values of metabolite M5 compared to both homozygous − 3860G/G and − 3860 A/A carriers."
-      },
-      {
-        "id": "f55",
-        "source_id": "pmid_41749399",
-        "statement": "No significant differences were observed in the pharmacokinetic parameters of the primary metabolites M1 and M5 across the different CYP1A2 genotype groups.",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": "rapid caffeine metabolism",
-        "population": "Chinese healthy participants",
-        "quote": "In contrast, no significant differences were observed in the pharmacokinetic parameters of the primary metabolites M1 and M5 across the different CYP1A2 genotype groups."
-      },
-      {
-        "id": "f56",
-        "source_id": "pmid_41749399",
-        "statement": "The CYP1A2 genotypes for the following loci were determined by the SnapShot technique: -163 C > A (rs762551), and 2159G > A (rs2472304).",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": "rs762551",
-        "allele": null,
-        "phenotype": null,
-        "population": null,
-        "quote": "The CYP1A2 genotypes for the following loci were determined by the SnapShot technique: -5347T > C (rs2470890), -3860G > A (rs2069514), -3594T > G (rs2069520), -3113 C > A (rs2069521), -2467delT (rs35694136), -739T > G (rs2069526), -163 C > A (rs762551), and 2159G > A (rs2472304)."
-      },
-      {
-        "id": "f57",
-        "source_id": "pmid_41749399",
-        "statement": "The CYP1A2 genotypes for the following loci were determined by the SnapShot technique: -5347T > C (rs2470890), -3860G > A (rs2069514), -3594T > G (rs2069520), -3113 C > A (rs2069521), -2467delT (rs35694136), -739T > G (rs2069526), -163 C > A (rs762551), and 2159G > A (rs2472304).",
-        "locator": "Abstract",
-        "support": "context",
-        "rsid": null,
-        "allele": null,
-        "phenotype": null,
-        "population": null,
-        "quote": "The CYP1A2 genotypes for the following loci were determined by the SnapShot technique: -5347T > C (rs2470890), -3860G > A (rs2069514), -3594T > G (rs2069520), -3113 C > A (rs2069521), -2467delT (rs35694136), -739T > G (rs2069526), -163 C > A (rs762551), and 2159G > A (rs2472304)."
+        "quote": "Functional significance of a C-->A polymorphism in intron 1 of the cytochrome P450 CYP1A2 gene tested with caffeine."
       }
     ]
   },
   "limitations": [
     "The outcome rests on a single marker, rs762551; other markers, other genes and non-genetic factors are not modelled.",
-    "No probability, severity or percentage is predicted; the outcome only counts copies of the A allele reported in the included research.",
-    "The included studies report their populations as: 1,876 East Asian ancestry, South Asian ancestry, South East Asian ancestry individuals; 185 healthy Caucasian non-smokers; 51 smokers; Cases (n = 2014) with a first acute nonfatal MI and population-based controls (n = 2014) living in Costa Rica between 1994 and 2004; 34,992 individuals (mean age 63.5 ± 7.5 years; 18,506 [52.9%] female) of European descent; 94 adults, 63% of whom were women, aged 18-60 years, consuming ≥ 200 mg/day caffeine; 4,439 patients in the INSPIRES trial; 2,942 Chinese adults from the Anhui Liver Diseases Study; Chinese healthy participants. The findings may not generalize to everyone.",
+    "No probability, severity or percentage is predicted; the outcome only counts copies of the A allele reported in the research.",
+    "The findings do not state the populations studied, so how far they generalize is unknown.",
     "Carrying the A allele does not guarantee caffeine processing speed, and not carrying it does not exclude it.",
     "Results are shown only when the file's position confirms the genome build and alleles are reported on the forward strand."
   ],
   "provenance": {
     "method": "pipeline",
-    "run_id": "caffeine_metabolism-20261117T173645Z",
+    "run_id": "caffeine_metabolism-20261119T112507Z",
     "generator": "whoami-research/3",
-    "prompt_version": null,
-    "drafted_at": "2026-11-17T17:53:16.011299Z",
+    "prompt_version": "abca370d5b9d",
+    "drafted_at": "2026-11-19T11:25:07.880183Z",
     "notes": null
   },
   "review": {

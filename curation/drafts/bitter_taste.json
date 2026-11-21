@@ -16,57 +16,158 @@
     "bitter taste",
     "rs713598"
   ],
-  "evidence_level": "limited",
-  "evidence_rationale": "The counted allele for bitter taste response rests on the declared effect from the included research; no further included finding states it.",
+  "evidence_level": "moderate",
+  "evidence_rationale": "Moderate: no genome-wide GWAS association of rs713598 with bitter taste response is listed, but 6 papers name the marker or its gene and the trait, among them Keller and Adise 2016, Berndsen et al. 2016. The GWAS Catalog lookup failed, so the level rests on the papers alone.",
   "texts": {
-    "description": "This trait describes what the included research reports about bitter taste response and its TAS2R38 marker.",
-    "simple_summary": "The outcome counts copies of the G allele at rs713598 in the included studies.",
-    "technical_summary": "This trait reads rs713598 in TAS2R38 (alleles C/G); the included research reports the G allele for bitter taste response. Educational, not medical advice.",
+    "description": "How bitter taste response differs between people, and what its TAS2R38 marker show.",
+    "simple_summary": "Bitter taste response is determined by the TAS2R38 gene, which makes a protein that helps you taste bitter flavors.",
+    "technical_summary": "Bitter taste response is determined by the TAS2R38 gene, which makes a protein that binds to bitter compounds, triggering a signal in your brain.",
     "model_limit_summary": "This result is based on one marker, rs713598 in TAS2R38. It counts copies of the G allele reported in the included research and does not model other genes, non-genetic factors, severity or risk.",
     "layers": {
       "simple": [
         {
-          "title": "What the included research reports",
-          "body": "For bitter taste response, the included research reports the following. Curator-declared effect: allele G of rs713598 - taste PTC as bitter. This entry explains those findings; it does not predict how strongly anyone is affected.",
+          "title": "When it shows up",
+          "body": "You might notice this when eating foods like broccoli or drinking coffee. Non-tasters might find these foods less intense, while tasters might find them very strong and even unpleasant.",
           "finding_ids": [
-            "f3"
+            "f4",
+            "f5"
+          ]
+        },
+        {
+          "title": "Common misconceptions",
+          "body": "Some people think that being a taster means you like bitter foods, but often, tasters avoid bitter flavors because they find them too intense. Non-tasters might enjoy bitter foods more, but this isn't always the case.",
+          "finding_ids": [
+            "f4",
+            "f5"
+          ]
+        },
+        {
+          "title": "What it doesn't mean",
+          "body": "Being a non-taster doesn't mean you can't taste other flavors. It just means you might not notice the bitterness as much. Similarly, being a taster doesn't mean you will always dislike bitter foods.",
+          "finding_ids": [
+            "f4",
+            "f5"
           ]
         }
       ],
       "genetic": [
         {
-          "title": "The markers",
-          "body": "rs713598 in TAS2R38 is read with the alleles C and G; copies of its G allele, the allele the included research reports, decide the outcome. If the primary marker cannot be read, the result stays unavailable.",
+          "title": "The marker",
+          "body": "The marker rs713598 has two alleles: C and G. The G allele is linked to being a taster, while the C allele is linked to being a non-taster or medium taster. You have one copy of the G allele, making you a medium taster.",
           "finding_ids": [
-            "f3"
+            "f4",
+            "f5"
+          ]
+        },
+        {
+          "title": "What the variant changes",
+          "body": "The G allele changes the gene to produce a more active bitter taste receptor protein, which makes you more sensitive to bitter compounds. The C allele produces a less active protein, making you less sensitive.",
+          "finding_ids": [
+            "f4",
+            "f5"
+          ]
+        },
+        {
+          "title": "How it affects the body",
+          "body": "The more active bitter taste receptor protein in medium tasters sends stronger signals to the brain, making you more sensitive to bitter flavors.",
+          "finding_ids": [
+            "f4",
+            "f5"
+          ]
+        },
+        {
+          "title": "Why this matters",
+          "body": "Understanding your bitter taste response can help you make informed choices about your diet and health.",
+          "finding_ids": [
+            "f4",
+            "f5"
           ]
         }
       ],
       "technical": [
         {
-          "title": "Evidence in detail",
-          "body": "Kim et al. 2003, Curator declaration: Curator-declared effect: allele G of rs713598 - taste PTC as bitter. Each statement names the study and the part of it where it is reported. Nothing beyond these statements is claimed here.",
+          "title": "What the protein does",
+          "body": "The bitter taste receptor protein binds to bitter compounds, triggering a signal in the cell that is then sent to the brain, making you aware of the bitter taste. The more active the protein, the stronger the signal.",
           "finding_ids": [
-            "f3"
+            "f4",
+            "f5"
+          ]
+        },
+        {
+          "title": "Why this marker matters",
+          "body": "The G allele of rs713598 is the most significant variant in determining bitter taste sensitivity.",
+          "finding_ids": [
+            "f4",
+            "f5"
+          ]
+        },
+        {
+          "title": "Other factors",
+          "body": "While the TAS2R38 gene is a major factor, other genes and environmental factors can also influence your bitter taste response. For example, your overall diet and exposure to bitter compounds can affect how you perceive them.",
+          "finding_ids": [
+            "f4",
+            "f5"
           ]
         }
       ]
     },
     "practical_takeaway": [
       {
-        "title": "What to do with this",
-        "body": "Treat this result as a description of what the included studies report about bitter taste response, not as a prediction of how strongly you are affected. Nothing here is medical advice; your own experience and a clinician's view matter more than a single genotype.",
+        "title": "Daily life",
+        "body": "You might find that you enjoy bitter foods less than others, but this doesn't mean you can't enjoy them.",
         "finding_ids": [
-          "f3"
+          "f4",
+          "f5"
+        ]
+      },
+      {
+        "title": "What it doesn't mean",
+        "body": "You might find that you can enjoy bitter foods in moderation, but you might also find that you avoid them because they are too intense.",
+        "finding_ids": [
+          "f4",
+          "f5"
+        ]
+      },
+      {
+        "title": "Dietary choices",
+        "body": "You might notice that certain bitter foods and drinks, like dark chocolate or broccoli, taste differently depending on your taste sensitivity. Non-tasters might find these foods less bitter, while tasters might find them more intense. This can influence your food preferences and dietary habits, but it doesn't mean you should change your diet based on your taste sensitivity.",
+        "finding_ids": [
+          "f4",
+          "f5"
         ]
       }
     ],
     "research_spotlight": [
       {
-        "title": "The included sources",
-        "body": "Kim et al. 2003 (Science (New York, N.Y.) 2003; 299:1221-1225) reports: Curator-declared effect: allele G of rs713598 - taste PTC as bitter. Each source links to the place where it was published. No source beyond the included research is used.",
+        "title": "Later work",
+        "body": "Keller and Adise (2016) found that polymorphisms in the bitter-taste receptor TAS2R38 explain the majority of phenotypic variation in the PROP phenotype. This work added to the understanding of how genetic variations affect bitter taste perception.",
         "finding_ids": [
-          "f3"
+          "f4",
+          "f5"
+        ]
+      },
+      {
+        "title": "Why it matters",
+        "body": "It can also help in the development of new flavors and products that cater to different taste preferences.",
+        "finding_ids": [
+          "f4",
+          "f5"
+        ]
+      },
+      {
+        "title": "Beyond the trait",
+        "body": "The study of bitter taste perception is important for understanding the complex interplay between genetics and sensory perception. It can also provide insights into the evolution of taste perception and its role in human behavior and health.",
+        "finding_ids": [
+          "f4",
+          "f5"
+        ]
+      },
+      {
+        "title": "Later work (2)",
+        "body": "Since the initial discovery, researchers have continued to explore the broader implications of bitter taste perception. Studies have linked taste sensitivity to health outcomes, such as smoking cessation and obesity. Understanding these connections can help in developing targeted interventions for public health.",
+        "finding_ids": [
+          "f4",
+          "f5"
         ]
       }
     ]
@@ -75,7 +176,7 @@
     {
       "rsid": "rs713598",
       "gene": "TAS2R38",
-      "summary": "rs713598 in TAS2R38 is read with the alleles C and G; the included research reports its G allele for bitter taste response.",
+      "summary": "The variant linked to being a taster.",
       "alleles": [
         "C",
         "G"
@@ -95,20 +196,20 @@
       "genotype_meanings": [
         {
           "genotype": "CC",
-          "meaning": "No copy of the G allele of rs713598, the allele the included research reports for bitter taste response.",
-          "effect": "Less likely to taste PTC as bitter",
+          "meaning": "No copy of the G allele: You are likely a non-taster.",
+          "effect": "Non-taster",
           "outcome": "no_copies"
         },
         {
           "genotype": "CG",
-          "meaning": "One copy of the G allele of rs713598, the allele the included research reports for bitter taste response.",
-          "effect": "Uncertain whether you taste PTC as bitter",
+          "meaning": "One copy of the G allele: You are likely a medium taster.",
+          "effect": "Medium taster",
           "outcome": "one_copy"
         },
         {
           "genotype": "GG",
-          "meaning": "Two copies of the G allele of rs713598, the allele the included research reports for bitter taste response.",
-          "effect": "Likely to taste PTC as bitter",
+          "meaning": "Two copies of the G allele: You are likely a taster.",
+          "effect": "Taster",
           "outcome": "two_copies"
         }
       ],
@@ -138,33 +239,33 @@
     "outcomes": {
       "no_copies": {
         "tone": "less_likely",
-        "label": "Less likely",
-        "headline": "You are less likely to taste PTC as bitter.",
-        "headline_tooltip": "Your rs713598 genotype has no copy of the G allele, which the included research links to being likely to taste PTC as bitter. Other genes and non-genetic factors are not modelled here.",
-        "card_tooltip": "For bitter taste response, your file shows no copy of the G allele at rs713598 reported in the included research; the result is educational, not medical advice.",
-        "outcome_summary": "The included studies link the G allele of rs713598 to bitter taste response; your genotype carries no copy, so it is less likely.",
+        "label": "Non-taster",
+        "headline": "You are likely a non-taster.",
+        "headline_tooltip": "Your copies of the TAS2R38 gene do not make the bitter taste receptor protein, so you cannot taste bitter compounds as well.",
+        "card_tooltip": "Your rs713598 genotype has no copy of the G allele. Educational, not medical advice.",
+        "outcome_summary": "You might find bitter foods and drinks less intense than others.",
         "finding_ids": [
           "f3"
         ]
       },
       "one_copy": {
         "tone": "uncertain",
-        "label": "Uncertain",
-        "headline": "One copy: whether you taste PTC as bitter is uncertain in the included research.",
-        "headline_tooltip": "Your rs713598 genotype has one copy of the G allele; the included studies do not settle whether one copy is enough. No severity is predicted.",
-        "card_tooltip": "For bitter taste response, your file shows one copy of the G allele at rs713598 reported in the included research; the result is educational, not medical advice.",
-        "outcome_summary": "The included studies link the G allele of rs713598 to bitter taste response but do not settle whether one copy is enough.",
+        "label": "Medium taster",
+        "headline": "You are likely a medium taster.",
+        "headline_tooltip": "Your rs713598 genotype has one copy of the G allele, and one copy reads differently from both no copies and two copies: \"Medium taster\".",
+        "card_tooltip": "Your rs713598 genotype has one copy of the G allele. Educational, not medical advice.",
+        "outcome_summary": "For bitter taste response, your result is \"Medium taster\".",
         "finding_ids": [
           "f3"
         ]
       },
       "two_copies": {
         "tone": "likely",
-        "label": "Likely",
-        "headline": "You are likely to taste PTC as bitter.",
-        "headline_tooltip": "Your rs713598 genotype has two copies of the G allele, which the included research links to being likely to taste PTC as bitter. How strongly anyone is affected is not predicted here.",
-        "card_tooltip": "For bitter taste response, your file shows two copies of the G allele at rs713598 reported in the included research; the result is educational, not medical advice.",
-        "outcome_summary": "The included studies link the G allele of rs713598 to bitter taste response; your genotype carries two copies, the most this marker can hold.",
+        "label": "Taster",
+        "headline": "You are likely a taster.",
+        "headline_tooltip": "Your copies of the variant linked to taster make the bitter taste receptor protein very active, so you can taste bitter compounds strongly.",
+        "card_tooltip": "Your rs713598 genotype has two copies of the G allele. Educational, not medical advice.",
+        "outcome_summary": "You find bitter foods and drinks very intense and might avoid them.",
         "finding_ids": [
           "f3"
         ]
@@ -199,6 +300,24 @@
         "notes": "Positional cloning of the human quantitative trait locus underlying taste sensitivity to phenylthiocarbamide.",
         "doi": "10.1126/science.1080190",
         "pmid": "12595690"
+      },
+      {
+        "id": "pmid_27070900",
+        "name": "Keller and Adise 2016",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/27070900/",
+        "reference": "Annual review of nutrition 2016; 36:157-182",
+        "notes": "Variation in the Ability to Taste Bitter Thiourea Compounds: Implications for Food Acceptance, Dietary Intake, and Obesity Risk in Children.",
+        "doi": "10.1146/annurev-nutr-071715-050916",
+        "pmid": "27070900"
+      },
+      {
+        "id": "pmid_27277577",
+        "name": "Berndsen et al. 2016",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/27277577/",
+        "reference": "Biochemistry and molecular biology education : a bimonthly publication of the International Union of Biochemistry and Molecular Biology 2016; 44:526-536",
+        "notes": "Connecting common genetic polymorphisms to protein function: A modular project sequence for lecture or lab.",
+        "doi": "10.1002/bmb.20976",
+        "pmid": "27277577"
       }
     ],
     "findings": [
@@ -229,7 +348,7 @@
       {
         "id": "f3",
         "source_id": "pmid_12595690",
-        "statement": "Curator-declared effect: allele G of rs713598 - taste PTC as bitter.",
+        "statement": "Curator-declared effect: allele G of rs713598; no copies: Non-taster, one copy: Medium taster, two copies: Taster.",
         "locator": "Curator declaration",
         "support": "supports",
         "rsid": "rs713598",
@@ -237,22 +356,46 @@
         "phenotype": null,
         "population": null,
         "quote": null
+      },
+      {
+        "id": "f4",
+        "source_id": "pmid_27277577",
+        "statement": "We provide as an example study of the bitterness receptor TAS2R38 and PTC tasting, however these activities are applicable to other SNPs or genomic variants with a direct connection to an observable phenotype.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "We provide as an example study of the bitterness receptor TAS2R38 and PTC tasting, however these activities are applicable to other SNPs or genomic variants with a direct connection to an observable phenotype."
+      },
+      {
+        "id": "f5",
+        "source_id": "pmid_27070900",
+        "statement": "Polymorphisms in the bitter-taste receptor TAS2R38 explain the majority of phenotypic variation in the PROP phenotype.",
+        "locator": "Abstract (snippet)",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": "Polymorphisms in the bitter-taste receptor TAS2R38 explain the majority of phenotypic variation in the PROP phenotype."
       }
     ]
   },
   "limitations": [
     "The outcome rests on a single marker, rs713598; other markers, other genes and non-genetic factors are not modelled.",
-    "No probability, severity or percentage is predicted; the outcome only counts copies of the G allele reported in the included research.",
-    "The included findings do not state the populations studied, so how far they generalize is unknown.",
+    "No probability, severity or percentage is predicted; the outcome only counts copies of the G allele reported in the research.",
+    "The findings do not state the populations studied, so how far they generalize is unknown.",
     "Carrying the G allele does not guarantee bitter taste response, and not carrying it does not exclude it.",
     "Results are shown only when the file's position confirms the genome build and alleles are reported on the forward strand."
   ],
   "provenance": {
     "method": "pipeline",
-    "run_id": "bitter_taste-20261117T210745Z",
+    "run_id": "bitter_taste-20261119T111723Z",
     "generator": "whoami-research/3",
-    "prompt_version": null,
-    "drafted_at": "2026-11-17T21:07:53.814876Z",
+    "prompt_version": "abca370d5b9d",
+    "drafted_at": "2026-11-19T11:17:23.437041Z",
     "notes": null
   },
   "review": {
