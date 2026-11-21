@@ -60,6 +60,78 @@ export type ManualDraft = Omit<
 export const UNAVAILABLE = 'unavailable';
 export const EDUCATIONAL = 'educational';
 
+// A result per number of copies of the counted allele, keyed as the
+// pipeline keys them; two may share a label ("Slow" for none and one copy).
+export const COPY_KEYS = ['no_copies', 'one_copy', 'two_copies'] as const;
+export const COPY_WORDS: Record<string, string> = {
+  no_copies: 'No copies',
+  one_copy: 'One copy',
+  two_copies: 'Two copies',
+};
+
+// How many copies of `allele` a genotype ("AG") has.
+export function copiesOf(genotype: string, allele: string) {
+  return [...genotype].filter((letter) => letter === allele).length;
+}
+
+// The allele whose copies the rows count: each row's result is the one for
+// its number of copies. '' while none fits (no allele chosen yet).
+export function countedAllele(marker: Marker) {
+  const rows = marker.genotype_meanings;
+  return (
+    marker.alleles.find(
+      (allele) =>
+        allele &&
+        rows.length > 0 &&
+        rows.every(
+          (row) => row.outcome === COPY_KEYS[copiesOf(row.genotype, allele)],
+        ),
+    ) ?? ''
+  );
+}
+
+// Each row of the marker pointed at the result for its number of copies of
+// `allele` ('' clears them).
+export function withCountedAllele(marker: Marker, allele: string): Marker {
+  return {
+    ...marker,
+    genotype_meanings: marker.genotype_meanings.map((row) => ({
+      ...row,
+      outcome: allele ? COPY_KEYS[copiesOf(row.genotype, allele)] : null,
+    })),
+  };
+}
+
+// The tone of each copy result, by the pipeline's rule: two copies likely,
+// none less likely, one copy like the side whose label it shares, else
+// uncertain. Not a choice the curator makes.
+function copyTones(
+  outcomes: ManualDraft['interpretation']['outcomes'],
+): ManualDraft['interpretation']['outcomes'] {
+  if (!COPY_KEYS.every((key) => key in outcomes)) {
+    return outcomes;
+  }
+  const label = (key: string) => outcomes[key].label.trim().toLowerCase();
+  const tones: Record<string, Outcome['tone']> = {
+    no_copies: 'less_likely',
+    two_copies: 'likely',
+    one_copy:
+      label('one_copy') === label('two_copies')
+        ? 'likely'
+        : label('one_copy') === label('no_copies')
+          ? 'less_likely'
+          : 'uncertain',
+  };
+  return Object.fromEntries(
+    Object.entries(outcomes).map(([key, outcome]) => [
+      key,
+      key in tones && outcome.tone !== tones[key]
+        ? { ...outcome, tone: tones[key] }
+        : outcome,
+    ]),
+  );
+}
+
 function sections(list: DraftSection[] | undefined): Section[] {
   return (list ?? []).map((section) => ({
     ...section,
@@ -187,11 +259,16 @@ export function rulesFrom(draft: ManualDraft): DraftRule[] {
 }
 
 // After a change to markers or results: the rules rebuilt from the primary
-// marker's rows, and links of fields that are gone dropped with them.
+// marker's rows, the copy results' tones from their labels, and links of
+// fields that are gone dropped with them.
 export function settle(draft: ManualDraft): ManualDraft {
   const next = {
     ...draft,
-    interpretation: { ...draft.interpretation, rules: rulesFrom(draft) },
+    interpretation: {
+      ...draft.interpretation,
+      rules: rulesFrom(draft),
+      outcomes: copyTones(draft.interpretation.outcomes),
+    },
   };
   return keepExistingLinks(next);
 }

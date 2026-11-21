@@ -140,7 +140,7 @@ function PreviewPanel({
         <div
           className={`grid min-w-0 grid-cols-1 gap-2xs ${
             showSwitch
-              ? 'sticky top-0 z-10 bg-app/95 py-2xs backdrop-blur-sm'
+              ? 'sticky top-0 z-10 rounded-md border border-border-strong bg-app/95 p-sm shadow-box backdrop-blur-sm'
               : ''
           }`}
         >

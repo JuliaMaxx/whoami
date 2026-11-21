@@ -133,7 +133,6 @@ async def create_draft(body: NewDraftRequest) -> EntryDetail:
             body.trait_id,
             body.name,
             body.category,
-            body.results,
         )
     except curator.CuratorError as error:
         raise _http_error(error) from error

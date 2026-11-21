@@ -17,7 +17,10 @@ const toneClasses: Record<OutcomeTone, string> = {
 
 function ResultToneBadge({ tone, label, tooltip }: Props) {
   return (
-    <span className={`ui-result-badge ${toneClasses[tone]}`}>
+    <span
+      // Never squeezed into a column of letters next to a long title.
+      className={`ui-result-badge shrink-0 whitespace-nowrap ${toneClasses[tone]}`}
+    >
       {label}
       {tooltip ? <InfoTooltip content={tooltip} /> : null}
     </span>

@@ -174,6 +174,7 @@ function DraftColumn({
           limit={run.limit}
           current={current}
           against={against}
+          defaultOpen
         />
       ) : null}
       <p className="ui-item-body mt-sm">{entry.texts.description}</p>

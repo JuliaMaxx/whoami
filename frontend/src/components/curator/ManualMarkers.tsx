@@ -1,10 +1,13 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useRef } from 'react';
 
 import { useConfirm } from '../../context/ConfirmContext';
 import type { DraftPlacement } from '../../types/api';
 import { genotypesOf, renameLinks } from '../../utils/entryFields';
 import {
+  COPY_KEYS,
+  COPY_WORDS,
   EDUCATIONAL,
+  countedAllele,
   type ManualDraft,
   type Marker,
   type Outcome,
@@ -14,6 +17,7 @@ import {
   rulesFrom,
   settle,
   syncedRows,
+  withCountedAllele,
 } from '../../utils/manualDraft';
 import { slugify } from '../../utils/suggestions';
 import Button from '../Button';
@@ -79,6 +83,9 @@ function MarkerCard({
   const outcomes = Object.entries(draft.interpretation.outcomes).filter(
     ([key]) => key !== UNAVAILABLE && key !== EDUCATIONAL,
   );
+  // The marker that decides counts the copies of one of its alleles; its
+  // rows follow from that, as in the pipeline.
+  const counted = isPrimary ? countedAllele(marker) : '';
 
   function change(update: (current: Marker) => Marker) {
     onChange((current) =>
@@ -248,6 +255,11 @@ function MarkerCard({
                 onChange((current) =>
                   settle({
                     ...current,
+                    markers: current.markers.map((item, position) =>
+                      position === index
+                        ? withCountedAllele(item, countedAllele(item))
+                        : item,
+                    ),
                     interpretation: {
                       ...current.interpretation,
                       primary_marker: markerKey(marker),
@@ -362,6 +374,28 @@ function MarkerCard({
           </div>
         </div>
       ))}
+      {hasRows && isPrimary ? (
+        <div className="ui-filter-label max-w-[24rem]">
+          <label htmlFor={`${ids}-counted`}>
+            Counted allele (decides the result)
+          </label>
+          <Dropdown
+            id={`${ids}-counted`}
+            value={counted}
+            placeholder="Choose…"
+            onChange={(allele) =>
+              change((current) => withCountedAllele(current, allele))
+            }
+            options={marker.alleles
+              .filter(Boolean)
+              .map((allele) => ({ value: allele, label: allele }))}
+          />
+          <p className="ui-detail-note font-normal">
+            Each genotype gets the result for its number of copies of this
+            allele: no copies, one copy or two copies.
+          </p>
+        </div>
+      ) : null}
       {hasRows ? (
         <div className="grid gap-sm" data-path={`${where}.genotype_meanings`}>
           {rows.map((row) => (
@@ -393,20 +427,39 @@ function MarkerCard({
                   <label htmlFor={`${ids}-${row.genotype}`}>
                     {isPrimary ? 'Result' : 'Points to'}
                   </label>
-                  <Dropdown
-                    id={`${ids}-${row.genotype}`}
-                    value={row.outcome ?? ''}
-                    onChange={(value) => setRow(row.genotype, 'outcome', value)}
-                    placeholder={isPrimary ? 'choose…' : '—'}
-                    options={[
-                      { value: '', label: isPrimary ? 'no result yet' : '—' },
-                      ...outcomes.map(([key, outcome]) => ({
-                        value: key,
-                        label: resultName(key, outcome),
-                      })),
-                    ]}
-                  />
-                  {isPrimary && row.outcome ? (
+                  {isPrimary ? (
+                    <p
+                      id={`${ids}-${row.genotype}`}
+                      className="text-sm font-normal text-content wrap-anywhere"
+                    >
+                      {counted && row.outcome
+                        ? `→ ${
+                            draft.interpretation.outcomes[
+                              row.outcome
+                            ]?.label.trim() || 'no label yet'
+                          } (${(COPY_WORDS[row.outcome] ?? row.outcome).toLowerCase()})`
+                        : 'no result yet: choose the counted allele'}
+                    </p>
+                  ) : (
+                    <Dropdown
+                      id={`${ids}-${row.genotype}`}
+                      value={row.outcome ?? ''}
+                      onChange={(value) =>
+                        setRow(row.genotype, 'outcome', value)
+                      }
+                      placeholder="—"
+                      options={[
+                        { value: '', label: '—' },
+                        ...outcomes.map(([key, outcome]) => ({
+                          value: key,
+                          label: COPY_WORDS[key]
+                            ? `${COPY_WORDS[key]}${outcome.label.trim() ? ` · ${outcome.label}` : ''}`
+                            : resultName(key, outcome),
+                        })),
+                      ]}
+                    />
+                  )}
+                  {isPrimary && counted && row.outcome ? (
                     <LinkButton
                       path={`rules.${row.genotype}`}
                       label={`rule for ${row.genotype}`}
@@ -493,14 +546,6 @@ function keyFor(label: string, taken: string[], own: string) {
 export function ResultsEditor({ draft, onChange, findings }: Props) {
   const ids = useId();
   const ask = useConfirm();
-  // How many results the trait has: chosen when the draft was created and
-  // fixed since. Kept here so Educational and back restores as many.
-  const [count, setCount] = useState(() => {
-    const own = Object.keys(draft.interpretation.outcomes).filter(
-      (key) => key !== UNAVAILABLE && key !== EDUCATIONAL,
-    ).length;
-    return own > 0 ? own : 2;
-  });
   const educational = draft.interpretation.strategy === 'educational';
   const entries = Object.entries(draft.interpretation.outcomes).sort(
     ([a], [b]) => Number(a === UNAVAILABLE) - Number(b === UNAVAILABLE),
@@ -509,7 +554,12 @@ export function ResultsEditor({ draft, onChange, findings }: Props) {
   function setOutcome(key: string, change: Partial<Outcome>) {
     onChange((current) => {
       const outcome = { ...current.interpretation.outcomes[key], ...change };
-      const fixed = key === UNAVAILABLE || key === EDUCATIONAL;
+      // The copy results keep their keys, as in the pipeline: only their
+      // labels change.
+      const fixed =
+        key === UNAVAILABLE ||
+        key === EDUCATIONAL ||
+        (COPY_KEYS as readonly string[]).includes(key);
       const newKey =
         change.label !== undefined && !fixed
           ? keyFor(
@@ -561,20 +611,13 @@ export function ResultsEditor({ draft, onChange, findings }: Props) {
           }
         : {
             title: 'Let genotypes decide the result?',
-            message: `The educational result is removed and ${count} empty results come back.`,
+            message:
+              'The educational result is removed and the three results (no copies, one copy, two copies) come back empty.',
             confirmLabel: 'Use genotypes',
           },
     );
     if (!yes) {
       return;
-    }
-    if (next === 'educational') {
-      const own = Object.keys(draft.interpretation.outcomes).filter(
-        (key) => key !== UNAVAILABLE && key !== EDUCATIONAL,
-      ).length;
-      if (own > 0) {
-        setCount(own);
-      }
     }
     onChange((current) =>
       settle({
@@ -598,10 +641,7 @@ export function ResultsEditor({ draft, onChange, findings }: Props) {
               ? { [EDUCATIONAL]: emptyOutcome('uncertain') }
               : {
                   ...Object.fromEntries(
-                    Array.from({ length: count }, (_, n) => [
-                      `result_${n + 1}`,
-                      emptyOutcome(),
-                    ]),
+                    COPY_KEYS.map((key) => [key, emptyOutcome()]),
                   ),
                   [UNAVAILABLE]: emptyOutcome('uncertain'),
                 },
@@ -658,6 +698,7 @@ export function ResultsEditor({ draft, onChange, findings }: Props) {
       ) : null}
       {entries.map(([key, outcome], position) => {
         const fixed = key === UNAVAILABLE || key === EDUCATIONAL;
+        const copies = COPY_WORDS[key];
         const where = `outcomes.${key}`;
         return (
           <div
@@ -674,15 +715,28 @@ export function ResultsEditor({ draft, onChange, findings }: Props) {
                 onReset={(saved) => setOutcome(key, saved)}
               />
               <p className="ui-item-title">
-                {resultName(key, outcome)}{' '}
-                <span className="ui-detail-note font-mono">{key}</span>
+                {copies ? (
+                  <>
+                    {copies}
+                    {outcome.label.trim() ? ` · ${outcome.label}` : ''}
+                  </>
+                ) : (
+                  <>
+                    {resultName(key, outcome)}{' '}
+                    <span className="ui-detail-note font-mono">{key}</span>
+                  </>
+                )}
                 {fixed ? (
                   <span className="ui-badge ml-2xs">required</span>
                 ) : null}
               </p>
             </div>
             <Field
-              label={fixed ? 'Label' : 'Label (its key comes from it)'}
+              label={
+                copies
+                  ? 'Label (two results may share one, e.g. “Slow”)'
+                  : 'Label'
+              }
               rows={1}
               path={`${where}.label`}
               value={outcome.label}

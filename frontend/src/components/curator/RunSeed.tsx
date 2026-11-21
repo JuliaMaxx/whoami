@@ -48,10 +48,7 @@ function seedRows(seed: Seed, limit?: number | null): Row[] {
 }
 
 // Whether two seeds would make the same run (the papers per search aside).
-function sameSeed(
-  a: Seed | null | undefined,
-  b: Seed | null | undefined,
-) {
+function sameSeed(a: Seed | null | undefined, b: Seed | null | undefined) {
   if (!a || !b) {
     return false;
   }
@@ -68,6 +65,8 @@ type Props = {
   // "Use this seed": makes it the trait's seed. Absent: no button.
   onUse?: () => void;
   busy?: boolean;
+  // Unfolded from the start (the Compare columns); folded on a run card.
+  defaultOpen?: boolean;
 };
 
 // The seed a run started from, as its own block: whether it is still the
@@ -80,6 +79,7 @@ function RunSeed({
   against,
   onUse,
   busy = false,
+  defaultOpen = false,
 }: Props) {
   const [withCurrent, setWithCurrent] = useState(false);
   const latest = sameSeed(seed, current);
@@ -94,11 +94,24 @@ function RunSeed({
           !rows.some((own) => own.label === row.label),
       )
     : [];
+  // What differs from the trait's seed, named on the folded line.
+  const currentRows = current ? seedRows(current) : [];
+  const changed = current
+    ? [...new Set([...rows, ...currentRows].map((row) => row.label))].filter(
+        (label) =>
+          label !== 'Papers per search' &&
+          rows.find((row) => row.label === label)?.value !==
+            currentRows.find((row) => row.label === label)?.value,
+      )
+    : [];
 
   return (
-    <section className="ui-panel-subtle mt-sm min-w-0">
-      <div className="flex flex-wrap items-center gap-2xs">
-        <p className="ui-eyebrow">seed of this run</p>
+    <details
+      className="ui-fold ui-panel-subtle mt-sm min-w-0"
+      open={defaultOpen}
+    >
+      <summary className="flex cursor-pointer flex-wrap items-center gap-2xs">
+        <span className="ui-eyebrow">seed of this run</span>
         {current ? (
           <span
             className={`ui-result-badge ${latest ? 'ui-badge-success' : 'ui-badge-warning'}`}
@@ -111,24 +124,29 @@ function RunSeed({
             {latest ? 'Latest seed' : 'Older seed'}
           </span>
         ) : null}
-        <span className="ml-auto flex flex-wrap gap-2xs">
-          {current && !latest ? (
-            <Button
-              variant="secondary"
-              aria-pressed={withCurrent}
-              onClick={() => setWithCurrent((on) => !on)}
-            >
-              {withCurrent
-                ? 'Hide the differences'
-                : 'Compare with the current seed'}
-            </Button>
-          ) : null}
-          {onUse && !latest ? (
-            <Button variant="secondary" disabled={busy} onClick={onUse}>
-              Use this seed
-            </Button>
-          ) : null}
-        </span>
+        {!latest && changed.length > 0 ? (
+          <span className="ui-detail-note min-w-0 wrap-anywhere">
+            {changed.join(', ')} differ
+          </span>
+        ) : null}
+      </summary>
+      <div className="mt-xs flex flex-wrap gap-2xs">
+        {current && !latest ? (
+          <Button
+            variant="secondary"
+            aria-pressed={withCurrent}
+            onClick={() => setWithCurrent((on) => !on)}
+          >
+            {withCurrent
+              ? 'Hide the differences'
+              : 'Compare with the current seed'}
+          </Button>
+        ) : null}
+        {onUse && !latest ? (
+          <Button variant="secondary" disabled={busy} onClick={onUse}>
+            Use this seed
+          </Button>
+        ) : null}
       </div>
       <dl className="mt-xs grid gap-3xs text-sm sm:grid-cols-[10rem_minmax(0,1fr)]">
         {rows.map((row) => {
@@ -172,7 +190,7 @@ function RunSeed({
           </div>
         ))}
       </dl>
-    </section>
+    </details>
   );
 }
 

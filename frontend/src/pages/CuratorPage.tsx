@@ -567,12 +567,11 @@ function CuratorWorkbench({
     id: string,
     name: string,
     category: TraitCategory,
-    results: number,
   ) {
     const form = formRef.current;
     setCreating({ formId: form, isBusy: true, error: '' });
     try {
-      await createManualDraft({ trait_id: id, name, category, results });
+      await createManualDraft({ trait_id: id, name, category });
       refreshLists();
       setCreating({ formId: form, isBusy: false, error: '' });
       if (formRef.current === form) {
@@ -885,8 +884,8 @@ function CuratorWorkbench({
                 .map((item) => item.trait_id)}
               isCreating={creating.formId === formId && creating.isBusy}
               errorMessage={creating.formId === formId ? creating.error : ''}
-              onCreate={(id, name, category, results) =>
-                void handleCreateManual(id, name, category, results)
+              onCreate={(id, name, category) =>
+                void handleCreateManual(id, name, category)
               }
             />
           ) : !selected ? (

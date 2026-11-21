@@ -18,12 +18,7 @@ type Props = {
   takenIds: string[];
   isCreating: boolean;
   errorMessage: string;
-  onCreate: (
-    traitId: string,
-    name: string,
-    category: TraitCategory,
-    results: number,
-  ) => void;
+  onCreate: (traitId: string, name: string, category: TraitCategory) => void;
 };
 
 // Starts an empty manual draft: the curator then writes every field in the
@@ -39,8 +34,6 @@ function NewManualDraft({
   // Null while the id follows the name.
   const [typedId, setTypedId] = useState<string | null>(null);
   const [category, setCategory] = useState<TraitCategory>('appearance');
-  // Chosen once: the editor offers no way to add or remove a result.
-  const [results, setResults] = useState<'2' | '3'>('2');
   const traitId = typedId ?? (name.trim() ? slugify(name) : '');
   const taken = takenIds.includes(traitId);
   const valid = /^[a-z0-9_]+$/.test(traitId);
@@ -48,7 +41,7 @@ function NewManualDraft({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (name.trim() && valid && !taken && !isCreating) {
-      onCreate(traitId, name.trim(), category, Number(results));
+      onCreate(traitId, name.trim(), category);
     }
   }
 
@@ -58,8 +51,9 @@ function NewManualDraft({
       <h2 className="ui-section-title">New manual draft</h2>
       <p className="ui-item-body">
         A manual entry is written by hand, field by field: sources, markers,
-        results, texts and limitations. It can be saved half-written; approval
-        waits until nothing is missing.
+        results, texts and limitations. Like a pipeline trait it has three
+        results, one per number of copies of the allele that counts. It can be
+        saved half-written; approval waits until nothing is missing.
       </p>
       <div className="mt-lg grid gap-sm md:grid-cols-2">
         <label htmlFor={`${ids}-name`} className="ui-filter-label">
@@ -93,26 +87,6 @@ function NewManualDraft({
               label: capitalize(value),
             }))}
           />
-        </div>
-        <div className="ui-filter-label">
-          <label htmlFor={`${ids}-results`}>Results</label>
-          <Dropdown
-            id={`${ids}-results`}
-            value={results}
-            onChange={setResults}
-            options={[
-              { value: '2', label: '2 results (one copy reads like one side)' },
-              {
-                value: '3',
-                label: '3 results (no copies, one copy, two copies)',
-              },
-            ]}
-          />
-          <p className="ui-detail-note font-normal">
-            Fixed once the draft exists, as in the pipeline: one result per
-            number of copies at most. A &ldquo;couldn&rsquo;t read your
-            DNA&rdquo; result comes on top.
-          </p>
         </div>
       </div>
       {traitId && !valid ? (
