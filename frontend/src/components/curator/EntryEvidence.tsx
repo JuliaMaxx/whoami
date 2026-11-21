@@ -4,6 +4,10 @@ import type {
   EntryEvidence,
   Finding,
 } from '../../types/api';
+import { useContext } from 'react';
+
+import { EvidenceJumpContext } from '../../context/FieldLinksContext';
+import { scrollToEvidence } from '../../utils/evidence';
 import { countOf } from '../../utils/runs';
 import SourceLink from '../SourceLink';
 
@@ -17,7 +21,49 @@ export type ShownEvidence = {
 type Props = {
   checks: CheckItem[];
   evidence: ShownEvidence;
+  // One line under the sources' heading, e.g. where they were found.
+  sourcesNote?: string;
 };
+
+function escapeRegExp(text: string) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// A check's message with every finding or source id in it as a link to
+// that row.
+function Message({ text, ids }: { text: string; ids: string[] }) {
+  const jump = useContext(EvidenceJumpContext) ?? scrollToEvidence;
+  if (ids.length === 0) {
+    return <>{text}</>;
+  }
+  const pattern = new RegExp(
+    `(?<![\\w])(${[...ids]
+      .sort((a, b) => b.length - a.length)
+      .map(escapeRegExp)
+      .join('|')})(?![\\w])`,
+    'g',
+  );
+  const parts = text.split(pattern);
+  return (
+    <>
+      {parts.map((part, index) =>
+        index % 2 === 1 ? (
+          <button
+            key={index}
+            type="button"
+            className="ui-link"
+            title="Show it below"
+            onClick={() => jump(part)}
+          >
+            {part}
+          </button>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
 
 const supportTones: Record<Finding['support'], string> = {
   supports: 'ui-badge-success',
@@ -25,7 +71,7 @@ const supportTones: Record<Finding['support'], string> = {
   context: 'border-border bg-surface-overlay text-content-subtle',
 };
 
-function EntryEvidencePanel({ checks, evidence }: Props) {
+function EntryEvidencePanel({ checks, evidence, sourcesNote }: Props) {
   const errors = checks.filter((check) => check.level === 'error');
   const warnings = checks.filter((check) => check.level === 'warning');
   // "Not linked yet" comes once per field of a manual entry: it folds into
@@ -40,6 +86,10 @@ function EntryEvidencePanel({ checks, evidence }: Props) {
   const sourceById = new Map(
     evidence.sources.map((source) => [source.id, source]),
   );
+  const knownIds = [
+    ...evidence.sources.map((source) => source.id),
+    ...evidence.findings.map((finding) => finding.id),
+  ].filter(Boolean);
 
   return (
     <div className="grid gap-xl">
@@ -68,7 +118,9 @@ function EntryEvidencePanel({ checks, evidence }: Props) {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="ui-eyebrow">{check.name}</p>
-                  <p className="ui-item-body wrap-anywhere">{check.message}</p>
+                  <p className="ui-item-body wrap-anywhere">
+                    <Message text={check.message} ids={knownIds} />
+                  </p>
                 </div>
               </li>
             ))}
@@ -105,7 +157,11 @@ function EntryEvidencePanel({ checks, evidence }: Props) {
               const source = sourceById.get(finding.source_id);
 
               return (
-                <article key={finding.id} className="ui-panel-subtle">
+                <article
+                  key={finding.id}
+                  id={`ev-${finding.id}`}
+                  className="ui-panel-subtle scroll-mt-24 ui-transition"
+                >
                   <div className="flex flex-wrap items-center gap-2xs">
                     <span className="ui-eyebrow">{finding.id}</span>
                     <span
@@ -172,12 +228,19 @@ function EntryEvidencePanel({ checks, evidence }: Props) {
       <section className="ui-panel">
         <p className="ui-eyebrow">sources</p>
         <h2 className="ui-section-title">References</h2>
+        {sourcesNote ? (
+          <p className="ui-detail-note mt-2xs">{sourcesNote}</p>
+        ) : null}
         {evidence.sources.length === 0 ? (
           <p className="ui-item-body">This entry lists no sources.</p>
         ) : (
           <div className="ui-section-content-grid">
             {evidence.sources.map((source) => (
-              <div key={source.id} className="grid gap-2xs">
+              <div
+                key={source.id}
+                id={`ev-${source.id}`}
+                className="grid scroll-mt-24 gap-2xs rounded-md ui-transition"
+              >
                 {source.url ? (
                   <SourceLink source={source} />
                 ) : (

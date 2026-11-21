@@ -1,7 +1,10 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useContext, useMemo, useState } from 'react';
 
 import LinkPopup, { type NewPlace } from '../components/curator/LinkPopup';
-import type { FieldLinks } from '../context/FieldLinksContext';
+import {
+  EvidenceJumpContext,
+  type FieldLinks,
+} from '../context/FieldLinksContext';
 import {
   type EntryLike,
   fieldGroups,
@@ -9,7 +12,7 @@ import {
   withMarkerFinding,
 } from '../utils/entryFields';
 
-type SourceLike = { id: string; name: string };
+type SourceLike = { id: string; name: string; url?: string | null };
 type FindingLike = {
   id: string;
   source_id: string;
@@ -40,12 +43,32 @@ function useEntryLinks<E extends LinkableEntry>(
   const sources = useMemo(() => entry?.evidence.sources ?? [], [entry]);
   const findings = useMemo(() => entry?.evidence.findings ?? [], [entry]);
 
+  const showEvidence = useContext(EvidenceJumpContext);
+
+  // A source by its name, a place in it as "source name · where".
   const nameOf = useCallback(
     (id: string) => {
       const finding = findings.find((item) => item.id === id);
-      return finding ? `${id} ${finding.source_id} · ${finding.locator}` : id;
+      if (finding) {
+        const source = sources.find((item) => item.id === finding.source_id);
+        return `${source?.name || finding.source_id} · ${finding.locator}`;
+      }
+      const source = sources.find((item) => item.id === id);
+      return source ? source.name || `${id} (no name yet)` : id;
     },
+    [findings, sources],
+  );
+
+  // The source an id belongs to: itself, or the source of its place.
+  const sourceOf = useCallback(
+    (id: string) => findings.find((item) => item.id === id)?.source_id ?? id,
     [findings],
+  );
+
+  const urlOf = useCallback(
+    (id: string) =>
+      sources.find((item) => item.id === sourceOf(id))?.url ?? null,
+    [sources, sourceOf],
   );
 
   const context: FieldLinks | null = useMemo(() => {
@@ -62,10 +85,11 @@ function useEntryLinks<E extends LinkableEntry>(
     return {
       linksOf: (path) => entry.citations?.[path] ?? [],
       restsOn: (path) => restsOn.get(path) ?? [],
-      nameOf: (id) => id,
+      nameOf,
+      sourceOf,
       open: (path, label) => setTarget({ path, label }),
     };
-  }, [entry]);
+  }, [entry, nameOf, sourceOf]);
 
   function setLinks(path: string, change: (ids: string[]) => string[]) {
     onChange((current) => {
@@ -80,9 +104,14 @@ function useEntryLinks<E extends LinkableEntry>(
     });
   }
 
-  function add(path: string, id: string) {
-    setLinks(path, (ids) => (ids.includes(id) ? ids : [...ids, id]));
-    onChange((current) => withMarkerFinding(current, path, id));
+  function add(path: string, added: string[]) {
+    setLinks(path, (ids) => [
+      ...ids,
+      ...added.filter((id) => !ids.includes(id)),
+    ]);
+    for (const id of added) {
+      onChange((current) => withMarkerFinding(current, path, id));
+    }
   }
 
   function addPlace(path: string, place: NewPlace) {
@@ -117,32 +146,56 @@ function useEntryLinks<E extends LinkableEntry>(
     });
   }
 
+  // The field's own links first, then what its part rests on.
+  const linkedOf = (path: string) => {
+    const own = entry?.citations?.[path] ?? [];
+    const inherited = (context?.restsOn(path) ?? []).filter(
+      (id) => !own.includes(id),
+    );
+    return [
+      ...own.map((id) => ({ id, inherited: false })),
+      ...inherited.map((id) => ({ id, inherited: true })),
+    ].map((item) => ({
+      ...item,
+      name: nameOf(item.id),
+      detail: findings.find((finding) => finding.id === item.id)?.statement,
+      url: urlOf(item.id),
+    }));
+  };
+
   const popup =
     entry && target ? (
       <LinkPopup
         label={target.label}
         path={target.path}
-        linked={(entry.citations?.[target.path] ?? []).map((id) => ({
-          id,
-          name: sources.some((source) => source.id === id)
-            ? `${id} whole source`
-            : nameOf(id),
-        }))}
+        linked={linkedOf(target.path)}
         sources={sources.map((source) => ({
           id: source.id,
-          name: `${source.id} ${source.name || '(no name yet)'}`,
-        }))}
-        findings={findings.map((finding) => ({
-          id: finding.id,
-          name: nameOf(finding.id),
+          name: nameOf(source.id),
+          url: source.url ?? null,
+          places: findings
+            .filter((finding) => finding.source_id === source.id)
+            .map((finding) => ({
+              id: finding.id,
+              name: nameOf(finding.id),
+              detail: finding.statement,
+              url: source.url ?? null,
+            })),
         }))}
         onUnlink={(id) =>
           setLinks(target.path, (ids) => ids.filter((item) => item !== id))
         }
-        onLinkSource={(id) => add(target.path, id)}
-        onLinkFinding={(id) => add(target.path, id)}
+        onLink={(ids) => add(target.path, ids)}
         onLinkPlace={(place) => addPlace(target.path, place)}
         onClose={() => setTarget(null)}
+        onShowEvidence={
+          showEvidence
+            ? (id) => {
+                setTarget(null);
+                showEvidence(id);
+              }
+            : undefined
+        }
         onAddSource={
           onNeedSource
             ? () => {
@@ -154,7 +207,7 @@ function useEntryLinks<E extends LinkableEntry>(
       />
     ) : null;
 
-  return { context, popup, nameOf };
+  return { context, popup, nameOf, urlOf };
 }
 
 export default useEntryLinks;

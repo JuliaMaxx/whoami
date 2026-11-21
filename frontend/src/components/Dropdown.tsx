@@ -27,6 +27,9 @@ type Props<T extends string> = {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
+  // The menu's width in rem when it should be wider than the button (long
+  // labels behind a small trigger); default: as wide as the button.
+  menuWidth?: number;
 };
 
 // The app's one dropdown (filters, forms, the model picker): a button that
@@ -43,6 +46,7 @@ function Dropdown<T extends string>({
   placeholder = 'Choose…',
   disabled = false,
   className = '',
+  menuWidth,
 }: Props<T>) {
   const ownId = useId();
   const menuId = `${ownId}-menu`;
@@ -59,7 +63,7 @@ function Dropdown<T extends string>({
   >({
     open,
     placement: 'bottom',
-    width: 'anchor',
+    width: menuWidth ?? 'anchor',
     fitHeight: true,
   });
 

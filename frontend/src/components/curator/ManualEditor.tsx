@@ -61,11 +61,11 @@ type GroupId =
 
 const GROUPS: GroupId[] = [
   'basics',
-  'sources',
-  'markers',
-  'results',
   'texts',
+  'results',
+  'markers',
   'limitations',
+  'sources',
   'findings',
 ];
 
@@ -153,13 +153,12 @@ function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
     });
   }
 
-  const links = useEntryLinks(draft, onChange, () =>
-    jump('evidence.sources'),
-  );
+  const links = useEntryLinks(draft, onChange, () => jump('evidence.sources'));
   const coverage = coverageOf(draft);
   const findingNames = draft.evidence.findings.map((finding) => ({
     id: finding.id,
     name: links.nameOf(finding.id),
+    url: links.urlOf(finding.id),
   }));
   const allOpen = GROUPS.every((group) => open[group]);
 
@@ -359,7 +358,7 @@ function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
 
         <FoldGroup
           id="basics"
-          title="1 Basics"
+          title="Basics"
           summary="name, category, keywords, evidence level and why"
           open={open.basics}
           onToggle={() => toggle('basics')}
@@ -431,8 +430,150 @@ function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
         </FoldGroup>
 
         <FoldGroup
+          id="texts"
+          title="Texts"
+          summary="description, summaries, Simple / Genetic / Technical / Practical / Spotlight sections"
+          open={open.texts}
+          onToggle={() => toggle('texts')}
+        >
+          <Field
+            label="Description"
+            path="texts.description"
+            value={draft.texts.description}
+            onChange={(value) => setText('description', value)}
+          />
+          <Field
+            label="Simple summary"
+            path="texts.simple_summary"
+            value={draft.texts.simple_summary}
+            onChange={(value) => setText('simple_summary', value)}
+          />
+          <Field
+            label="Technical summary"
+            path="texts.technical_summary"
+            value={draft.texts.technical_summary}
+            onChange={(value) => setText('technical_summary', value)}
+          />
+          <Field
+            label="Model limit summary"
+            path="texts.model_limit_summary"
+            value={draft.texts.model_limit_summary}
+            onChange={(value) => setText('model_limit_summary', value)}
+          />
+          <SectionsEditor
+            entry={draft}
+            onChange={onChange}
+            findings={findingNames}
+          />
+        </FoldGroup>
+
+        <FoldGroup
+          id="results"
+          title="Results"
+          count={Object.keys(draft.interpretation.outcomes).length}
+          summary={
+            strategy === 'educational'
+              ? 'educational only: one result for everyone'
+              : 'the results you add and the “couldn’t read your DNA” result'
+          }
+          open={open.results}
+          onToggle={() => toggle('results')}
+        >
+          <ResultsEditor
+            draft={draft}
+            onChange={onChange}
+            findings={findingNames}
+          />
+        </FoldGroup>
+
+        <FoldGroup
+          id="markers"
+          title="Markers"
+          count={draft.markers.length}
+          summary="rsID, gene, alleles, positions and the genotype rows"
+          open={open.markers}
+          onToggle={() => toggle('markers')}
+        >
+          <MarkersEditor
+            draft={draft}
+            onChange={onChange}
+            findings={findingNames}
+          />
+        </FoldGroup>
+
+        <FoldGroup
+          id="limitations"
+          title="Limitations"
+          count={draft.limitations.length}
+          open={open.limitations}
+          onToggle={() => toggle('limitations')}
+          actions={
+            <Button
+              variant="secondary"
+              onClick={() => set('limitations', [...draft.limitations, ''])}
+            >
+              + Add limitation
+            </Button>
+          }
+        >
+          <div className="grid gap-sm" data-path="limitations">
+            {draft.limitations.length === 0 ? (
+              <p className="ui-detail-note">No limitation yet.</p>
+            ) : null}
+            {draft.limitations.map((limitation, index) => (
+              <div key={index} className="flex min-w-0 items-start gap-sm">
+                <Field
+                  className="flex-1"
+                  label={`Limitation ${index + 1}`}
+                  rows={2}
+                  path={`limitations[${index}]`}
+                  value={limitation}
+                  onChange={(value) =>
+                    set(
+                      'limitations',
+                      draft.limitations.map((item, position) =>
+                        position === index ? value : item,
+                      ),
+                    )
+                  }
+                />
+                <ItemTools
+                  index={index}
+                  count={draft.limitations.length}
+                  name={`limitation ${index + 1}`}
+                  confirm={
+                    limitation.trim()
+                      ? `Remove limitation ${index + 1}?`
+                      : undefined
+                  }
+                  onMove={(from, to) =>
+                    reorderLimitations(
+                      movedOrder(draft.limitations.length, from, to),
+                    )
+                  }
+                  onRemove={(at) =>
+                    reorderLimitations(
+                      draft.limitations
+                        .map((_, position) => position)
+                        .filter((position) => position !== at),
+                    )
+                  }
+                />
+              </div>
+            ))}
+          </div>
+        </FoldGroup>
+
+        <div className="mt-sm border-t border-border pt-md">
+          <p className="ui-eyebrow">evidence</p>
+          <p className="ui-detail-note">
+            The sources and the places in them that the fields above link to.
+          </p>
+        </div>
+
+        <FoldGroup
           id="sources"
-          title="2 Sources"
+          title="Sources"
           count={draft.evidence.sources.length}
           summary={
             draft.evidence.sources
@@ -542,143 +683,8 @@ function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
         </FoldGroup>
 
         <FoldGroup
-          id="markers"
-          title="3 Markers"
-          count={draft.markers.length}
-          summary="rsID, gene, alleles, positions and the genotype rows"
-          open={open.markers}
-          onToggle={() => toggle('markers')}
-        >
-          <MarkersEditor
-            draft={draft}
-            onChange={onChange}
-            findings={findingNames}
-          />
-        </FoldGroup>
-
-        <FoldGroup
-          id="results"
-          title="4 Results"
-          count={Object.keys(draft.interpretation.outcomes).length}
-          summary={
-            strategy === 'educational'
-              ? 'educational only: one result for everyone'
-              : 'the results you add and the “couldn’t read your DNA” result'
-          }
-          open={open.results}
-          onToggle={() => toggle('results')}
-        >
-          <ResultsEditor
-            draft={draft}
-            onChange={onChange}
-            findings={findingNames}
-          />
-        </FoldGroup>
-
-        <FoldGroup
-          id="texts"
-          title="5 Texts"
-          summary="description, summaries, Simple / Genetic / Technical / Practical / Spotlight sections"
-          open={open.texts}
-          onToggle={() => toggle('texts')}
-        >
-          <Field
-            label="Description"
-            path="texts.description"
-            value={draft.texts.description}
-            onChange={(value) => setText('description', value)}
-          />
-          <Field
-            label="Simple summary"
-            path="texts.simple_summary"
-            value={draft.texts.simple_summary}
-            onChange={(value) => setText('simple_summary', value)}
-          />
-          <Field
-            label="Technical summary"
-            path="texts.technical_summary"
-            value={draft.texts.technical_summary}
-            onChange={(value) => setText('technical_summary', value)}
-          />
-          <Field
-            label="Model limit summary"
-            path="texts.model_limit_summary"
-            value={draft.texts.model_limit_summary}
-            onChange={(value) => setText('model_limit_summary', value)}
-          />
-          <SectionsEditor
-            entry={draft}
-            onChange={onChange}
-            findings={findingNames}
-          />
-        </FoldGroup>
-
-        <FoldGroup
-          id="limitations"
-          title="6 Limitations"
-          count={draft.limitations.length}
-          open={open.limitations}
-          onToggle={() => toggle('limitations')}
-          actions={
-            <Button
-              variant="secondary"
-              onClick={() => set('limitations', [...draft.limitations, ''])}
-            >
-              + Add limitation
-            </Button>
-          }
-        >
-          <div className="grid gap-sm" data-path="limitations">
-            {draft.limitations.length === 0 ? (
-              <p className="ui-detail-note">No limitation yet.</p>
-            ) : null}
-            {draft.limitations.map((limitation, index) => (
-              <div key={index} className="flex min-w-0 items-start gap-sm">
-                <Field
-                  className="flex-1"
-                  label={`Limitation ${index + 1}`}
-                  rows={2}
-                  path={`limitations[${index}]`}
-                  value={limitation}
-                  onChange={(value) =>
-                    set(
-                      'limitations',
-                      draft.limitations.map((item, position) =>
-                        position === index ? value : item,
-                      ),
-                    )
-                  }
-                />
-                <ItemTools
-                  index={index}
-                  count={draft.limitations.length}
-                  name={`limitation ${index + 1}`}
-                  confirm={
-                    limitation.trim()
-                      ? `Remove limitation ${index + 1}?`
-                      : undefined
-                  }
-                  onMove={(from, to) =>
-                    reorderLimitations(
-                      movedOrder(draft.limitations.length, from, to),
-                    )
-                  }
-                  onRemove={(at) =>
-                    reorderLimitations(
-                      draft.limitations
-                        .map((_, position) => position)
-                        .filter((position) => position !== at),
-                    )
-                  }
-                />
-              </div>
-            ))}
-          </div>
-        </FoldGroup>
-
-        <FoldGroup
           id="findings"
-          title="7 Findings"
+          title="Findings"
           count={draft.evidence.findings.length}
           summary="every place in a source you have linked"
           open={open.findings}

@@ -13,11 +13,18 @@ import EntryList from '../components/curator/EntryList';
 import EntryStateBadge from '../components/curator/EntryStateBadge';
 import ManualEditor from '../components/curator/ManualEditor';
 import NewManualDraft from '../components/curator/NewManualDraft';
-import PreviewPanel from '../components/curator/PreviewPanel';
+import PreviewPanel, {
+  PreviewSwitch,
+  type PreviewView,
+} from '../components/curator/PreviewPanel';
 import RunsPanel from '../components/curator/RunsPanel';
 import SeedForm from '../components/curator/SeedForm';
 import WorkBar from '../components/curator/WorkBar';
 import { useActiveRuns } from '../context/ActiveRunsContext';
+import {
+  EvidenceJumpContext,
+  SavedVersionContext,
+} from '../context/FieldLinksContext';
 import useCuratorEntries from '../hooks/useCuratorEntries';
 import useCuratorEntry, { type EntryRef } from '../hooks/useCuratorEntry';
 import useCuratorModels from '../hooks/useCuratorModels';
@@ -45,6 +52,8 @@ import type {
 import { formatCatalogLabel } from '../utils/formatLabels';
 import { modelLabel } from '../utils/models';
 import { countOf, plainDate, projectPath } from '../utils/runs';
+import { scrollToEvidence } from '../utils/evidence';
+import { useMediaQuery } from '../utils/screen';
 
 type Tab = 'preview' | 'edit' | 'seed' | 'evidence' | 'runs';
 
@@ -136,6 +145,14 @@ function CuratorWorkbench({
   const [mode, setMode] = useState<Mode>('entry');
   const [tab, setTab] = useState<Tab>('preview');
   const [sideBySide, setSideBySide] = useState(false);
+  // Two columns need a wide screen: below it the choice is kept but unused.
+  const isXl = useMediaQuery('(min-width: 1280px)');
+  const besides = sideBySide && isXl;
+  const [previewView, setPreviewView] = useState<PreviewView>('trait');
+  // The heading of the preview section at the top of the screen.
+  const [previewSection, setPreviewSection] = useState('');
+  // A source or finding to bring into view once the Evidence tab is shown.
+  const [evidenceTarget, setEvidenceTarget] = useState<string | null>(null);
   const [approval, setApproval] = useState<Approval>(idleApproval);
   const [notice, setNotice] = useState('');
   // Each new form or opened entry gets a number: a "New manual draft" or a
@@ -161,6 +178,10 @@ function CuratorWorkbench({
   const [draftRun, setDraftRun] = useState<RunSummary | null>(null);
   // Unsaved changes in the seed form on screen (the Seed tab or a new trait).
   const [seedDirty, setSeedDirty] = useState(false);
+  // The Seed tab shows the seed of the entry's run, or the saved seed.
+  const [seedSource, setSeedSource] = useState<'run' | 'saved'>('run');
+  // A run started from the Seed tab, while it goes.
+  const [seedRun, setSeedRun] = useState(false);
   const entry = useCuratorEntry(selected);
   const detail = entry.detail;
   const isManual = Boolean(entry.manual);
@@ -184,7 +205,7 @@ function CuratorWorkbench({
       ? { entry: entry.draft }
       : null;
   const previewShown =
-    shownTab === 'preview' || (shownTab === 'edit' && sideBySide);
+    shownTab === 'preview' || (shownTab === 'edit' && besides);
   const live = useLivePreview(
     isManual || previewShown ? previewRequest : null,
     detail ? `${detail.summary.location}/${detail.summary.trait_id}` : '',
@@ -223,12 +244,32 @@ function CuratorWorkbench({
     setTab(next);
   }
 
+  // A finding or source named somewhere (a link, a chip, a warning): its row
+  // in the Evidence tab.
+  function showEvidence(id: string) {
+    if (shownTab === 'evidence') {
+      scrollToEvidence(id);
+    } else {
+      changeTab('evidence');
+      setEvidenceTarget(id);
+    }
+  }
+
+  useEffect(() => {
+    if (shownTab !== 'evidence' || !evidenceTarget) {
+      return undefined;
+    }
+    const frame = window.requestAnimationFrame(() => {
+      scrollToEvidence(evidenceTarget);
+      setEvidenceTarget(null);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [shownTab, evidenceTarget]);
+
   // "Discard": back to the saved file. The reload starts the editor afresh.
   function discardEdits() {
     if (
-      window.confirm(
-        `${DISCARD_PROMPT} The entry goes back to the saved file.`,
-      )
+      window.confirm(`${DISCARD_PROMPT} The entry goes back to the saved file.`)
     ) {
       setApproval(idleApproval);
       void entry.reload();
@@ -248,6 +289,7 @@ function CuratorWorkbench({
     nextForm();
     setApproval(idleApproval);
     setFirstPass({ isTaking: false, message: '', taken: false });
+    setSeedSource('run');
     setMode('entry');
     setSelected(ref);
     if (nextTab) {
@@ -527,6 +569,34 @@ function CuratorWorkbench({
     }
   }
 
+  // "Save & run" in the Seed tab: the new run shows in the Runs tab, where
+  // "Use this draft" makes it the trait's draft.
+  async function handleSeedRun(id: string, modelId: string | null) {
+    setSeedRun(true);
+    setTab('runs');
+    const started = runCuratorResearch({
+      trait: id,
+      use_llm: modelId !== '',
+      model_id: modelId || null,
+      overwrite: false,
+      limit: 20,
+    });
+    activeRuns.refresh();
+    try {
+      const result = await started;
+      latest.current.refreshLists();
+      setNotice(
+        result.run.error
+          ? `The run failed: ${result.run.error}`
+          : 'The run is done: compare it in the Runs tab and "Use this draft" to make it the trait\'s draft.',
+      );
+    } catch (error) {
+      setNotice(message(error, 'The run failed.'));
+    } finally {
+      setSeedRun(false);
+    }
+  }
+
   const errorCount =
     detail?.checks.filter((check) => check.level === 'error').length ?? 0;
   const skippedFiles = status.catalogs.flatMap((catalog) =>
@@ -534,7 +604,7 @@ function CuratorWorkbench({
       ([file, reason]) => `${catalog.name}: ${file} (${reason})`,
     ),
   );
-  const seedOfTrait =
+  const savedSeed =
     detail &&
     (seed.seeds.find((item) => item.trait_id === detail.summary.trait_id) ?? {
       trait_id: detail.summary.trait_id,
@@ -573,6 +643,61 @@ function CuratorWorkbench({
     ? (modelLabel(models.models, run.model) ??
       (run.drafter === 'template' ? 'template text' : ''))
     : '';
+  // The Seed tab: the seed this entry's run used, unless the curator asks
+  // for the one saved since.
+  const runSeed =
+    run?.seed && run.seed.trait_id === detail?.summary.trait_id
+      ? run.seed
+      : null;
+  const seedOfTrait =
+    seedSource === 'run' && runSeed ? runSeed : (savedSeed ?? null);
+  const seedChanged =
+    runSeed !== null &&
+    savedSeed !== null &&
+    JSON.stringify(runSeed) !== JSON.stringify(savedSeed);
+  const seedOrigin = runSeed ? (
+    <span className="flex flex-wrap items-center gap-2xs">
+      {seedSource === 'run' ? (
+        <>
+          Seed of the run of {runDate}
+          {runWriter ? ` · ${runWriter}` : ''}.
+          {seedChanged ? (
+            <button
+              type="button"
+              className="ui-link"
+              onClick={() => setSeedSource('saved')}
+            >
+              Show the seed saved since
+            </button>
+          ) : null}
+        </>
+      ) : (
+        <>
+          The seed as saved now (changed since the run).
+          <button
+            type="button"
+            className="ui-link"
+            onClick={() => setSeedSource('run')}
+          >
+            Show the seed of the run
+          </button>
+        </>
+      )}
+    </span>
+  ) : detail?.summary.run_id ? (
+    'The seed as saved now: the run of this draft kept no copy of its seed.'
+  ) : null;
+  // The run that drafted the approved pipeline entry of the trait.
+  const approvedRunId =
+    entries.entries.find(
+      (item) =>
+        item.location === 'pipeline' &&
+        item.trait_id === detail?.summary.trait_id,
+    )?.run_id ?? null;
+  const hasDraftFile = entries.entries.some(
+    (item) =>
+      item.location === 'drafts' && item.trait_id === detail?.summary.trait_id,
+  );
   // The run whose draft is the trait's draft file, also when the open entry
   // is the catalog's copy.
   const draftRunId =
@@ -611,7 +736,7 @@ function CuratorWorkbench({
   const editorKey = detail
     ? `${detail.summary.location}/${detail.summary.trait_id}/${entry.version}`
     : '';
-  const editor =
+  const editorBody =
     entry.manual && detail ? (
       <ManualEditor
         key={editorKey}
@@ -637,6 +762,12 @@ function CuratorWorkbench({
         onChange={entry.updateDraft}
       />
     ) : null;
+  // Each field offers to put back its saved value; a save sets a new one.
+  const editor = (
+    <SavedVersionContext.Provider value={detail?.content_sha256 ?? ''}>
+      {editorBody}
+    </SavedVersionContext.Provider>
+  );
 
   return (
     <div className="ui-page-stack gap-md py-md">
@@ -644,9 +775,7 @@ function CuratorWorkbench({
         <div className="flex flex-wrap items-start justify-between gap-md">
           <div>
             <p className="ui-eyebrow">curator</p>
-            <h1 className="mt-2xs text-2xl font-semibold text-content-accent">
-              Curate trait entries
-            </h1>
+            <h1 className="ui-detail-title">Curate trait entries.</h1>
           </div>
           <div className="flex flex-wrap gap-sm">
             <Button onClick={() => startNew('new-pipeline')}>
@@ -698,7 +827,6 @@ function CuratorWorkbench({
           isLoading={entries.isLoading}
           errorMessage={entries.errorMessage}
           onSelect={selectEntry}
-          onReload={() => void entries.reload()}
         />
 
         <div
@@ -778,39 +906,53 @@ function CuratorWorkbench({
           ) : (
             <>
               <section className="ui-panel p-md sm:p-lg">
-                <p className="ui-eyebrow wrap-anywhere">
-                  {detail.summary.location} / {detail.summary.trait_id}
-                </p>
-                <h2 className="ui-section-title wrap-anywhere">
-                  {detail.summary.name}
-                </h2>
-                <div className="mt-2xs flex flex-wrap items-center gap-2xs">
-                  <span className="ui-badge">
-                    {formatCatalogLabel(catalogOf(detail.summary))}
-                  </span>
-                  <EntryStateBadge state={detail.summary.state} />
-                  {missing.length > 0 ? (
-                    <span className="ui-result-badge ui-badge-warning">
-                      {countOf(missing.length, 'thing')} missing
-                    </span>
-                  ) : null}
+                <div className="lg:flex lg:items-start lg:justify-between lg:gap-md">
+                  <div className="min-w-0">
+                    <p className="ui-eyebrow wrap-anywhere">
+                      {detail.summary.location} / {detail.summary.trait_id}
+                    </p>
+                    <h2 className="ui-section-title wrap-anywhere">
+                      {detail.summary.name}
+                    </h2>
+                  </div>
+                  <div className="min-w-0 lg:mt-2xs lg:max-w-[50%] lg:text-right">
+                    <div className="mt-2xs flex flex-wrap items-center gap-2xs lg:mt-0 lg:justify-end">
+                      <span className="ui-badge">
+                        {formatCatalogLabel(catalogOf(detail.summary))}
+                      </span>
+                      <EntryStateBadge state={detail.summary.state} />
+                      {detail.summary.same_as_approved ? (
+                        <span
+                          className="ui-result-badge ui-badge-success"
+                          title="This draft is the approved entry, unchanged: edit it to start a new version."
+                        >
+                          = approved
+                        </span>
+                      ) : null}
+                      {missing.length > 0 ? (
+                        <span className="ui-result-badge ui-badge-warning">
+                          {countOf(missing.length, 'thing')} missing
+                        </span>
+                      ) : null}
+                    </div>
+                    {detail.summary.run_id ? (
+                      <p
+                        className="ui-detail-note mt-2xs wrap-anywhere"
+                        title={`run ${detail.summary.run_id}`}
+                      >
+                        {runDate
+                          ? `Draft from the run of ${runDate}`
+                          : `Draft from run ${detail.summary.run_id}`}
+                        {runWriter ? ` · ${runWriter}` : ''}
+                      </p>
+                    ) : null}
+                    {detail.summary.reviewer ? (
+                      <p className="ui-detail-note">
+                        Reviewed by {detail.summary.reviewer}
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
-                {detail.summary.run_id ? (
-                  <p
-                    className="ui-detail-note mt-2xs wrap-anywhere"
-                    title={`run ${detail.summary.run_id}`}
-                  >
-                    {runDate
-                      ? `Draft from the run of ${runDate}`
-                      : `Draft from run ${detail.summary.run_id}`}
-                    {runWriter ? ` · ${runWriter}` : ''}
-                  </p>
-                ) : null}
-                {detail.summary.reviewer ? (
-                  <p className="ui-detail-note">
-                    Reviewed by {detail.summary.reviewer}
-                  </p>
-                ) : null}
                 {detail.summary.state === 'edited' ? (
                   <p
                     className="mt-md rounded-sm border border-warning-line bg-warning-soft p-md text-sm leading-regular text-warning-content"
@@ -865,6 +1007,7 @@ function CuratorWorkbench({
 
               <WorkBar
                 isDirty={entry.isDirty}
+                showSave={shownTab === 'edit'}
                 isSaving={entry.isSaving}
                 onSave={() => void handleSave()}
                 onDiscard={discardEdits}
@@ -874,6 +1017,16 @@ function CuratorWorkbench({
                 onTab={changeTab}
                 idPrefix={tabIdPrefix}
               >
+                {shownTab === 'preview' ? (
+                  <>
+                    <PreviewSwitch view={previewView} onView={setPreviewView} />
+                    {previewSection ? (
+                      <span className="ui-detail-note min-w-0 truncate">
+                        Viewing: {previewSection}
+                      </span>
+                    ) : null}
+                  </>
+                ) : null}
                 {shownTab === 'edit' ? (
                   // Two columns need a wide screen.
                   <span className="hidden xl:inline-flex">
@@ -887,83 +1040,99 @@ function CuratorWorkbench({
                 ) : null}
               </WorkBar>
 
-              <div
-                id={`${tabIdPrefix}-panel`}
-                role="tabpanel"
-                aria-labelledby={`${tabIdPrefix}-tab-${shownTab}`}
-                className="grid min-w-0 grid-cols-1 gap-md"
-              >
-                {shownTab === 'preview' ? (
-                  <PreviewPanel
-                    live={live}
-                    hasEntry={previewRequest !== null}
-                    note="The public pages as they will look once approved; they follow your unsaved edits."
-                  />
-                ) : null}
+              <EvidenceJumpContext.Provider value={showEvidence}>
+                <div
+                  id={`${tabIdPrefix}-panel`}
+                  role="tabpanel"
+                  aria-labelledby={`${tabIdPrefix}-tab-${shownTab}`}
+                  className="grid min-w-0 grid-cols-1 gap-md"
+                >
+                  {shownTab === 'preview' ? (
+                    <PreviewPanel
+                      live={live}
+                      hasEntry={previewRequest !== null}
+                      note="The public pages as they will look once approved; they follow your unsaved edits."
+                      view={previewView}
+                      onView={setPreviewView}
+                      showSwitch={false}
+                      onSection={setPreviewSection}
+                    />
+                  ) : null}
 
-                {shownTab === 'edit' ? (
-                  sideBySide ? (
-                    <div className="grid min-w-0 gap-md xl:grid-cols-2">
-                      <div className="min-w-0">{editor}</div>
-                      <div className="curator-preview-column min-w-0 xl:sticky xl:top-24 xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto">
-                        <PreviewPanel
-                          live={live}
-                          hasEntry={previewRequest !== null}
-                        />
+                  {shownTab === 'edit' ? (
+                    besides ? (
+                      <div className="grid min-w-0 gap-md xl:grid-cols-2">
+                        <div className="min-w-0">{editor}</div>
+                        <div className="curator-preview-column min-w-0 xl:sticky xl:top-24 xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto">
+                          <PreviewPanel
+                            live={live}
+                            hasEntry={previewRequest !== null}
+                            view={previewView}
+                            onView={setPreviewView}
+                          />
+                        </div>
                       </div>
-                    </div>
-                  ) : (
-                    editor
-                  )
-                ) : null}
+                    ) : (
+                      editor
+                    )
+                  ) : null}
 
-                {shownTab === 'seed' && seedOfTrait ? (
-                  <SeedForm
-                    key={`${seedOfTrait.trait_id}-${seed.seeds.length}`}
-                    mode="trait"
-                    initial={seedOfTrait}
-                    seeds={seed.seeds}
-                    models={models.models}
-                    discovery={seed.discovery}
-                    isBusy={seed.isBusy}
-                    isDrafting={false}
-                    errorMessage={seed.errorMessage}
-                    onDiscover={seed.discover}
-                    onSave={seed.save}
-                    onDraft={() => undefined}
-                    onDirtyChange={setSeedDirty}
-                  />
-                ) : null}
+                  {shownTab === 'seed' && seedOfTrait ? (
+                    <SeedForm
+                      key={`${seedOfTrait.trait_id}-${seed.seeds.length}-${seedSource}-${runSeed ? 1 : 0}`}
+                      mode="trait"
+                      initial={seedOfTrait}
+                      origin={seedOrigin}
+                      seeds={seed.seeds}
+                      models={models.models}
+                      discovery={seed.discovery}
+                      isBusy={seed.isBusy}
+                      isDrafting={seedRun}
+                      errorMessage={seed.errorMessage}
+                      onDiscover={seed.discover}
+                      onSave={seed.save}
+                      onDraft={(id, modelId) => void handleSeedRun(id, modelId)}
+                      onDirtyChange={setSeedDirty}
+                    />
+                  ) : null}
 
-                {shownTab === 'evidence' && evidence ? (
-                  <EntryEvidencePanel
-                    checks={detail.checks}
-                    evidence={evidence}
-                  />
-                ) : null}
-
-                {shownTab === 'runs' ? (
-                  <RunsPanel
-                    key={detail.summary.trait_id}
-                    traitId={detail.summary.trait_id}
-                    inUseRunId={draftRunId ?? null}
-                    models={models.models}
-                    onChanged={() => {
-                      refreshLists();
-                      models.reload(); // its drafting time changed
-                    }}
-                    onAdopted={() => {
-                      // The open file is the trait's draft only in drafts/;
-                      // reloadEntry asks before it drops unsaved edits.
-                      if (detail.summary.location === 'drafts') {
-                        reloadEntry();
-                      } else {
-                        refreshLists();
+                  {shownTab === 'evidence' && evidence ? (
+                    <EntryEvidencePanel
+                      checks={detail.checks}
+                      evidence={evidence}
+                      sourcesNote={
+                        isManual
+                          ? undefined
+                          : 'Single papers, studies and marker records the pipeline found in the GWAS Catalog, Europe PMC and dbSNP.'
                       }
-                    }}
-                  />
-                ) : null}
-              </div>
+                    />
+                  ) : null}
+
+                  {shownTab === 'runs' ? (
+                    <RunsPanel
+                      key={detail.summary.trait_id}
+                      traitId={detail.summary.trait_id}
+                      inUseRunId={draftRunId ?? null}
+                      approvedRunId={approvedRunId}
+                      hasDraftFile={hasDraftFile}
+                      models={models.models}
+                      onChanged={() => {
+                        refreshLists();
+                        models.reload(); // its drafting time changed
+                      }}
+                      onAdopted={() => {
+                        // The open file is the trait's draft only in drafts/;
+                        // reloadEntry asks before it drops unsaved edits.
+                        if (detail.summary.location === 'drafts') {
+                          reloadEntry();
+                        } else {
+                          refreshLists();
+                        }
+                      }}
+                    />
+                  ) : null}
+                </div>
+              </EvidenceJumpContext.Provider>
             </>
           )}
         </div>
@@ -978,9 +1147,7 @@ function CuratorPage() {
 
   if (availability === 'loading') {
     return (
-      <div className="ui-empty-state">
-        Checking whether the curator is on…
-      </div>
+      <div className="ui-empty-state">Checking whether the curator is on…</div>
     );
   }
 

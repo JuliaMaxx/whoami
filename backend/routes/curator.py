@@ -251,6 +251,7 @@ async def run_research(body: ResearchRequest) -> ResearchResponse:
                 use_llm=body.use_llm,
                 limit=body.limit,
                 overwrite=body.overwrite,
+                keep="finished",  # a failed or cancelled run leaves nothing
             ),
         )
     except LocalModelBusy as error:  # taken between the check and the start
@@ -443,6 +444,7 @@ async def redraft_run(run_id: str, body: RedraftRequest) -> ResearchResponse:
                 drafts_dir=paths.drafts_dir,
                 cache_dir=paths.cache_dir,
                 overwrite=False,
+                keep="finished",
             ),
         )
     except LocalModelBusy as error:  # taken between the check and the start
@@ -452,6 +454,14 @@ async def redraft_run(run_id: str, body: RedraftRequest) -> ResearchResponse:
             422, f"run {run_id} cannot be redrafted: {error}"
         ) from error
     return _response(record, paths)
+
+
+@router.delete("/runs/{run_id}", status_code=204)
+async def delete_run(run_id: str) -> None:
+    try:
+        await run_in_threadpool(curator.delete_run, _paths(), run_id)
+    except curator.CuratorError as error:
+        raise _http_error(error) from error
 
 
 @router.post("/runs/{run_id}/use", response_model=EntrySummary)
@@ -532,7 +542,8 @@ async def read_seed(trait_id: str) -> Seed:
 @router.post("/discover", response_model=DiscoverResponse)
 async def discover(body: DiscoverRequest) -> DiscoverResponse:
     """Run the searches for the form's seed and return suggestions. No model,
-    no draft and no change to the seeds file; only a run folder is written."""
+    no draft and no change to the seeds file; the run folder is removed again
+    (a discovery is not a run of the trait)."""
     paths = _paths()
     record = await run_in_threadpool(
         research,
@@ -544,6 +555,7 @@ async def discover(body: DiscoverRequest) -> DiscoverResponse:
         use_llm=False,
         limit=body.limit,
         discover=True,
+        keep="none",
     )
     return DiscoverResponse(run=record)
 

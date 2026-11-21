@@ -1079,6 +1079,39 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "curator"
+        ],
+        "summary": "Delete Run",
+        "operationId": "delete_run_curator_runs__run_id__delete",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/curator/runs/{run_id}/cancel": {
@@ -1428,7 +1461,7 @@
           "curator"
         ],
         "summary": "Discover",
-        "description": "Run the searches for the form's seed and return suggestions. No model,\nno draft and no change to the seeds file; only a run folder is written.",
+        "description": "Run the searches for the form's seed and return suggestions. No model,\nno draft and no change to the seeds file; the run folder is removed again\n(a discovery is not a run of the trait).",
         "operationId": "discover_curator_discover_post",
         "requestBody": {
           "content": {
@@ -3092,6 +3125,17 @@
             },
             "type": "array",
             "title": "Rsids"
+          },
+          "same_as_approved": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Same As Approved"
           }
         },
         "additionalProperties": false,
@@ -4055,6 +4099,13 @@
             "type": "array",
             "title": "Rsid Pages"
           },
+          "rsid_cards": {
+            "items": {
+              "$ref": "#/components/schemas/RsidCatalogItem"
+            },
+            "type": "array",
+            "title": "Rsid Cards"
+          },
           "problem": {
             "anyOf": [
               {
@@ -4994,6 +5045,27 @@
             "type": "integer",
             "title": "Check Warnings",
             "default": 0
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Seed-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
           }
         },
         "additionalProperties": false,

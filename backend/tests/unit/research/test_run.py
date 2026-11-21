@@ -411,6 +411,19 @@ def test_a_seed_without_markers_fails_before_any_request(tmp_path: Path) -> None
     assert asked == [] and record.draft_path is None
     assert (tmp_path / "runs" / record.run_id / "run.json").is_file()
 
+    # From the curator a failed run leaves no folder behind.
+    record = run_module.research(
+        bare.name,
+        seed=bare,
+        runs_dir=tmp_path / "runs",
+        drafts_dir=tmp_path / "drafts",
+        cache_dir=tmp_path / "cache",
+        fetch=fetch,
+        use_llm=False,
+        keep="finished",
+    )
+    assert record.error and not (tmp_path / "runs" / record.run_id).exists()
+
 
 def test_discover_runs_the_findings_and_offers_effects_without_a_draft(
     folders: dict[str, Path], monkeypatch: pytest.MonkeyPatch

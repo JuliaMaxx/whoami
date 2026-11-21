@@ -1,8 +1,6 @@
 import { useState } from 'react';
 
-import StatPill from '../components/StatPill';
-import TeaserCard from '../components/TeaserCard';
-import { formatEvidenceLabel } from '../utils/formatLabels';
+import RsidCatalogCard from '../components/RsidCatalogCard';
 import {
   filterRsidCatalog,
   type RsidCatalogFilters,
@@ -104,31 +102,7 @@ function RsidCatalogPage() {
 
       <div className="grid gap-3xl md:grid-cols-2 lg:grid-cols-3">
         {visibleRsids.map((rsid) => (
-          <TeaserCard
-            key={rsid.rsid}
-            to={`/rsids/${rsid.rsid}`}
-            eyebrow={rsid.gene ?? 'genetic marker'}
-            title={rsid.rsid}
-            description={rsid.plain_english_summary}
-            size="lg"
-            footer={
-              <>
-                {rsid.evidence_level ? (
-                  <StatPill
-                    label="Evidence"
-                    value={formatEvidenceLabel(rsid.evidence_level)}
-                    tone="accent"
-                    tooltip="Strongest evidence level among the catalog traits that use this rsID."
-                  />
-                ) : null}
-                <StatPill
-                  label="Linked traits"
-                  value={String(rsid.trait_count)}
-                  tooltip="How many current trait models use this marker."
-                />
-              </>
-            }
-          />
+          <RsidCatalogCard key={rsid.rsid} rsid={rsid} />
         ))}
       </div>
     </div>

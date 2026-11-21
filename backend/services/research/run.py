@@ -23,6 +23,7 @@ saved research stays, so a redraft can continue it."""
 import hashlib
 import json
 import os
+import shutil
 import threading
 import time
 from collections.abc import Callable
@@ -117,6 +118,8 @@ def utc_now() -> datetime:
 
 
 RunKind = Literal["research", "redraft", "discover"]
+# Which run folders stay once a run ends; see research().
+KeepRun = Literal["all", "finished", "none"]
 
 
 @dataclass
@@ -421,6 +424,7 @@ def research(
     llm_cache_dir: Path | None = None,
     discover: bool = False,
     source_run: str | None = None,
+    keep: KeepRun = "all",
 ) -> RunRecord:
     """One run. ``seed`` replaces the lookup in ``seeds_path`` (a replay passes
     the seed the original run used); model steps are skipped once
@@ -429,7 +433,10 @@ def research(
     (the deterministic findings and the sentence scan run first, so effect
     suggestions appear): no model, no draft, nothing written but the run
     folder. ``source_run`` is the research run a resume reads (default: this
-    run itself), kept in ``run.json`` for the model comparison."""
+    run itself), kept in ``run.json`` for the model comparison. ``keep`` says
+    which run folders stay: "all" (the command line and the experiment keep
+    every record), "finished" (a failed or cancelled run leaves nothing) or
+    "none" (the folder is removed when the run ends, e.g. a discovery)."""
     started = now()
     warnings: list[str] = []
     if seed is None:
@@ -719,7 +726,10 @@ def research(
     finally:
         record.completed_at = now()
         try:
-            run.save()
+            if keep == "none" or (keep == "finished" and record.error):
+                shutil.rmtree(run_dir, ignore_errors=True)
+            else:
+                run.save()
         finally:
             RUNNING.pop(run_id, None)
     return record

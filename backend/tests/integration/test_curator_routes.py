@@ -834,6 +834,7 @@ def saved_run(runs: Path, run_id: str, model: str, seconds: float) -> Path:
             "trait_id": "alcohol_flush",
             "trait_name": "Alcohol Flush Reaction",
             "started_at": datetime(2026, 11, 19, 10, 0, tzinfo=timezone.utc),
+            "completed_at": datetime(2026, 11, 19, 10, 5, tzinfo=timezone.utc),
             "seconds": seconds + 5,
             "drafter": "llm",
             "llm": {"base_url": "http://127.0.0.1:11434", "model": model},
@@ -1010,8 +1011,8 @@ def test_one_local_draft_at_a_time_and_a_running_run_is_listed_so(
     assert response.status_code == 409 and "still running" in response.text
     run_module.RUNNING.clear()  # the API restarted: the run was stopped
     listed = client.get("/curator/runs", params={"trait_id": "alcohol_flush"}).json()
-    stopped = next(r for r in listed if r["run_id"] == record.run_id)
-    assert stopped["finished"] is False and stopped["drafting"] is False
+    # Stopped without finishing: no longer listed.
+    assert record.run_id not in {r["run_id"] for r in listed}
 
 
 def test_a_run_with_an_unreadable_run_json_is_not_redrafted(
@@ -1089,7 +1090,7 @@ def test_a_run_whose_searches_did_not_finish_is_not_redrafted(
     )
     (folder / "run.json").write_text(stopped.model_dump_json(), encoding="utf-8")
     listed = client.get("/curator/runs", params={"trait_id": "alcohol_flush"})
-    assert listed.json()[0]["researched"] is False
+    assert listed.json() == [], "a cancelled run is not listed"
     response = client.post(
         f"/curator/runs/{run_id}/redraft", json={"model_id": "local"}
     )
@@ -1380,33 +1381,102 @@ def test_runs_are_followed_live_and_cancelled(
     assert running.cancel.is_set()
 
 
-def test_run_summaries_carry_a_status(
+def test_only_finished_runs_are_listed(
     client: TestClient, workspace: dict[str, Path]
 ) -> None:
+    """A run stopped without finishing, a cancelled one and a discovery (no
+    drafter, no draft) are not listed; a finished run is, with its status."""
     stopped = saved_run(workspace["runs"], "alcohol_flush-20261119T100000Z", "m", 5)
+    record = RunRecord.model_validate_json((stopped / "run.json").read_text("utf-8"))
+    (stopped / "run.json").write_text(
+        record.model_copy(update={"completed_at": None}).model_dump_json(),
+        encoding="utf-8",
+    )
     folder = saved_run(workspace["runs"], "alcohol_flush-20261119T110000Z", "m", 5)
-    record = RunRecord.model_validate_json((folder / "run.json").read_text("utf-8"))
     cancelled = record.model_copy(
-        update={"cancelled": True, "error": "cancelled by the curator"}
+        update={
+            "run_id": folder.name,
+            "cancelled": True,
+            "error": "cancelled by the curator",
+        }
     )
     (folder / "run.json").write_text(cancelled.model_dump_json(), encoding="utf-8")
-    done = stopped.parent / "alcohol_flush-20261119T120000Z"
-    saved_run(workspace["runs"], done.name, "m", 5)
-    finished = RunRecord.model_validate_json((done / "run.json").read_text("utf-8"))
-    finished = finished.model_copy(update={"completed_at": finished.started_at})
-    (done / "run.json").write_text(finished.model_dump_json(), encoding="utf-8")
+    found = saved_run(workspace["runs"], "alcohol_flush-20261119T113000Z", "m", 5)
+    (found / "draft.json").unlink()
+    discovery = record.model_copy(
+        update={"run_id": found.name, "drafter": None, "llm": None}
+    )
+    (found / "run.json").write_text(discovery.model_dump_json(), encoding="utf-8")
+    done = saved_run(workspace["runs"], "alcohol_flush-20261119T120000Z", "m", 5)
     statuses = {
         r["run_id"]: r["status"]
         for r in client.get(
             "/curator/runs", params={"trait_id": "alcohol_flush"}
         ).json()
     }
-    # saved_run has no completed_at: a run stopped without an error.
-    assert statuses == {
-        stopped.name: "failed",
-        folder.name: "cancelled",
-        done.name: "ok",
-    }
+    assert statuses == {done.name: "ok"}
+
+
+def test_a_run_is_listed_with_its_seed_and_can_be_deleted(
+    client: TestClient, workspace: dict[str, Path]
+) -> None:
+    from backend.services.research.types import RunInputs, Seed
+
+    folder = saved_run(workspace["runs"], "alcohol_flush-20261119T100000Z", "m", 5)
+    seed = Seed(
+        trait_id="alcohol_flush", name="Alcohol Flush Reaction", category="health"
+    )
+    (folder / "inputs.json").write_text(
+        RunInputs(seed=seed, limit=12).model_dump_json(), encoding="utf-8"
+    )
+    [summary] = client.get(
+        "/curator/runs", params={"trait_id": "alcohol_flush"}
+    ).json()
+    assert summary["seed"]["name"] == "Alcohol Flush Reaction"
+    assert summary["limit"] == 12
+    response = client.delete(f"/curator/runs/{folder.name}")
+    assert response.status_code == 204, response.text
+    assert not folder.exists()
+    assert client.delete(f"/curator/runs/{folder.name}").status_code == 404
+
+
+def test_the_run_of_the_approved_entry_is_not_deleted(
+    client: TestClient, workspace: dict[str, Path]
+) -> None:
+    run_id = "alcohol_flush-20261119T100000Z"
+    saved_run(workspace["runs"], run_id, "m", 5)
+    entry = pipeline_draft()
+    entry = entry.model_copy(
+        update={"provenance": entry.provenance.model_copy(update={"run_id": run_id})}
+    )
+    curator.write_entry(workspace["drafts"] / "alcohol_flush.json", entry)
+    detail = client.get("/curator/entries/drafts/alcohol_flush").json()
+    assert detail["summary"]["same_as_approved"] is None, "nothing approved yet"
+    approved = client.post(
+        "/curator/entries/drafts/alcohol_flush/approve",
+        json={
+            "reviewer": "Curator Test",
+            "force": True,
+            "expected_sha256": detail["content_sha256"],
+        },
+    )
+    assert approved.status_code == 200, approved.text
+    response = client.delete(f"/curator/runs/{run_id}")
+    assert response.status_code == 409 and "approved" in response.text
+    # The approved run used again as a draft: the same content, until edited.
+    used = client.post(f"/curator/runs/{run_id}/use")
+    assert used.status_code == 200, used.text
+    drafts = [
+        e
+        for e in client.get("/curator/entries").json()
+        if e["location"] == "drafts" and e["trait_id"] == "alcohol_flush"
+    ]
+    assert drafts and drafts[0]["same_as_approved"] is False, (
+        "the run's draft differs from the approved file (its keywords)"
+    )
+    curator.write_entry(workspace["drafts"] / "alcohol_flush.json", entry)
+    detail = client.get("/curator/entries/drafts/alcohol_flush").json()
+    assert detail["summary"]["same_as_approved"] is True
 
 
 def test_a_complete_manual_draft_with_a_blank_optional_value_can_be_approved(

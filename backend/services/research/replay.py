@@ -43,6 +43,7 @@ from .run import (
     LLM_CACHE_DIR,
     PROMPTS_DIR,
     RUNS_DIR,
+    KeepRun,
     research,
 )
 from .seeds import SEEDS_PATH, load_seeds
@@ -209,9 +210,10 @@ def resume(
     prompts_dir: Path = PROMPTS_DIR,
     overwrite: bool = False,
     deadline_seconds: float | None = None,
+    keep: KeepRun = "all",
 ) -> RunRecord:
     """A new run of the same trait from ``run_dir``'s saved responses, with the
-    model and its reply cache; see the module text."""
+    model and its reply cache; see the module text. ``keep`` as in research()."""
     record, inputs = load(run_dir)
     fetch = ReplayFetch(verified_answers(run_dir, inputs))
     return research(
@@ -230,6 +232,7 @@ def resume(
         llm_cache_dir=llm_cache_dir,
         # A redraft of a redraft still names the run that searched.
         source_run=record.source_run or record.run_id,
+        keep=keep,
     )
 
 

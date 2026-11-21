@@ -1,4 +1,10 @@
-import { type FormEvent, useEffect, useId, useState } from 'react';
+import {
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useState,
+} from 'react';
 
 import useRefSnp from '../../hooks/useRefSnp';
 import type {
@@ -13,6 +19,7 @@ import { capitalize } from '../../utils/formatLabels';
 import { emptySeed, slugify, splitList } from '../../utils/suggestions';
 import Button from '../Button';
 import Dropdown from '../Dropdown';
+import InfoTooltip from '../InfoTooltip';
 import { firstUsableModel } from '../../utils/models';
 import ModelSelect from './ModelSelect';
 import { useActiveRuns } from '../../context/ActiveRunsContext';
@@ -21,7 +28,7 @@ import SuggestionsPanel from './SuggestionsPanel';
 
 type Props = {
   // 'new': the first run of a trait starts here ("Save & run"). 'trait': the
-  // Seed tab of a pipeline trait, whose later runs start from its Runs tab.
+  // Seed tab of a pipeline trait: the seed of its run, run again from here.
   mode: 'new' | 'trait';
   // The seed to start from (the trait's own in the Seed tab).
   initial?: Seed;
@@ -42,6 +49,8 @@ type Props = {
   // Told whenever the form gains or loses unsaved changes, so the page can
   // ask before it drops them.
   onDirtyChange?: (dirty: boolean) => void;
+  // 'trait' only: where the seed shown comes from, and a way to the other.
+  origin?: ReactNode;
 };
 
 const NO_IDS: string[] = [];
@@ -186,6 +195,7 @@ function SeedForm({
   onSave,
   onDraft,
   onDirtyChange,
+  origin,
 }: Props) {
   const ids = useId();
   const [base, setBase] = useState<Seed>(initial ?? emptySeed());
@@ -203,6 +213,12 @@ function SeedForm({
   const chosenIsLocal =
     models.find((model) => model.id === modelId)?.provider === 'ollama';
   const runBlocked = chosenIsLocal ? localModelBusy(runs, models) : '';
+  // The recommended next step is orange: for a new trait Discover once it
+  // has a name, then (with its suggestions on screen) saving and running.
+  const discoverFirst =
+    mode === 'new' && Boolean(fields.name.trim()) && !discovery;
+  // In the Seed tab running again is the next step once something changed.
+
   const busy = isBusy || isDrafting;
   const isNew = !seeds.some((seed) => seed.trait_id === base.trait_id);
   const problem = effectProblem(fields);
@@ -217,6 +233,9 @@ function SeedForm({
   const dirty =
     JSON.stringify(fields) !== JSON.stringify(fieldsOf(base)) ||
     Object.keys(ticked).length > 0;
+  // In the Seed tab running again is the next step once something changed.
+  const runFirst =
+    mode === 'new' ? !discoverFirst : dirty || Boolean(discovery);
 
   useEffect(() => {
     onDirtyChange?.(dirty);
@@ -373,8 +392,9 @@ function SeedForm({
       <p className="ui-item-body">
         {mode === 'new'
           ? 'Name the trait, list its markers and say what each genotype means; then save and run. Discover is optional: it proposes markers, papers and wording, each with the sentence it comes from.'
-          : 'What the pipeline starts from. Save your changes here, then start a new run from the Runs tab.'}
+          : 'What the run of this draft started from. Change it and press Save & run to run the trait again; the new run appears in the Runs tab.'}
       </p>
+      {origin ? <div className="ui-detail-note mt-2xs">{origin}</div> : null}
 
       <div className="mt-lg grid gap-sm md:grid-cols-2">
         {mode === 'new' && unfinished.length > 0 ? (
@@ -600,62 +620,63 @@ function SeedForm({
         </p>
       ) : null}
 
-      <div className="mt-md flex flex-wrap items-center gap-sm">
-        {mode === 'new' ? (
-          <Button
-            disabled={
-              !fields.name.trim() ||
-              busy ||
-              exists ||
-              Boolean(problem) ||
-              Boolean(runBlocked)
-            }
-            onClick={() => void saveAndDraft()}
-          >
-            {isDrafting ? 'Running…' : 'Save & run'}
-          </Button>
-        ) : (
+      <div className="mt-md flex flex-wrap items-start gap-sm">
+        <div className="w-full sm:w-auto sm:min-w-[16rem]">
+          <ModelSelect
+            models={models}
+            value={modelId ?? ''}
+            onChange={setChosenModel}
+            disabled={busy}
+          />
+        </div>
+        <Button
+          variant={runFirst ? 'primary' : 'secondary'}
+          disabled={
+            !fields.name.trim() ||
+            busy ||
+            exists ||
+            Boolean(problem) ||
+            Boolean(runBlocked)
+          }
+          onClick={() => void saveAndDraft()}
+        >
+          {isDrafting
+            ? 'Running…'
+            : dirty || mode === 'new'
+              ? 'Save & run'
+              : 'Run'}
+        </Button>
+        {mode === 'trait' && dirty ? (
           <>
             <Button
-              variant={dirty ? 'primary' : 'secondary'}
-              disabled={
-                !dirty || !fields.name.trim() || busy || Boolean(problem)
-              }
+              variant="secondary"
+              disabled={!fields.name.trim() || busy || Boolean(problem)}
               onClick={() => void save()}
             >
-              {dirty ? 'Save •' : 'Saved'}
+              Save only
             </Button>
-            {dirty ? (
-              <Button variant="secondary" disabled={busy} onClick={discard}>
-                Discard
-              </Button>
-            ) : null}
+            <Button variant="secondary" disabled={busy} onClick={discard}>
+              Discard
+            </Button>
           </>
-        )}
-        <Button
-          type="submit"
-          variant="secondary"
-          disabled={!fields.name.trim() || busy}
-        >
-          {isBusy && !discovery ? 'Discovering…' : 'Discover'}
-        </Button>
-        {mode === 'new' ? (
-          <div className="w-full sm:w-auto sm:min-w-[16rem]">
-            <ModelSelect
-              models={models}
-              value={modelId ?? ''}
-              onChange={setChosenModel}
-              disabled={busy}
-            />
-          </div>
         ) : null}
+        <span className="inline-flex items-center gap-3xs">
+          <Button
+            type="submit"
+            variant={discoverFirst ? 'primary' : 'secondary'}
+            disabled={!fields.name.trim() || busy}
+          >
+            {isBusy && !discovery ? 'Discovering…' : 'Discover'}
+          </Button>
+          <InfoTooltip content="Optional. Searches the GWAS Catalog, Europe PMC and dbSNP for the trait and suggests markers and alleles to add to the seed. Nothing is drafted and nothing is saved until you pick suggestions and save." />
+        </span>
       </div>
       {exists ? (
         <p className="ui-detail-note mt-xs text-warning-content">
           This trait exists already: open it from the list; its Runs tab starts
           new runs.
         </p>
-      ) : mode === 'new' && runBlocked ? (
+      ) : runBlocked ? (
         <p className="ui-detail-note mt-xs">
           Save &amp; run waits: {runBlocked}.
         </p>

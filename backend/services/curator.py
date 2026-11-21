@@ -15,6 +15,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -403,6 +404,26 @@ def invalid_summary(
     )
 
 
+def same_as_approved(
+    paths: CuratorPaths, location: EntryLocation, loaded: Loaded
+) -> bool | None:
+    """For a draft: whether its content is the approved entry of the catalog
+    it would be approved into (None when that catalog has no such entry)."""
+    if location != "drafts" or loaded.entry is None:
+        return None
+    entry = loaded.entry
+    approved = paths.path(entry.provenance.method, entry.id)
+    if not approved.is_file():
+        return None
+    try:
+        other = load(approved).entry
+    except CuratorError:
+        return None
+    if other is None:
+        return None
+    return content_sha256(other) == content_sha256(entry)
+
+
 def list_entries(paths: CuratorPaths) -> list[EntrySummary]:
     """Every entry file in the three folders; unreadable files are listed as
     "invalid" with the parse error."""
@@ -418,7 +439,9 @@ def list_entries(paths: CuratorPaths) -> list[EntrySummary]:
                 summaries.append(invalid_summary(location, path, error))
                 continue
             checks = checks_for(loaded.entry, paths) if loaded.entry else []
-            summaries.append(summarize(location, path, loaded, checks))
+            summary = summarize(location, path, loaded, checks)
+            summary.same_as_approved = same_as_approved(paths, location, loaded)
+            summaries.append(summary)
     return summaries
 
 
@@ -438,8 +461,10 @@ def get_entry(
     checks = checks_for(entry, paths) if entry is not None else []
     shown = entry or loaded.draft
     assert shown is not None
+    summary = summarize(location, path, loaded, checks)
+    summary.same_as_approved = same_as_approved(paths, location, loaded)
     return EntryDetail(
-        summary=summarize(location, path, loaded, checks),
+        summary=summary,
         entry=entry,
         draft=loaded.draft,
         preview=trait_detail(entry) if entry is not None else None,
@@ -656,8 +681,28 @@ def run_researched(folder: Path, record: RunRecord) -> bool:
     )
 
 
+def read_inputs(folder: Path) -> RunInputs | None:
+    try:
+        return RunInputs.model_validate_json(
+            (folder / INPUTS_FILE).read_text("utf-8")
+        )
+    except (OSError, ValueError):
+        return None
+
+
+def shown_run(folder: Path, record: RunRecord) -> bool:
+    """Whether a saved run belongs in the Runs tab: one that finished.
+    Failed and cancelled runs, and discoveries (no drafter, no draft: they
+    only made suggestions), are no longer kept; older folders of them are
+    left on disk but not listed."""
+    if record.error or record.cancelled or record.completed_at is None:
+        return False
+    return record.drafter is not None or (folder / "draft.json").is_file()
+
+
 def list_runs(paths: CuratorPaths, trait_id: str) -> list[RunSummary]:
-    """The trait's saved runs, newest first; an unreadable run is skipped."""
+    """The trait's finished runs, and the one going on, newest first; an
+    unreadable run is skipped."""
     paths.path("drafts", trait_id)  # a plain trait id, or EntryNotFound
     summaries = []
     records: dict[str, tuple[Path, RunRecord]] = {}
@@ -667,7 +712,8 @@ def list_runs(paths: CuratorPaths, trait_id: str) -> list[RunSummary]:
             record = read_run(folder)
         except (OSError, ValueError):
             continue
-        if record.trait_id == trait_id:  # "eye_color-..." matches "eye_color_shade-"
+        # "eye_color-..." matches "eye_color_shade-"
+        if record.trait_id == trait_id and shown_run(folder, record):
             records[record.run_id] = (folder, record)
     # A run going on here: its live record, also before it saved a run.json.
     for going in list(RUNNING.values()):
@@ -676,6 +722,7 @@ def list_runs(paths: CuratorPaths, trait_id: str) -> list[RunSummary]:
     for run_id, (folder, record) in records.items():
         active = RUNNING.get(run_id)
         draft = folder / "draft.json"
+        inputs = read_inputs(folder) if active is None else None
         sections = 0
         if draft.is_file():
             try:
@@ -712,6 +759,8 @@ def list_runs(paths: CuratorPaths, trait_id: str) -> list[RunSummary]:
                 warning_count=len(record.warnings),
                 check_errors=sum(c.level == "error" for c in record.checks),
                 check_warnings=sum(c.level == "warning" for c in record.checks),
+                seed=inputs.seed if inputs else None,
+                limit=inputs.limit if inputs else None,
             )
         )
     return sorted(summaries, key=lambda summary: summary.started_at, reverse=True)
@@ -771,6 +820,35 @@ def run_draft(paths: CuratorPaths, run_id: str) -> TraitEntry:
     if not draft.is_file():
         raise EntryNotFound(f"run {run_id} wrote no draft")
     return read_entry(draft)
+
+
+def approved_run_id(paths: CuratorPaths, trait_id: str) -> str | None:
+    """The run the trait's approved pipeline entry was drafted by."""
+    path = paths.path("pipeline", trait_id)
+    if not path.is_file():
+        return None
+    try:
+        entry = load(path).entry
+    except CuratorError:
+        return None
+    return entry.provenance.run_id if entry else None
+
+
+def delete_run(paths: CuratorPaths, run_id: str) -> None:
+    """Remove a saved run's folder for good. Not while it runs, and not the
+    run the approved entry came from (its research backs that entry)."""
+    if run_id in RUNNING:
+        raise EntryConflict(f"run {run_id} is still running; cancel it first")
+    folder = run_path(paths, run_id)
+    try:
+        record = read_run(folder)
+    except (OSError, ValueError):
+        record = None
+    if record is not None and approved_run_id(paths, record.trait_id) == run_id:
+        raise EntryConflict(
+            f"run {run_id} drafted the approved entry; it stays as its record"
+        )
+    shutil.rmtree(folder)
 
 
 def use_run_draft(paths: CuratorPaths, run_id: str) -> EntrySummary:

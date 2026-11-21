@@ -30,12 +30,6 @@ type Props = {
 
 const BUILDS: DraftPlacement['genome_build'][] = ['GRCh37', 'GRCh38'];
 
-const toneOptions: { value: Outcome['tone']; label: string }[] = [
-  { value: 'likely', label: 'Likely' },
-  { value: 'less_likely', label: 'Less likely' },
-  { value: 'uncertain', label: 'Uncertain' },
-];
-
 function markerKey(marker: Marker) {
   return marker.rsid.trim().toLowerCase();
 }
@@ -687,25 +681,13 @@ export function ResultsEditor({ draft, onChange, findings }: Props) {
                 </Button>
               ) : null}
             </div>
-            <div className="grid gap-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)] sm:items-end">
-              <Field
-                label={fixed ? 'Label' : 'Label (its key comes from it)'}
-                rows={1}
-                path={`${where}.label`}
-                value={outcome.label}
-                onChange={(label) => setOutcome(key, { label })}
-              />
-              <div className="ui-filter-label">
-                <label htmlFor={`${ids}-${key}-tone`}>Tone</label>
-                <Dropdown
-                  id={`${ids}-${key}-tone`}
-                  value={outcome.tone}
-                  disabled={fixed}
-                  onChange={(tone) => setOutcome(key, { tone })}
-                  options={toneOptions}
-                />
-              </div>
-            </div>
+            <Field
+              label={fixed ? 'Label' : 'Label (its key comes from it)'}
+              rows={1}
+              path={`${where}.label`}
+              value={outcome.label}
+              onChange={(label) => setOutcome(key, { label })}
+            />
             <Field
               label="Headline"
               rows={2}

@@ -363,7 +363,8 @@ export interface paths {
         get: operations["read_run_curator_runs__run_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Run */
+        delete: operations["delete_run_curator_runs__run_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -518,7 +519,8 @@ export interface paths {
         /**
          * Discover
          * @description Run the searches for the form's seed and return suggestions. No model,
-         *     no draft and no change to the seeds file; only a run folder is written.
+         *     no draft and no change to the seeds file; the run folder is removed again
+         *     (a discovery is not a run of the trait).
          */
         post: operations["discover_curator_discover_post"];
         delete?: never;
@@ -1249,6 +1251,8 @@ export interface components {
             content_sha256?: string | null;
             /** Rsids */
             rsids?: string[];
+            /** Same As Approved */
+            same_as_approved?: boolean | null;
         };
         /** Evidence */
         Evidence: {
@@ -1553,6 +1557,8 @@ export interface components {
             results: components["schemas"]["PreviewResult"][];
             /** Rsid Pages */
             rsid_pages?: components["schemas"]["RsidDetail"][];
+            /** Rsid Cards */
+            rsid_cards?: components["schemas"]["RsidCatalogItem"][];
             /** Problem */
             problem?: string | null;
             /** Missing */
@@ -1886,6 +1892,9 @@ export interface components {
              * @default 0
              */
             check_warnings: number;
+            seed?: components["schemas"]["Seed-Output"] | null;
+            /** Limit */
+            limit?: number | null;
         };
         /**
          * SaveEntryRequest
@@ -3161,6 +3170,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RunRecord"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_run_curator_runs__run_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

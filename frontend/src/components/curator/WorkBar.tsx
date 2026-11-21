@@ -4,6 +4,9 @@ import Button from '../Button';
 
 type Props<T extends string> = {
   isDirty: boolean;
+  // Save and Discard show only where the edits are made (the Edit tab), and
+  // only while there is something to save.
+  showSave: boolean;
   isSaving: boolean;
   onSave: () => void;
   // Drops the unsaved edits: the entry goes back to the saved file.
@@ -18,10 +21,12 @@ type Props<T extends string> = {
   children?: ReactNode;
 };
 
-// The bar that stays in view while an entry is open: Save, Discard and the
-// tabs. Approval is done once per entry, so it lives in the header card.
+// The bar that stays in view while an entry is open: the tabs, and Save and
+// Discard while editing. Approval is done once per entry, so it lives in the
+// header card.
 function WorkBar<T extends string>({
   isDirty,
+  showSave,
   isSaving,
   onSave,
   onDiscard,
@@ -38,18 +43,6 @@ function WorkBar<T extends string>({
         className="sticky top-2xs z-30 flex flex-wrap items-center gap-sm rounded-md border border-border-strong bg-app/95 p-sm shadow-box backdrop-blur-sm"
         data-tooltip-boundary
       >
-        <Button
-          variant={isDirty ? 'primary' : 'secondary'}
-          disabled={!isDirty || isSaving}
-          onClick={onSave}
-        >
-          {isSaving ? 'Saving…' : isDirty ? 'Save •' : 'Saved'}
-        </Button>
-        {isDirty ? (
-          <Button variant="secondary" disabled={isSaving} onClick={onDiscard}>
-            Discard
-          </Button>
-        ) : null}
         <div className="max-w-full min-w-0 overflow-x-auto">
           <div
             className="ui-segmented-control w-max"
@@ -96,6 +89,16 @@ function WorkBar<T extends string>({
           </div>
         </div>
         {children}
+        {showSave && isDirty ? (
+          <div className="ml-auto flex flex-wrap gap-sm">
+            <Button disabled={isSaving} onClick={onSave}>
+              {isSaving ? 'Saving…' : 'Save'}
+            </Button>
+            <Button variant="secondary" disabled={isSaving} onClick={onDiscard}>
+              Discard
+            </Button>
+          </div>
+        ) : null}
       </div>
 
       {saveErrors.length > 0 ? (

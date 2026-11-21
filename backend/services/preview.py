@@ -10,6 +10,7 @@ from the served catalog with the entry put in."""
 from backend.models.api import (
     PreviewResponse,
     PreviewResult,
+    RsidCatalogItem,
     RsidDetail,
     TraitAnalysisDetail,
 )
@@ -22,7 +23,13 @@ from backend.models.draft import (
     previewable,
 )
 from backend.models.trait import EDUCATIONAL, GenomeBuild, TraitEntry, all_genotypes
-from backend.services.catalog import Catalog, rsid_detail, trait_detail, trait_summary
+from backend.services.catalog import (
+    Catalog,
+    rsid_detail,
+    rsid_items,
+    trait_detail,
+    trait_summary,
+)
 from backend.services.evaluator import analysis_summary, evaluate
 from backend.services.ingest import read_upload
 
@@ -124,15 +131,26 @@ def without_results(draft: DraftEntry) -> DraftEntry:
     return page
 
 
-def rsid_pages(entry: TraitEntry, served: Catalog | None) -> list[RsidDetail]:
-    """The public rsID page of each marker as it would look with this entry
-    approved: the served catalog of its method with the entry put in (it
+def _with_entry(entry: TraitEntry, served: Catalog | None) -> Catalog:
+    """The served catalog of the entry's method with the entry put in (it
     replaces the approved version of the same trait)."""
     name = served.name if served else entry.provenance.method
-    traits = {**(served.traits if served else {}), entry.id: entry}
-    catalog = Catalog(name, traits)
+    return Catalog(name, {**(served.traits if served else {}), entry.id: entry})
+
+
+def rsid_pages(entry: TraitEntry, served: Catalog | None) -> list[RsidDetail]:
+    """The public rsID page of each marker as it would look with this entry
+    approved."""
+    catalog = _with_entry(entry, served)
     pages = [rsid_detail(catalog, marker.rsid) for marker in entry.markers]
     return [page for page in pages if page is not None]
+
+
+def rsid_cards(entry: TraitEntry, served: Catalog | None) -> list[RsidCatalogItem]:
+    """The rsID catalog card of each marker, with this entry approved."""
+    rsids = [marker.rsid for marker in entry.markers]
+    items = {item.rsid: item for item in rsid_items(_with_entry(entry, served))}
+    return [items[rsid] for rsid in rsids if rsid in items]
 
 
 def preview(
@@ -175,6 +193,7 @@ def preview(
     try:
         response.results = results(entry)
         response.rsid_pages = rsid_pages(entry, served)
+        response.rsid_cards = rsid_cards(entry, served)
     except Exception as error:  # noqa: BLE001 - shown as the problem, not a 500
         response.problem = f"The preview could not be built: {error}"
     return response

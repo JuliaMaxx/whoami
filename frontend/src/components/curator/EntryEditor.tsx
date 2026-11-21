@@ -81,6 +81,7 @@ function EntryEditor({ entry, onChange }: Props) {
   const findings = entry.evidence.findings.map((finding) => ({
     id: finding.id,
     name: links.nameOf(finding.id),
+    url: links.urlOf(finding.id),
   }));
   const coverage = coverageOf(entry);
   const interpretation = entry.interpretation;
@@ -167,12 +168,7 @@ function EntryEditor({ entry, onChange }: Props) {
     <FieldLinksContext.Provider value={links.context}>
       <div className="grid min-w-0 gap-md">
         <div className="ui-panel flex flex-wrap items-center gap-sm p-md">
-          <p className="ui-item-body mt-0 w-full min-w-0 sm:w-auto sm:flex-1">
-            The wording, the evidence level and the sections are edited here.
-            Markers, alleles and rules come from the seed: change the seed and
-            run again.
-          </p>
-          <span className="ui-detail-note">
+          <span className="ui-detail-note sm:flex-1">
             Linked: {coverage.linked} of {coverage.total} fields
           </span>
           <Button
@@ -323,12 +319,7 @@ function EntryEditor({ entry, onChange }: Props) {
           )}
           {Object.entries(interpretation.outcomes).map(([key, outcome]) => (
             <div key={key} className="ui-panel-subtle grid min-w-0 gap-sm">
-              <p className="ui-item-title">
-                {outcome.label || key}{' '}
-                <span className="ui-detail-note">
-                  ({outcome.tone.replace(/_/g, ' ')})
-                </span>
-              </p>
+              <p className="ui-item-title">{outcome.label || key}</p>
               {OUTCOME_FIELDS.map((field) => (
                 <Field
                   key={field}

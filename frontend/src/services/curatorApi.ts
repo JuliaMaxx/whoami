@@ -207,6 +207,25 @@ export function redraftRun(
 }
 
 // Copies a run's draft over the trait's draft in the drafts folder.
+// Removes a saved run's folder for good.
+export async function deleteRun(runId: string, signal?: AbortSignal) {
+  const response = await fetch(
+    `${CURATOR_URL}/runs/${encodeURIComponent(runId)}`,
+    { method: 'DELETE', signal },
+  );
+  if (!response.ok) {
+    let details: string[] = [];
+    try {
+      details = describeDetail(
+        ((await response.json()) as { detail?: unknown }).detail,
+      );
+    } catch {
+      details = [];
+    }
+    throw new CuratorApiError(response.status, details);
+  }
+}
+
 export function adoptRunDraft(runId: string, signal?: AbortSignal) {
   return request<EntrySummary>(
     `/runs/${encodeURIComponent(runId)}/use`,

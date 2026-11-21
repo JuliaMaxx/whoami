@@ -1,42 +1,38 @@
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, useContext, useId, useState } from 'react';
 
-import { useFieldLinks } from '../../context/FieldLinksContext';
+import {
+  SavedVersionContext,
+  useFieldLinks,
+} from '../../context/FieldLinksContext';
 import TextArea from '../TextArea';
 
-// The 🔗 button of one field: the ids linked to it, and the popup to change
-// them. Without a link context (nothing to link to) it is not shown.
+// The 🔗 button of one field: how many sources it rests on, and the popup
+// that shows and changes them. Without a link context (nothing to link to) it is not shown.
 export function LinkButton({ path, label }: { path: string; label: string }) {
   const links = useFieldLinks();
   if (!links) {
     return null;
   }
-  const ids = links.linksOf(path);
-  const names = ids.map(links.nameOf).join(' · ');
-  // Not linked itself, but covered by what its part rests on.
-  const rests = ids.length === 0 ? links.restsOn(path) : [];
-  const via = rests.join(', ');
-  // A long list of ids reads as a count; the list stays in the tooltip.
-  const viaShort = rests.length > 2 ? `${rests.length} findings` : via;
+  const own = links.linksOf(path);
+  // The field's own links and what its part (section, marker, result) rests
+  // on count alike: both are where its text comes from.
+  const all = [
+    ...own,
+    ...links.restsOn(path).filter((id) => !own.includes(id)),
+  ];
+  const count = new Set(all.map(links.sourceOf)).size;
+  const names = [...new Set(all.map(links.nameOf))].join('\n');
   return (
     <button
       type="button"
-      className={`max-w-full shrink-0 truncate rounded-full border px-2xs py-[0.1rem] text-xs ui-transition hover:border-brand-line ${
-        ids.length > 0
-          ? 'border-brand-line text-content-accent'
-          : via
-            ? 'border-border text-content-subtle'
-            : 'border-border text-content-faint'
+      className={`max-w-full shrink-0 truncate rounded-full border border-border px-2xs py-[0.1rem] text-xs ui-transition hover:border-brand-line ${
+        count > 0 ? 'text-content-subtle' : 'text-content-faint'
       }`}
-      aria-label={`Links for ${label}: ${names || (via ? `rests on ${via}` : 'none')}`}
-      title={
-        names ||
-        (via
-          ? `Covered by what this part rests on: ${via}`
-          : 'Not linked to a source')
-      }
+      aria-label={`Sources of ${label}: ${count === 0 ? 'none' : count}`}
+      title={names || 'Not linked to a source'}
       onClick={() => links.open(path, label)}
     >
-      🔗 {names || (via ? `via ${viaShort}` : '–')}
+      🔗 {count === 0 ? '–' : count === 1 ? '1 source' : `${count} sources`}
     </button>
   );
 }
@@ -55,6 +51,45 @@ type FieldProps = {
   maxLength?: number;
 };
 
+// The saved value of a field, and a ↺ button that puts it back while the
+// field holds something else.
+function useSavedValue(value: string) {
+  const version = useContext(SavedVersionContext);
+  const [saved, setSaved] = useState({ version, value });
+  if (saved.version !== version) {
+    // Saved just now: what is in the field is the saved value.
+    setSaved({ version, value });
+  }
+  return saved.value;
+}
+
+export function ResetButton({
+  label,
+  saved,
+  value,
+  onReset,
+}: {
+  label: string;
+  saved: string;
+  value: string;
+  onReset: (value: string) => void;
+}) {
+  if (saved === value) {
+    return null;
+  }
+  return (
+    <button
+      type="button"
+      className="ui-icon-button shrink-0 px-2xs py-[0.1rem] text-xs"
+      title="Put back the saved text"
+      aria-label={`Put back the saved ${label}`}
+      onClick={() => onReset(saved)}
+    >
+      ↺
+    </button>
+  );
+}
+
 // A labelled text field with its 🔗 button.
 export function Field({
   label,
@@ -68,11 +103,20 @@ export function Field({
   maxLength,
 }: FieldProps) {
   const id = useId();
+  const saved = useSavedValue(value);
   return (
     <div className={`ui-filter-label min-w-0 ${className}`} data-path={path}>
       <div className="flex min-w-0 items-center justify-between gap-2xs">
         <label htmlFor={id}>{label}</label>
-        {path ? <LinkButton path={path} label={label} /> : null}
+        <span className="flex min-w-0 items-center gap-3xs">
+          <ResetButton
+            label={label}
+            saved={saved}
+            value={value}
+            onReset={onChange}
+          />
+          {path ? <LinkButton path={path} label={label} /> : null}
+        </span>
       </div>
       {rows === 1 ? (
         <input

@@ -274,6 +274,10 @@ class EntrySummary(ApiModel):
     # hash, or for an invalid file the SHA-256 of its bytes.
     content_sha256: str | None = None
     rsids: list[str] = Field(default_factory=list)  # for the list's search
+    # A draft whose content is exactly the approved entry of its catalog
+    # (e.g. the approved run used again as a starting point); None when the
+    # catalog has no approved entry of the trait, or for a catalog file.
+    same_as_approved: bool | None = None
 
 
 class Coverage(ApiModel):
@@ -356,6 +360,8 @@ class PreviewResponse(ApiModel):
     results: list[PreviewResult]
     # The rsID page of each marker, as it would be with the entry approved.
     rsid_pages: list[RsidDetail] = Field(default_factory=list)
+    # The card of each marker in the rsID catalog, likewise.
+    rsid_cards: list[RsidCatalogItem] = Field(default_factory=list)
     problem: str | None = None
     missing: list[MissingItem] = Field(default_factory=list)
 
@@ -441,6 +447,10 @@ class RunSummary(ApiModel):
     warning_count: int = 0  # the run's own warnings
     check_errors: int = 0  # the automatic checks of its draft
     check_warnings: int = 0
+    # The seed the run used and how many papers it read per search (from
+    # its inputs.json); None for a run saved without them.
+    seed: Seed | None = None
+    limit: int | None = None
 
 
 class ActiveRunInfo(ApiModel):

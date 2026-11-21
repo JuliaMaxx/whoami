@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CuratorApiError,
   fetchCuratorEntry,
@@ -13,6 +13,20 @@ export type EntryRef = { location: EntryLocation; traitId: string };
 
 export type EntryUpdate = (entry: TraitEntry) => TraitEntry;
 export type ManualUpdate = (draft: ManualDraft) => ManualDraft;
+
+// JSON with the keys in a fixed order, so an edit put back to the saved
+// value compares equal however the objects were rebuilt.
+function stableJson(value: unknown): string {
+  return JSON.stringify(value, (_key, item: unknown) =>
+    item && typeof item === 'object' && !Array.isArray(item)
+      ? Object.fromEntries(
+          Object.entries(item as Record<string, unknown>).sort(([a], [b]) =>
+            a < b ? -1 : a > b ? 1 : 0,
+          ),
+        )
+      : item,
+  );
+}
 
 function refKey(location: EntryLocation | null, traitId: string | null) {
   return location && traitId ? `${location}/${traitId}` : null;
@@ -127,6 +141,23 @@ function useCuratorEntry(selected: EntryRef | null) {
       ? detail
       : null;
 
+  // Unsaved means different from the saved file: typing a field back to
+  // what it was leaves nothing to save.
+  const savedJson = useMemo(
+    () =>
+      current
+        ? stableJson(
+            current.draft ? normalizeDraft(current.draft) : current.entry,
+          )
+        : '',
+    [current],
+  );
+  const editedJson = useMemo(
+    () => (isDirty ? stableJson(manual ?? draft) : ''),
+    [isDirty, manual, draft],
+  );
+  const changed = isDirty && editedJson !== savedJson;
+
   const updateDraft = useCallback((update: EntryUpdate) => {
     editsRef.current += 1;
     setDraft((value) => (value ? update(value) : value));
@@ -201,7 +232,7 @@ function useCuratorEntry(selected: EntryRef | null) {
     detail: current,
     draft: current ? draft : null,
     manual: current ? manual : null,
-    isDirty: current ? isDirty : false,
+    isDirty: current ? changed : false,
     errorMessage,
     isLoading,
     isSaving,

@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useActiveRuns } from '../../context/ActiveRunsContext';
 import {
   adoptRunDraft,
+  deleteRun,
   fetchCuratorRuns,
   fetchRun,
   fetchRunDraft,
@@ -39,6 +40,10 @@ type Props = {
   traitId: string;
   // provenance.run_id of the trait's current draft file (drafts folder), or null
   inUseRunId: string | null;
+  // The run the trait's approved catalog entry was drafted by, or null.
+  approvedRunId: string | null;
+  // Whether drafts/<trait>.json exists ("Use this draft" replaces it).
+  hasDraftFile: boolean;
   models: ModelInfo[];
   // a run/redraft finished or "Use this draft" happened: lists and the open entry reload
   onChanged: () => void;
@@ -102,21 +107,91 @@ function errorText(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
-// One run's draft as plain text, so two runs can be read side by side.
-function DraftColumn({ run, entry }: { run: RunSummary; entry: TraitEntry }) {
+// The seed a run used, in one line per part.
+function seedLines(run: RunSummary) {
+  const seed = run.seed;
+  if (!seed) {
+    return [];
+  }
+  const rsids = seed.rsids ?? [];
+  const phrases = seed.phenotype_terms ?? [];
+  const pmids = seed.pmids ?? [];
+  const effect = seed.effect;
+  const results = effect?.results;
+  return [
+    rsids.length > 0 ? `Markers: ${rsids.join(', ')}` : '',
+    effect
+      ? `Effect allele: ${effect.rsid} ${effect.allele}` +
+        (results
+          ? ` (none: ${results.no_copies.label}, one: ${results.one_copy.label}, two: ${results.two_copies.label})`
+          : '')
+      : '',
+    phrases.length > 0 ? `Trait phrases: ${phrases.join(', ')}` : '',
+    pmids.length > 0 ? `Must-read papers: ${pmids.join(', ')}` : '',
+    run.limit ? `Up to ${run.limit} papers per search` : '',
+  ].filter(Boolean);
+}
+
+// One run's draft as plain text, so two runs can be read side by side: the
+// run's facts as badges on top, then its seed and its text.
+function DraftColumn({
+  run,
+  entry,
+  modelName,
+  approved,
+  inUse,
+}: {
+  run: RunSummary;
+  entry: TraitEntry;
+  modelName: string | null;
+  approved: boolean;
+  inUse: boolean;
+}) {
   const outcomes =
     'outcomes' in entry.interpretation
       ? Object.entries(entry.interpretation.outcomes)
       : [];
+  const badge = statusBadges[run.status ?? 'ok'];
+  const seed = seedLines(run);
 
   return (
     <div className="ui-panel-subtle min-w-0 md:ui-scroll-area md:max-h-[36rem]">
-      <p className="ui-eyebrow">{run.model ?? 'template'}</p>
-      <p className="ui-detail-note wrap-anywhere">
-        {plainDate(run.started_at)} · {countOf(run.sections, 'section')} ·{' '}
-        {duration(run.seconds)}
-        {metricsLine(run) ? ` · ${metricsLine(run)}` : ''}
-      </p>
+      <div className="flex flex-wrap items-center gap-2xs">
+        <span className="ui-badge">
+          {modelName ?? run.model ?? 'template text'}
+        </span>
+        <span className={`ui-result-badge ${badge.className}`}>
+          {badge.label}
+        </span>
+        {approved ? (
+          <span className="ui-result-badge ui-badge-success">Approved</span>
+        ) : null}
+        {inUse ? (
+          <span className="ui-result-badge ui-badge-success">In use</span>
+        ) : null}
+      </div>
+      <div className="mt-2xs flex flex-wrap gap-2xs">
+        <span className="ui-pill text-xs">{plainDate(run.started_at)}</span>
+        <span className="ui-pill text-xs">{duration(run.seconds)}</span>
+        <span className="ui-pill text-xs">
+          {countOf(run.sections, 'section')}
+        </span>
+      </div>
+      {metricsLine(run) ? (
+        <p className="ui-detail-note mt-2xs wrap-anywhere">
+          {metricsLine(run)}
+        </p>
+      ) : null}
+      {seed.length > 0 ? (
+        <details className="ui-fold mt-xs text-sm">
+          <summary className="text-content-subtle">Seed of this run</summary>
+          {seed.map((line) => (
+            <p key={line} className="ui-detail-note wrap-anywhere">
+              {line}
+            </p>
+          ))}
+        </details>
+      ) : null}
       <p className="ui-item-body mt-sm">{entry.texts.description}</p>
       {outcomes.map(([key, outcome]) => (
         <p key={key} className="ui-detail-note mt-2xs">
@@ -265,6 +340,7 @@ type CardProps = {
   // The model's name as the model list gives it ("Qwen 2.5 7B"), or null.
   modelName: string | null;
   inUse: boolean;
+  approved: boolean;
   compared: boolean;
   // Unfolded: its steps, checks and notes show.
   open: boolean;
@@ -275,6 +351,7 @@ type CardProps = {
   onRedraft: () => void;
   onAdopt: () => void;
   onCompare: () => void;
+  onDelete: () => void;
 };
 
 // One saved run, folded to a line; unfolded it reads its record (again every
@@ -283,6 +360,7 @@ function RunCard({
   run,
   modelName,
   inUse,
+  approved,
   compared,
   open,
   onToggle,
@@ -291,6 +369,7 @@ function RunCard({
   onRedraft,
   onAdopt,
   onCompare,
+  onDelete,
 }: CardProps) {
   const bodyId = useId();
   const { runs, cancel } = useActiveRuns();
@@ -408,6 +487,11 @@ function RunCard({
               <span className={`ui-result-badge ${badge.className}`}>
                 {badge.label}
               </span>
+              {approved ? (
+                <span className="ui-result-badge ui-badge-success">
+                  Approved
+                </span>
+              ) : null}
               {inUse ? (
                 <span className="ui-result-badge ui-badge-success">In use</span>
               ) : null}
@@ -459,14 +543,33 @@ function RunCard({
           >
             Use this draft
           </Button>
-          <Checkbox
-            checked={compared}
-            onChange={onCompare}
-            disabled={!run.has_draft}
-            label="Compare"
-            ariaLabel={`Compare run ${run.run_id}`}
-            tooltip="Show this run's draft next to another one."
-          />
+          {/* Two drafts side by side need a wide screen. */}
+          <span className="hidden lg:inline-flex">
+            <Checkbox
+              checked={compared}
+              onChange={onCompare}
+              disabled={!run.has_draft}
+              label="Compare"
+              ariaLabel={`Compare run ${run.run_id}`}
+              tooltip="Show this run's draft next to another one."
+            />
+          </span>
+          {!running ? (
+            <Button
+              variant="danger"
+              disabled={busy || approved}
+              title={
+                approved
+                  ? 'This run drafted the approved entry; it stays as its record'
+                  : busy
+                    ? 'wait for the action in progress'
+                    : 'Delete this run for good'
+              }
+              onClick={onDelete}
+            >
+              Delete
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -496,6 +599,8 @@ function RunCard({
 function RunsPanel({
   traitId,
   inUseRunId,
+  approvedRunId,
+  hasDraftFile,
   models,
   onChanged,
   onAdopted,
@@ -506,7 +611,6 @@ function RunsPanel({
   // null until the curator picks one: then the default model is shown.
   const [chosenModel, setChosenModel] = useState<string | null>(null);
   const modelId = chosenModel ?? firstUsableModel(models) ?? TEMPLATE_ONLY;
-  const [overwrite, setOverwrite] = useState(false);
   const [compared, setCompared] = useState<string[]>([]);
   // The unfolded run cards; a run started here unfolds when it ends.
   const [openRuns, setOpenRuns] = useState<string[]>([]);
@@ -584,7 +688,8 @@ function RunsPanel({
           trait: traitId,
           use_llm: modelId !== TEMPLATE_ONLY,
           model_id: modelId || null,
-          overwrite,
+          // The new draft stays in its run: "Use this draft" adopts it.
+          overwrite: false,
           limit: SOURCE_LIMIT,
         });
         refresh(); // the header pill shows the run while it goes
@@ -634,10 +739,12 @@ function RunsPanel({
   }
 
   function adopt(run: RunSummary) {
-    const replace = window.confirm(
-      `Replace drafts/${traitId}.json with the draft of run ${run.run_id}? ` +
-        'Edits saved to that file are lost.',
-    );
+    const replace =
+      !hasDraftFile ||
+      window.confirm(
+        `Replace drafts/${traitId}.json with the draft of run ${run.run_id}? ` +
+          'Edits saved to that file are lost.',
+      );
     if (!replace) {
       return;
     }
@@ -651,6 +758,25 @@ function RunsPanel({
     );
   }
 
+  function remove(run: RunSummary) {
+    if (
+      !window.confirm(
+        `Delete run ${run.run_id} for good? Its research and draft go with it.`,
+      )
+    ) {
+      return;
+    }
+    void act(
+      `delete ${run.run_id}`,
+      async () => {
+        await deleteRun(run.run_id);
+        setCompared((ticked) => ticked.filter((id) => id !== run.run_id));
+        return `Run ${run.run_id} was deleted.`;
+      },
+      () => undefined,
+    );
+  }
+
   const comparedRuns = compared
     .map((runId) => runs.find((run) => run.run_id === runId))
     .filter((run): run is RunSummary => Boolean(run));
@@ -660,29 +786,23 @@ function RunsPanel({
       <p className="ui-eyebrow">runs</p>
       <h3 className="ui-section-title">Runs of this trait</h3>
       <p className="ui-item-body">
-        Run again searches the sources afresh with the trait&apos;s current
-        seed. A redraft reads the saved research of its run, so models are
-        compared on the same input. Neither replaces the trait&apos;s draft
-        unless you say so: Overwrite for a new run, &quot;Use this draft&quot;
-        for any run. Tick Compare on two runs to read them side by side, above
-        the list.
+        Run again searches the sources afresh with the trait&apos;s seed (the
+        Seed tab). A redraft reads the saved research of its run, so models are
+        compared on the same input. Neither replaces the trait&apos;s draft:
+        &quot;Use this draft&quot; does, for any run. Only finished runs are
+        kept.
       </p>
 
-      <div className="mt-md grid max-w-[36rem] gap-sm">
-        <ModelSelect
-          models={models}
-          value={modelId}
-          onChange={setChosenModel}
-          disabled={Boolean(busy)}
-        />
-        <Checkbox
-          checked={overwrite}
-          onChange={setOverwrite}
-          disabled={Boolean(busy)}
-          label="Overwrite an existing draft"
-          tooltip="Replace the trait's current draft file with the new one. Off: the new draft stays in its run folder."
-        />
-        <div className="flex flex-wrap items-center gap-sm">
+      <div className="mt-md grid gap-sm">
+        <div className="flex flex-wrap items-start gap-sm">
+          <div className="w-full sm:w-auto sm:min-w-[16rem]">
+            <ModelSelect
+              models={models}
+              value={modelId}
+              onChange={setChosenModel}
+              disabled={Boolean(busy)}
+            />
+          </div>
           <Button
             disabled={Boolean(busy) || Boolean(runBlocked)}
             title={
@@ -718,7 +838,7 @@ function RunsPanel({
       ) : null}
 
       {comparedRuns.length > 0 ? (
-        <div className="mt-md">
+        <div className="mt-md hidden lg:block">
           <p className="ui-detail-note">
             Two runs at a time: ticking a third replaces the older one.
           </p>
@@ -729,6 +849,9 @@ function RunsPanel({
                   key={run.run_id}
                   run={run}
                   entry={drafts[run.run_id]}
+                  modelName={modelLabel(models, run.model)}
+                  approved={run.run_id === approvedRunId}
+                  inUse={run.run_id === inUseRunId}
                 />
               ) : (
                 <p key={run.run_id} className="ui-detail-note">
@@ -747,6 +870,7 @@ function RunsPanel({
             run={run}
             modelName={modelLabel(models, run.model)}
             inUse={run.run_id === inUseRunId}
+            approved={run.run_id === approvedRunId}
             compared={compared.includes(run.run_id)}
             open={openRuns.includes(run.run_id)}
             onToggle={() =>
@@ -761,6 +885,7 @@ function RunsPanel({
             onRedraft={() => redraft(run)}
             onAdopt={() => adopt(run)}
             onCompare={() => toggleCompare(run.run_id)}
+            onDelete={() => remove(run)}
           />
         ))}
         {runs.length === 0 ? (
