@@ -10,6 +10,7 @@ import EntryEvidencePanel, {
   type ShownEvidence,
 } from '../components/curator/EntryEvidence';
 import EntryList from '../components/curator/EntryList';
+import EvidenceModal from '../components/curator/EvidenceModal';
 import EntryStateBadge from '../components/curator/EntryStateBadge';
 import ManualEditor from '../components/curator/ManualEditor';
 import NewManualDraft from '../components/curator/NewManualDraft';
@@ -21,6 +22,7 @@ import RunsPanel from '../components/curator/RunsPanel';
 import SeedForm from '../components/curator/SeedForm';
 import WorkBar from '../components/curator/WorkBar';
 import { useActiveRuns } from '../context/ActiveRunsContext';
+import { useConfirm } from '../context/ConfirmContext';
 import {
   EvidenceJumpContext,
   SavedVersionContext,
@@ -52,6 +54,7 @@ import type {
 import { formatCatalogLabel } from '../utils/formatLabels';
 import { modelLabel } from '../utils/models';
 import { countOf, plainDate, projectPath } from '../utils/runs';
+import { withoutFinding, withPlace } from '../utils/entryFields';
 import { scrollToEvidence } from '../utils/evidence';
 import { useMediaQuery } from '../utils/screen';
 
@@ -93,6 +96,7 @@ function message(error: unknown, fallback: string) {
 // Unsaved edits survive neither a reload or closed tab (beforeunload) nor a
 // link to another page of the app (the router blocker); both ask first.
 function useLeaveGuard(isDirty: boolean) {
+  const ask = useConfirm();
   useEffect(() => {
     if (!isDirty) {
       return undefined;
@@ -115,12 +119,14 @@ function useLeaveGuard(isDirty: boolean) {
       return;
     }
 
-    if (window.confirm(`You are leaving the curator. ${DISCARD_PROMPT}`)) {
-      blocker.proceed();
-    } else {
-      blocker.reset();
-    }
-  }, [blocker]);
+    void ask({
+      title: 'Leave the curator?',
+      message: 'Your unsaved edits are lost.',
+      confirmLabel: 'Leave',
+      cancelLabel: 'Stay',
+      danger: true,
+    }).then((leave) => (leave ? blocker.proceed?.() : blocker.reset?.()));
+  }, [blocker, ask]);
 }
 
 function catalogOf(summary: EntrySummary): CatalogName {
@@ -149,10 +155,10 @@ function CuratorWorkbench({
   const isXl = useMediaQuery('(min-width: 1280px)');
   const besides = sideBySide && isXl;
   const [previewView, setPreviewView] = useState<PreviewView>('trait');
-  // The heading of the preview section at the top of the screen.
-  const [previewSection, setPreviewSection] = useState('');
   // A source or finding to bring into view once the Evidence tab is shown.
   const [evidenceTarget, setEvidenceTarget] = useState<string | null>(null);
+  // A source or finding shown over the editor or the preview.
+  const [evidenceShown, setEvidenceShown] = useState<string | null>(null);
   const [approval, setApproval] = useState<Approval>(idleApproval);
   const [notice, setNotice] = useState('');
   // Each new form or opened entry gets a number: a "New manual draft" or a
@@ -178,11 +184,10 @@ function CuratorWorkbench({
   const [draftRun, setDraftRun] = useState<RunSummary | null>(null);
   // Unsaved changes in the seed form on screen (the Seed tab or a new trait).
   const [seedDirty, setSeedDirty] = useState(false);
-  // The Seed tab shows the seed of the entry's run, or the saved seed.
-  const [seedSource, setSeedSource] = useState<'run' | 'saved'>('run');
   // A run started from the Seed tab, while it goes.
   const [seedRun, setSeedRun] = useState(false);
   const entry = useCuratorEntry(selected);
+  const ask = useConfirm();
   const detail = entry.detail;
   const isManual = Boolean(entry.manual);
   const tabIdPrefix = useId();
@@ -227,17 +232,31 @@ function CuratorWorkbench({
 
   // Every way of leaving the open entry or form asks first when it has
   // unsaved edits.
-  function leaveEntry() {
-    return !hasUnsaved || window.confirm(DISCARD_PROMPT);
+  async function leaveEntry() {
+    return (
+      !hasUnsaved ||
+      ask({
+        title: DISCARD_PROMPT,
+        message: 'They are not saved anywhere.',
+        confirmLabel: 'Discard',
+        cancelLabel: 'Keep editing',
+        danger: true,
+      })
+    );
   }
 
   // The seed form lives in its tab only: leaving the tab drops its changes.
-  function changeTab(next: Tab) {
+  async function changeTab(next: Tab) {
     if (
       shownTab === 'seed' &&
       next !== 'seed' &&
       seedDirty &&
-      !window.confirm(DISCARD_SEED_PROMPT)
+      !(await ask({
+        title: DISCARD_SEED_PROMPT,
+        confirmLabel: 'Discard',
+        cancelLabel: 'Keep editing',
+        danger: true,
+      }))
     ) {
       return;
     }
@@ -246,13 +265,20 @@ function CuratorWorkbench({
 
   // A finding or source named somewhere (a link, a chip, a warning): its row
   // in the Evidence tab.
+  // Over the page while editing or previewing, so the review goes on where
+  // it was; in the Evidence tab its row scrolls into view.
   function showEvidence(id: string) {
     if (shownTab === 'evidence') {
       scrollToEvidence(id);
     } else {
-      changeTab('evidence');
-      setEvidenceTarget(id);
+      setEvidenceShown(id);
     }
+  }
+
+  function openEvidenceTab(id: string) {
+    setEvidenceShown(null);
+    void changeTab('evidence');
+    setEvidenceTarget(id);
   }
 
   useEffect(() => {
@@ -267,10 +293,14 @@ function CuratorWorkbench({
   }, [shownTab, evidenceTarget]);
 
   // "Discard": back to the saved file. The reload starts the editor afresh.
-  function discardEdits() {
-    if (
-      window.confirm(`${DISCARD_PROMPT} The entry goes back to the saved file.`)
-    ) {
+  async function discardEdits() {
+    const yes = await ask({
+      title: DISCARD_PROMPT,
+      message: 'The entry goes back to the saved file.',
+      confirmLabel: 'Discard',
+      danger: true,
+    });
+    if (yes) {
       setApproval(idleApproval);
       void entry.reload();
     }
@@ -289,7 +319,6 @@ function CuratorWorkbench({
     nextForm();
     setApproval(idleApproval);
     setFirstPass({ isTaking: false, message: '', taken: false });
-    setSeedSource('run');
     setMode('entry');
     setSelected(ref);
     if (nextTab) {
@@ -298,16 +327,16 @@ function CuratorWorkbench({
     scrollToWorkspace();
   }
 
-  function selectEntry(summary: EntrySummary) {
-    if (!leaveEntry()) {
+  async function selectEntry(summary: EntrySummary) {
+    if (!(await leaveEntry())) {
       return false;
     }
     open({ location: summary.location, traitId: summary.trait_id });
     return true;
   }
 
-  function startNew(next: Mode) {
-    if (!leaveEntry()) {
+  async function startNew(next: Mode) {
+    if (!(await leaveEntry())) {
       return;
     }
     nextForm();
@@ -317,12 +346,15 @@ function CuratorWorkbench({
   }
 
   // After a refused save or approval: show the version now on disk.
-  function reloadEntry() {
+  async function reloadEntry() {
     if (
       entry.isDirty &&
-      !window.confirm(
-        `Reloading shows the file as it is now. ${DISCARD_PROMPT}`,
-      )
+      !(await ask({
+        title: 'Reload the entry?',
+        message: `It shows the file as it is now. ${DISCARD_PROMPT}`,
+        confirmLabel: 'Reload',
+        danger: true,
+      }))
     ) {
       return;
     }
@@ -338,9 +370,9 @@ function CuratorWorkbench({
 
   // The page as it is now, for the effects below: they run on their own
   // triggers only, never because a callback or a flag was re-created.
-  const latest = useRef({ isDirty: hasUnsaved, open, refreshLists });
+  const latest = useRef({ isDirty: hasUnsaved, open, refreshLists, ask });
   useEffect(() => {
-    latest.current = { isDirty: hasUnsaved, open, refreshLists };
+    latest.current = { isDirty: hasUnsaved, open, refreshLists, ask };
   });
 
   // "Open" from the running indicator: ?open=<trait id> selects that trait's
@@ -356,11 +388,25 @@ function CuratorWorkbench({
         (item) => item.trait_id === openId && item.location === 'drafts',
       ) ?? entries.entries.find((item) => item.trait_id === openId);
     setSearchParams({}, { replace: true });
-    if (found && (!latest.current.isDirty || window.confirm(DISCARD_PROMPT))) {
+    if (!found) {
+      return;
+    }
+    const go = () =>
       latest.current.open(
         { location: found.location, traitId: found.trait_id },
         openTab,
       );
+    if (!latest.current.isDirty) {
+      go();
+    } else {
+      void latest.current
+        .ask({
+          title: DISCARD_PROMPT,
+          confirmLabel: 'Discard',
+          cancelLabel: 'Keep editing',
+          danger: true,
+        })
+        .then((yes) => yes && go());
     }
   }, [openId, openTab, entries.isLoading, entries.entries, setSearchParams]);
 
@@ -412,9 +458,12 @@ function CuratorWorkbench({
       );
     if (
       replaces &&
-      !window.confirm(
-        `The ${catalog} catalog already has ${source.trait_id}. Replace that approved file with this entry?`,
-      )
+      !(await ask({
+        title: `Replace the approved ${source.trait_id}?`,
+        message: `The ${catalog} catalog already has it. Approving puts this entry in its place.`,
+        confirmLabel: 'Replace it',
+        danger: true,
+      }))
     ) {
       return;
     }
@@ -463,13 +512,15 @@ function CuratorWorkbench({
   async function handleDelete(target: EntrySummary, sha256: string) {
     const { trait_id: id, name } = target;
     const broken = !detail;
-    if (
-      !window.confirm(
-        `Delete the draft of “${name}” (drafts/${id}.json) for good? There is no trash folder.${
-          entry.isDirty ? ' Your unsaved edits go with it.' : ''
-        }`,
-      )
-    ) {
+    const yes = await ask({
+      title: `Delete the draft of “${name}”?`,
+      message: `drafts/${id}.json is removed for good; there is no trash folder.${
+        entry.isDirty ? ' Your unsaved edits go with it.' : ''
+      }`,
+      confirmLabel: 'Delete draft',
+      danger: true,
+    });
+    if (!yes) {
       return;
     }
     try {
@@ -516,11 +567,12 @@ function CuratorWorkbench({
     id: string,
     name: string,
     category: TraitCategory,
+    results: number,
   ) {
     const form = formRef.current;
     setCreating({ formId: form, isBusy: true, error: '' });
     try {
-      await createManualDraft({ trait_id: id, name, category });
+      await createManualDraft({ trait_id: id, name, category, results });
       refreshLists();
       setCreating({ formId: form, isBusy: false, error: '' });
       if (formRef.current === form) {
@@ -643,50 +695,9 @@ function CuratorWorkbench({
     ? (modelLabel(models.models, run.model) ??
       (run.drafter === 'template' ? 'template text' : ''))
     : '';
-  // The Seed tab: the seed this entry's run used, unless the curator asks
-  // for the one saved since.
-  const runSeed =
-    run?.seed && run.seed.trait_id === detail?.summary.trait_id
-      ? run.seed
-      : null;
-  const seedOfTrait =
-    seedSource === 'run' && runSeed ? runSeed : (savedSeed ?? null);
-  const seedChanged =
-    runSeed !== null &&
-    savedSeed !== null &&
-    JSON.stringify(runSeed) !== JSON.stringify(savedSeed);
-  const seedOrigin = runSeed ? (
-    <span className="flex flex-wrap items-center gap-2xs">
-      {seedSource === 'run' ? (
-        <>
-          Seed of the run of {runDate}
-          {runWriter ? ` · ${runWriter}` : ''}.
-          {seedChanged ? (
-            <button
-              type="button"
-              className="ui-link"
-              onClick={() => setSeedSource('saved')}
-            >
-              Show the seed saved since
-            </button>
-          ) : null}
-        </>
-      ) : (
-        <>
-          The seed as saved now (changed since the run).
-          <button
-            type="button"
-            className="ui-link"
-            onClick={() => setSeedSource('run')}
-          >
-            Show the seed of the run
-          </button>
-        </>
-      )}
-    </span>
-  ) : detail?.summary.run_id ? (
-    'The seed as saved now: the run of this draft kept no copy of its seed.'
-  ) : null;
+  // The Seed tab: the seed the next run starts from (each run's own seed
+  // shows on its card in the Runs tab).
+  const seedOfTrait = savedSeed ?? null;
   // The run that drafted the approved pipeline entry of the trait.
   const approvedRunId =
     entries.entries.find(
@@ -778,10 +789,13 @@ function CuratorWorkbench({
             <h1 className="ui-detail-title">Curate trait entries.</h1>
           </div>
           <div className="flex flex-wrap gap-sm">
-            <Button onClick={() => startNew('new-pipeline')}>
+            <Button onClick={() => void startNew('new-pipeline')}>
               New pipeline trait
             </Button>
-            <Button variant="secondary" onClick={() => startNew('new-manual')}>
+            <Button
+              variant="secondary"
+              onClick={() => void startNew('new-manual')}
+            >
               New manual draft
             </Button>
           </div>
@@ -827,6 +841,7 @@ function CuratorWorkbench({
           isLoading={entries.isLoading}
           errorMessage={entries.errorMessage}
           onSelect={selectEntry}
+          onReload={() => void entries.reload()}
         />
 
         <div
@@ -870,8 +885,8 @@ function CuratorWorkbench({
                 .map((item) => item.trait_id)}
               isCreating={creating.formId === formId && creating.isBusy}
               errorMessage={creating.formId === formId ? creating.error : ''}
-              onCreate={(id, name, category) =>
-                void handleCreateManual(id, name, category)
+              onCreate={(id, name, category, results) =>
+                void handleCreateManual(id, name, category, results)
               }
             />
           ) : !selected ? (
@@ -906,7 +921,7 @@ function CuratorWorkbench({
           ) : (
             <>
               <section className="ui-panel p-md sm:p-lg">
-                <div className="lg:flex lg:items-start lg:justify-between lg:gap-md">
+                <div className="sm:flex sm:items-start sm:justify-between sm:gap-md">
                   <div className="min-w-0">
                     <p className="ui-eyebrow wrap-anywhere">
                       {detail.summary.location} / {detail.summary.trait_id}
@@ -915,8 +930,8 @@ function CuratorWorkbench({
                       {detail.summary.name}
                     </h2>
                   </div>
-                  <div className="min-w-0 lg:mt-2xs lg:max-w-[50%] lg:text-right">
-                    <div className="mt-2xs flex flex-wrap items-center gap-2xs lg:mt-0 lg:justify-end">
+                  <div className="min-w-0 sm:mt-2xs sm:max-w-[50%] sm:text-right">
+                    <div className="mt-2xs flex flex-wrap items-center gap-2xs sm:mt-0 sm:justify-end">
                       <span className="ui-badge">
                         {formatCatalogLabel(catalogOf(detail.summary))}
                       </span>
@@ -1020,11 +1035,6 @@ function CuratorWorkbench({
                 {shownTab === 'preview' ? (
                   <>
                     <PreviewSwitch view={previewView} onView={setPreviewView} />
-                    {previewSection ? (
-                      <span className="ui-detail-note min-w-0 truncate">
-                        Viewing: {previewSection}
-                      </span>
-                    ) : null}
                   </>
                 ) : null}
                 {shownTab === 'edit' ? (
@@ -1055,7 +1065,6 @@ function CuratorWorkbench({
                       view={previewView}
                       onView={setPreviewView}
                       showSwitch={false}
-                      onSection={setPreviewSection}
                     />
                   ) : null}
 
@@ -1079,10 +1088,9 @@ function CuratorWorkbench({
 
                   {shownTab === 'seed' && seedOfTrait ? (
                     <SeedForm
-                      key={`${seedOfTrait.trait_id}-${seed.seeds.length}-${seedSource}-${runSeed ? 1 : 0}`}
+                      key={`${seedOfTrait.trait_id}-${JSON.stringify(seedOfTrait).length}-${seed.seeds.length}`}
                       mode="trait"
                       initial={seedOfTrait}
-                      origin={seedOrigin}
                       seeds={seed.seeds}
                       models={models.models}
                       discovery={seed.discovery}
@@ -1105,6 +1113,24 @@ function CuratorWorkbench({
                           ? undefined
                           : 'Single papers, studies and marker records the pipeline found in the GWAS Catalog, Europe PMC and dbSNP.'
                       }
+                      onEditPlace={(id, place) =>
+                        entry.manual
+                          ? entry.updateManual((current) =>
+                              withPlace(current, id, place),
+                            )
+                          : entry.updateDraft((current) =>
+                              withPlace(current, id, place),
+                            )
+                      }
+                      onDeletePlace={(id) =>
+                        entry.manual
+                          ? entry.updateManual((current) =>
+                              withoutFinding(current, id),
+                            )
+                          : entry.updateDraft((current) =>
+                              withoutFinding(current, id),
+                            )
+                      }
                     />
                   ) : null}
 
@@ -1115,6 +1141,12 @@ function CuratorWorkbench({
                       inUseRunId={draftRunId ?? null}
                       approvedRunId={approvedRunId}
                       hasDraftFile={hasDraftFile}
+                      currentSeed={
+                        seed.seeds.find(
+                          (item) => item.trait_id === detail.summary.trait_id,
+                        ) ?? null
+                      }
+                      onUseSeed={(runSeed) => seed.save(runSeed, [])}
                       models={models.models}
                       onChanged={() => {
                         refreshLists();
@@ -1132,6 +1164,14 @@ function CuratorWorkbench({
                     />
                   ) : null}
                 </div>
+                {evidenceShown && evidence ? (
+                  <EvidenceModal
+                    evidence={evidence}
+                    id={evidenceShown}
+                    onClose={() => setEvidenceShown(null)}
+                    onOpenTab={() => openEvidenceTab(evidenceShown)}
+                  />
+                ) : null}
               </EvidenceJumpContext.Provider>
             </>
           )}

@@ -71,9 +71,28 @@ button {
   cursor: pointer;
 }
 
-/* The curator's "Preview beside": the public pages sit in a narrow column
-   there, so the layouts that open up by screen width stay in one column. */
-.curator-preview-column
-  :is(.ui-detail-hero-layout, .ui-section-content-grid, .lg\:grid-cols-2) {
-  grid-template-columns: minmax(0, 1fr);
+/* The curator's preview: the public pages sit in a column narrower than the
+   screen (next to the entry list, or beside the editor), so the layouts that
+   open up by screen width follow the column's width instead. */
+.curator-preview {
+  container-type: inline-size;
+}
+
+@container (max-width: 52rem) {
+  .curator-preview
+    :is(
+      .ui-detail-hero-layout,
+      .ui-section-content-grid,
+      .lg\:grid-cols-2,
+      .md\:grid-cols-2,
+      .md\:grid-cols-3,
+      .sm\:grid-cols-2
+    ) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.curator-preview :is(.ui-panel, .ui-panel-gradient, .ui-card-static) {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

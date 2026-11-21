@@ -18,7 +18,12 @@ type Props = {
   takenIds: string[];
   isCreating: boolean;
   errorMessage: string;
-  onCreate: (traitId: string, name: string, category: TraitCategory) => void;
+  onCreate: (
+    traitId: string,
+    name: string,
+    category: TraitCategory,
+    results: number,
+  ) => void;
 };
 
 // Starts an empty manual draft: the curator then writes every field in the
@@ -34,6 +39,8 @@ function NewManualDraft({
   // Null while the id follows the name.
   const [typedId, setTypedId] = useState<string | null>(null);
   const [category, setCategory] = useState<TraitCategory>('appearance');
+  // Chosen once: the editor offers no way to add or remove a result.
+  const [results, setResults] = useState<'2' | '3'>('2');
   const traitId = typedId ?? (name.trim() ? slugify(name) : '');
   const taken = takenIds.includes(traitId);
   const valid = /^[a-z0-9_]+$/.test(traitId);
@@ -41,7 +48,7 @@ function NewManualDraft({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (name.trim() && valid && !taken && !isCreating) {
-      onCreate(traitId, name.trim(), category);
+      onCreate(traitId, name.trim(), category, Number(results));
     }
   }
 
@@ -86,6 +93,26 @@ function NewManualDraft({
               label: capitalize(value),
             }))}
           />
+        </div>
+        <div className="ui-filter-label">
+          <label htmlFor={`${ids}-results`}>Results</label>
+          <Dropdown
+            id={`${ids}-results`}
+            value={results}
+            onChange={setResults}
+            options={[
+              { value: '2', label: '2 results (one copy reads like one side)' },
+              {
+                value: '3',
+                label: '3 results (no copies, one copy, two copies)',
+              },
+            ]}
+          />
+          <p className="ui-detail-note font-normal">
+            Fixed once the draft exists, as in the pipeline: one result per
+            number of copies at most. A &ldquo;couldn&rsquo;t read your
+            DNA&rdquo; result comes on top.
+          </p>
         </div>
       </div>
       {traitId && !valid ? (

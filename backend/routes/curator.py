@@ -128,7 +128,12 @@ async def create_draft(body: NewDraftRequest) -> EntryDetail:
     """A new, empty manual draft; 409 when the trait already has a draft."""
     try:
         return await run_in_threadpool(
-            curator.create_draft, _paths(), body.trait_id, body.name, body.category
+            curator.create_draft,
+            _paths(),
+            body.trait_id,
+            body.name,
+            body.category,
+            body.results,
         )
     except curator.CuratorError as error:
         raise _http_error(error) from error

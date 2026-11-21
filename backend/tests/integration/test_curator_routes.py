@@ -1151,10 +1151,19 @@ def test_a_manual_draft_is_started_saved_half_written_and_approved_when_done(
     detail = created.json()
     assert detail["entry"] is None and detail["preview"] is None
     assert detail["draft"]["provenance"]["method"] == "manual"
-    assert "unavailable" in detail["draft"]["interpretation"]["outcomes"]
+    outcomes = detail["draft"]["interpretation"]["outcomes"]
+    assert list(outcomes) == ["result_1", "result_2", "unavailable"]
     paths = {item["path"] for item in detail["missing"]}
     assert "texts.layers.simple" in paths and "texts.description" in paths
     assert client.post("/curator/entries/drafts", json=body).status_code == 409
+    three = {**body, "trait_id": "earwax_three", "results": 3}
+    created = client.post("/curator/entries/drafts", json=three)
+    assert created.status_code == 201, created.text
+    outcomes = created.json()["draft"]["interpretation"]["outcomes"]
+    assert len(outcomes) == 4, "three results and the unavailable one"
+    for refused in (1, 4):
+        wrong = {**body, "trait_id": "earwax_wrong", "results": refused}
+        assert client.post("/curator/entries/drafts", json=wrong).status_code == 422
 
     listing = {e["trait_id"]: e for e in client.get("/curator/entries").json()}
     assert listing["earwax_type"]["state"] == "draft"

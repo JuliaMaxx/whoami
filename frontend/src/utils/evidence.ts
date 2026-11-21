@@ -5,6 +5,6 @@ export function scrollToEvidence(id: string) {
     return;
   }
   row.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  row.classList.add('ring-2', 'ring-brand');
-  window.setTimeout(() => row.classList.remove('ring-2', 'ring-brand'), 1800);
+  row.classList.add('ring-2', 'ring-inset', 'ring-brand');
+  window.setTimeout(() => row.classList.remove('ring-2', 'ring-inset', 'ring-brand'), 1800);
 }

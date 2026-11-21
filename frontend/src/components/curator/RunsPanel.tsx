@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { useActiveRuns } from '../../context/ActiveRunsContext';
+import { useConfirm } from '../../context/ConfirmContext';
 import {
   adoptRunDraft,
   deleteRun,
@@ -16,6 +17,7 @@ import type {
   RunRecord,
   RunStatus,
   RunSummary,
+  Seed,
   StepRecord,
   TraitEntry,
 } from '../../types/api';
@@ -35,6 +37,7 @@ import {
 import Button from '../Button';
 import Checkbox from '../Checkbox';
 import ModelSelect from './ModelSelect';
+import RunSeed from './RunSeed';
 
 type Props = {
   traitId: string;
@@ -44,6 +47,10 @@ type Props = {
   approvedRunId: string | null;
   // Whether drafts/<trait>.json exists ("Use this draft" replaces it).
   hasDraftFile: boolean;
+  // The trait's seed now (the Seed tab): each run's seed is compared to it.
+  currentSeed: Seed | null;
+  // Makes a run's seed the trait's seed.
+  onUseSeed: (seed: Seed) => Promise<unknown>;
   models: ModelInfo[];
   // a run/redraft finished or "Use this draft" happened: lists and the open entry reload
   onChanged: () => void;
@@ -107,31 +114,6 @@ function errorText(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
-// The seed a run used, in one line per part.
-function seedLines(run: RunSummary) {
-  const seed = run.seed;
-  if (!seed) {
-    return [];
-  }
-  const rsids = seed.rsids ?? [];
-  const phrases = seed.phenotype_terms ?? [];
-  const pmids = seed.pmids ?? [];
-  const effect = seed.effect;
-  const results = effect?.results;
-  return [
-    rsids.length > 0 ? `Markers: ${rsids.join(', ')}` : '',
-    effect
-      ? `Effect allele: ${effect.rsid} ${effect.allele}` +
-        (results
-          ? ` (none: ${results.no_copies.label}, one: ${results.one_copy.label}, two: ${results.two_copies.label})`
-          : '')
-      : '',
-    phrases.length > 0 ? `Trait phrases: ${phrases.join(', ')}` : '',
-    pmids.length > 0 ? `Must-read papers: ${pmids.join(', ')}` : '',
-    run.limit ? `Up to ${run.limit} papers per search` : '',
-  ].filter(Boolean);
-}
-
 // One run's draft as plain text, so two runs can be read side by side: the
 // run's facts as badges on top, then its seed and its text.
 function DraftColumn({
@@ -140,19 +122,23 @@ function DraftColumn({
   modelName,
   approved,
   inUse,
+  current,
+  against,
 }: {
   run: RunSummary;
   entry: TraitEntry;
   modelName: string | null;
   approved: boolean;
   inUse: boolean;
+  current: Seed | null;
+  // The other compared run's seed: the rows that differ are marked.
+  against: Seed | null;
 }) {
   const outcomes =
     'outcomes' in entry.interpretation
       ? Object.entries(entry.interpretation.outcomes)
       : [];
   const badge = statusBadges[run.status ?? 'ok'];
-  const seed = seedLines(run);
 
   return (
     <div className="ui-panel-subtle min-w-0 md:ui-scroll-area md:max-h-[36rem]">
@@ -182,15 +168,13 @@ function DraftColumn({
           {metricsLine(run)}
         </p>
       ) : null}
-      {seed.length > 0 ? (
-        <details className="ui-fold mt-xs text-sm">
-          <summary className="text-content-subtle">Seed of this run</summary>
-          {seed.map((line) => (
-            <p key={line} className="ui-detail-note wrap-anywhere">
-              {line}
-            </p>
-          ))}
-        </details>
+      {run.seed ? (
+        <RunSeed
+          seed={run.seed}
+          limit={run.limit}
+          current={current}
+          against={against}
+        />
       ) : null}
       <p className="ui-item-body mt-sm">{entry.texts.description}</p>
       {outcomes.map(([key, outcome]) => (
@@ -352,6 +336,8 @@ type CardProps = {
   onAdopt: () => void;
   onCompare: () => void;
   onDelete: () => void;
+  currentSeed: Seed | null;
+  onUseSeed: () => void;
 };
 
 // One saved run, folded to a line; unfolded it reads its record (again every
@@ -370,6 +356,8 @@ function RunCard({
   onAdopt,
   onCompare,
   onDelete,
+  currentSeed,
+  onUseSeed,
 }: CardProps) {
   const bodyId = useId();
   const { runs, cancel } = useActiveRuns();
@@ -573,6 +561,20 @@ function RunCard({
         </div>
       </div>
 
+      {run.seed ? (
+        <RunSeed
+          seed={run.seed}
+          limit={run.limit}
+          current={currentSeed}
+          onUse={onUseSeed}
+          busy={busy || running}
+        />
+      ) : !running ? (
+        <p className="ui-detail-note mt-sm">
+          This run kept no copy of its seed (it is older than the seed record).
+        </p>
+      ) : null}
+
       {offNotes.length > 0 ? (
         <p className="ui-detail-note mt-2xs wrap-anywhere">
           {offNotes.join(' ')}
@@ -601,10 +603,13 @@ function RunsPanel({
   inUseRunId,
   approvedRunId,
   hasDraftFile,
+  currentSeed,
+  onUseSeed,
   models,
   onChanged,
   onAdopted,
 }: Props) {
+  const ask = useConfirm();
   const { runs: activeRuns, endedCount, refresh } = useActiveRuns();
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [attempt, setAttempt] = useState(0);
@@ -738,13 +743,15 @@ function RunsPanel({
     );
   }
 
-  function adopt(run: RunSummary) {
+  async function adopt(run: RunSummary) {
     const replace =
       !hasDraftFile ||
-      window.confirm(
-        `Replace drafts/${traitId}.json with the draft of run ${run.run_id}? ` +
-          'Edits saved to that file are lost.',
-      );
+      (await ask({
+        title: 'Use the draft of this run?',
+        message: `It replaces drafts/${traitId}.json; edits saved to that file are lost.`,
+        confirmLabel: 'Use this draft',
+        danger: true,
+      }));
     if (!replace) {
       return;
     }
@@ -758,12 +765,14 @@ function RunsPanel({
     );
   }
 
-  function remove(run: RunSummary) {
-    if (
-      !window.confirm(
-        `Delete run ${run.run_id} for good? Its research and draft go with it.`,
-      )
-    ) {
+  async function remove(run: RunSummary) {
+    const yes = await ask({
+      title: 'Delete this run for good?',
+      message: `Run ${run.run_id}: its research and its draft go with it.`,
+      confirmLabel: 'Delete run',
+      danger: true,
+    });
+    if (!yes) {
       return;
     }
     void act(
@@ -772,6 +781,30 @@ function RunsPanel({
         await deleteRun(run.run_id);
         setCompared((ticked) => ticked.filter((id) => id !== run.run_id));
         return `Run ${run.run_id} was deleted.`;
+      },
+      () => undefined,
+    );
+  }
+
+  async function takeSeed(run: RunSummary) {
+    if (!run.seed) {
+      return;
+    }
+    const seed = run.seed;
+    const yes = await ask({
+      title: 'Use the seed of this run?',
+      message:
+        'It replaces the trait’s seed (the Seed tab); the next run starts from it.',
+      confirmLabel: 'Use this seed',
+    });
+    if (!yes) {
+      return;
+    }
+    void act(
+      `seed ${run.run_id}`,
+      async () => {
+        await onUseSeed(seed);
+        return `The seed of run ${run.run_id} is now the trait's seed.`;
       },
       () => undefined,
     );
@@ -787,10 +820,10 @@ function RunsPanel({
       <h3 className="ui-section-title">Runs of this trait</h3>
       <p className="ui-item-body">
         Run again searches the sources afresh with the trait&apos;s seed (the
-        Seed tab). A redraft reads the saved research of its run, so models are
-        compared on the same input. Neither replaces the trait&apos;s draft:
-        &quot;Use this draft&quot; does, for any run. Only finished runs are
-        kept.
+        Seed tab); each run below shows the seed it started from. A redraft
+        reads the saved research of its run, so models are compared on the same
+        input. Neither replaces the trait&apos;s draft: &quot;Use this
+        draft&quot; does, for any run. Only finished runs are kept.
       </p>
 
       <div className="mt-md grid gap-sm">
@@ -852,6 +885,11 @@ function RunsPanel({
                   modelName={modelLabel(models, run.model)}
                   approved={run.run_id === approvedRunId}
                   inUse={run.run_id === inUseRunId}
+                  current={currentSeed}
+                  against={
+                    comparedRuns.find((other) => other.run_id !== run.run_id)
+                      ?.seed ?? null
+                  }
                 />
               ) : (
                 <p key={run.run_id} className="ui-detail-note">
@@ -883,9 +921,11 @@ function RunsPanel({
             busy={Boolean(busy)}
             redraftBlocked={redraftBlocked}
             onRedraft={() => redraft(run)}
-            onAdopt={() => adopt(run)}
+            onAdopt={() => void adopt(run)}
             onCompare={() => toggleCompare(run.run_id)}
-            onDelete={() => remove(run)}
+            onDelete={() => void remove(run)}
+            currentSeed={currentSeed}
+            onUseSeed={() => void takeSeed(run)}
           />
         ))}
         {runs.length === 0 ? (

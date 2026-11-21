@@ -11,6 +11,18 @@ export type FieldLinks = {
   // The source an id is or belongs to (a finding's source).
   sourceOf: (id: string) => string;
   open: (path: string, label: string) => void;
+  // The links of a whole section, result or marker (its finding list).
+  openGroup: (group: GroupTarget) => void;
+};
+
+export type GroupTarget = {
+  kind: 'group';
+  // "this section", "the result “Fast”"...
+  label: string;
+  ids: string[];
+  // A marker needs at least one.
+  required: boolean;
+  onSave: (ids: string[]) => void;
 };
 
 export const FieldLinksContext = createContext<FieldLinks | null>(null);
@@ -23,7 +35,8 @@ export function useFieldLinks() {
 // field remembers its value at that moment and offers to put it back.
 export const SavedVersionContext = createContext('');
 
-// Opens the Evidence tab at one source or finding (by id).
+// Shows one source or finding (by id): over the page while editing, or at
+// its row in the Evidence tab.
 export const EvidenceJumpContext = createContext<((id: string) => void) | null>(
   null,
 );

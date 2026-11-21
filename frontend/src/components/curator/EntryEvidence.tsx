@@ -4,12 +4,16 @@ import type {
   EntryEvidence,
   Finding,
 } from '../../types/api';
-import { useContext } from 'react';
+import { useContext, useState } from 'react';
 
+import { useConfirm } from '../../context/ConfirmContext';
 import { EvidenceJumpContext } from '../../context/FieldLinksContext';
+import { isOwnPlace, type PlaceInput } from '../../utils/entryFields';
 import { scrollToEvidence } from '../../utils/evidence';
 import { countOf } from '../../utils/runs';
 import SourceLink from '../SourceLink';
+import FindingCard from './FindingCard';
+import { PlaceDialog } from './PlaceForm';
 
 // An entry's evidence, or a manual draft's (whose findings are still loose,
 // e.g. an allele not checked yet): the panel only shows them.
@@ -23,6 +27,9 @@ type Props = {
   evidence: ShownEvidence;
   // One line under the sources' heading, e.g. where they were found.
   sourcesNote?: string;
+  // Places the curator wrote ("F1"...) can be changed and deleted here.
+  onEditPlace?: (id: string, place: PlaceInput) => void;
+  onDeletePlace?: (id: string) => void;
 };
 
 function escapeRegExp(text: string) {
@@ -65,13 +72,16 @@ function Message({ text, ids }: { text: string; ids: string[] }) {
   );
 }
 
-const supportTones: Record<Finding['support'], string> = {
-  supports: 'ui-badge-success',
-  contradicts: 'ui-badge-danger',
-  context: 'border-border bg-surface-overlay text-content-subtle',
-};
-
-function EntryEvidencePanel({ checks, evidence, sourcesNote }: Props) {
+function EntryEvidencePanel({
+  checks,
+  evidence,
+  sourcesNote,
+  onEditPlace,
+  onDeletePlace,
+}: Props) {
+  const ask = useConfirm();
+  const [editing, setEditing] = useState<string | null>(null);
+  const edited = evidence.findings.find((finding) => finding.id === editing);
   const errors = checks.filter((check) => check.level === 'error');
   const warnings = checks.filter((check) => check.level === 'warning');
   // "Not linked yet" comes once per field of a manual entry: it folds into
@@ -156,69 +166,45 @@ function EntryEvidencePanel({ checks, evidence, sourcesNote }: Props) {
             {evidence.findings.map((finding) => {
               const source = sourceById.get(finding.source_id);
 
+              const own = isOwnPlace(finding.id);
               return (
-                <article
+                <FindingCard
                   key={finding.id}
                   id={`ev-${finding.id}`}
-                  className="ui-panel-subtle scroll-mt-24 ui-transition"
-                >
-                  <div className="flex flex-wrap items-center gap-2xs">
-                    <span className="ui-eyebrow">{finding.id}</span>
-                    <span
-                      className={`ui-result-badge ${supportTones[finding.support]}`}
-                    >
-                      {finding.support}
-                    </span>
-                    {source && !source.url ? (
-                      <span className="text-sm text-content">
-                        {source.name}
-                      </span>
-                    ) : source ? (
-                      <a
-                        href={source.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="ui-link text-sm"
-                      >
-                        {source.name}
-                      </a>
-                    ) : (
-                      <span className="ui-paragraph-subtle">
-                        {finding.source_id}
-                      </span>
-                    )}
-                  </div>
-                  <p className="ui-item-body text-content">
-                    {finding.statement}
-                  </p>
-                  <p className="ui-detail-note mt-2xs wrap-anywhere">
-                    {finding.locator}
-                  </p>
-                  {finding.quote ? (
-                    <blockquote className="mt-2xs border-l border-brand-line pl-sm text-sm italic leading-regular text-content-subtle">
-                      {finding.quote}
-                    </blockquote>
-                  ) : null}
-                  {finding.rsid ||
-                  finding.allele ||
-                  finding.phenotype ||
-                  finding.population ? (
-                    <div className="mt-sm flex flex-wrap gap-2xs">
-                      {finding.rsid ? (
-                        <span className="ui-pill">{finding.rsid}</span>
-                      ) : null}
-                      {finding.allele ? (
-                        <span className="ui-pill">allele {finding.allele}</span>
-                      ) : null}
-                      {finding.phenotype ? (
-                        <span className="ui-pill">{finding.phenotype}</span>
-                      ) : null}
-                      {finding.population ? (
-                        <span className="ui-pill">{finding.population}</span>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </article>
+                  finding={finding}
+                  source={source}
+                  actions={
+                    own && (onEditPlace || onDeletePlace) ? (
+                      <>
+                        {onEditPlace ? (
+                          <button
+                            type="button"
+                            className="ui-link text-xs"
+                            onClick={() => setEditing(finding.id)}
+                          >
+                            ✎ Change
+                          </button>
+                        ) : null}
+                        {onDeletePlace ? (
+                          <button
+                            type="button"
+                            className="ui-link text-xs"
+                            onClick={() =>
+                              void ask({
+                                title: 'Delete this place?',
+                                message: `${finding.id} (${finding.locator}): it is removed with every link to it.`,
+                                confirmLabel: 'Delete place',
+                                danger: true,
+                              }).then((yes) => yes && onDeletePlace(finding.id))
+                            }
+                          >
+                            🗑 Delete
+                          </button>
+                        ) : null}
+                      </>
+                    ) : null
+                  }
+                />
               );
             })}
           </div>
@@ -261,6 +247,28 @@ function EntryEvidencePanel({ checks, evidence, sourcesNote }: Props) {
           </div>
         )}
       </section>
+      {edited && onEditPlace ? (
+        <PlaceDialog
+          title={`Change ${edited.id}`}
+          sources={evidence.sources.map((source) => ({
+            id: source.id,
+            name: source.name,
+          }))}
+          initial={{
+            source_id: edited.source_id,
+            locator: edited.locator,
+            statement: edited.statement,
+            support: edited.support,
+            quote: edited.quote ?? '',
+          }}
+          saveLabel="Save the place"
+          onCancel={() => setEditing(null)}
+          onSave={(place) => {
+            onEditPlace(edited.id, place);
+            setEditing(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -9,6 +9,7 @@ import {
 import type { ActiveRunInfo } from '../types/api';
 import type { WithChildren } from '../types/react';
 import { ActiveRunsContext, type EndedRun } from './ActiveRunsContext';
+import { useConfirm } from './ConfirmContext';
 
 const POLL_MS = 5000;
 
@@ -91,6 +92,7 @@ export function ActiveRunsProvider({ children }: WithChildren) {
   }, []);
 
   // Asks first: a run takes minutes and a stopped one writes no draft.
+  const confirm = useConfirm();
   const cancel = useCallback(
     async (runId: string) => {
       const run = runs.find((item) => item.run_id === runId);
@@ -98,7 +100,13 @@ export function ActiveRunsProvider({ children }: WithChildren) {
         run?.kind === 'discover'
           ? `Stop discovering for ${run.trait_name}? Its suggestions are lost.`
           : `Stop the run of ${run?.trait_name ?? 'this trait'}? No draft is written.`;
-      if (!window.confirm(question)) {
+      const stop = await confirm({
+        title: question,
+        confirmLabel: 'Stop it',
+        cancelLabel: 'Keep running',
+        danger: true,
+      });
+      if (!stop) {
         return;
       }
       await cancelRun(runId);
@@ -108,7 +116,7 @@ export function ActiveRunsProvider({ children }: WithChildren) {
         ),
       );
     },
-    [runs],
+    [runs, confirm],
   );
 
   const dismiss = useCallback((runId: string) => {

@@ -1485,6 +1485,11 @@ export interface components {
              * @enum {string}
              */
             category: "nutrition" | "appearance" | "health" | "behavior";
+            /**
+             * Results
+             * @default 2
+             */
+            results: number;
         };
         /** Outcome */
         Outcome: {

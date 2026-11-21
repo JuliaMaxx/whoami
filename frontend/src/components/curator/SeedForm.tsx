@@ -1,10 +1,4 @@
-import {
-  type FormEvent,
-  type ReactNode,
-  useEffect,
-  useId,
-  useState,
-} from 'react';
+import { type FormEvent, useEffect, useId, useState } from 'react';
 
 import useRefSnp from '../../hooks/useRefSnp';
 import type {
@@ -28,7 +22,7 @@ import SuggestionsPanel from './SuggestionsPanel';
 
 type Props = {
   // 'new': the first run of a trait starts here ("Save & run"). 'trait': the
-  // Seed tab of a pipeline trait: the seed of its run, run again from here.
+  // Seed tab of a pipeline trait: its current seed, run again from here.
   mode: 'new' | 'trait';
   // The seed to start from (the trait's own in the Seed tab).
   initial?: Seed;
@@ -49,8 +43,6 @@ type Props = {
   // Told whenever the form gains or loses unsaved changes, so the page can
   // ask before it drops them.
   onDirtyChange?: (dirty: boolean) => void;
-  // 'trait' only: where the seed shown comes from, and a way to the other.
-  origin?: ReactNode;
 };
 
 const NO_IDS: string[] = [];
@@ -195,7 +187,6 @@ function SeedForm({
   onSave,
   onDraft,
   onDirtyChange,
-  origin,
 }: Props) {
   const ids = useId();
   const [base, setBase] = useState<Seed>(initial ?? emptySeed());
@@ -392,9 +383,8 @@ function SeedForm({
       <p className="ui-item-body">
         {mode === 'new'
           ? 'Name the trait, list its markers and say what each genotype means; then save and run. Discover is optional: it proposes markers, papers and wording, each with the sentence it comes from.'
-          : 'What the run of this draft started from. Change it and press Save & run to run the trait again; the new run appears in the Runs tab.'}
+          : 'The seed the next run starts from. Change it and press Save & run to run the trait again; the new run appears in the Runs tab, where each run shows the seed it used.'}
       </p>
-      {origin ? <div className="ui-detail-note mt-2xs">{origin}</div> : null}
 
       <div className="mt-lg grid gap-sm md:grid-cols-2">
         {mode === 'new' && unfinished.length > 0 ? (

@@ -3892,6 +3892,13 @@
               "behavior"
             ],
             "title": "Category"
+          },
+          "results": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 2.0,
+            "title": "Results",
+            "default": 2
           }
         },
         "additionalProperties": false,

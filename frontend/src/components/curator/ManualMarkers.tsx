@@ -1,5 +1,6 @@
-import { useId, useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 
+import { useConfirm } from '../../context/ConfirmContext';
 import type { DraftPlacement } from '../../types/api';
 import { genotypesOf, renameLinks } from '../../utils/entryFields';
 import {
@@ -17,7 +18,8 @@ import {
 import { slugify } from '../../utils/suggestions';
 import Button from '../Button';
 import Dropdown from '../Dropdown';
-import { Field, LinkButton } from './EditorParts';
+import { useListKeys } from '../../hooks/useEditorReset';
+import { Field, LinkButton, SavedReset } from './EditorParts';
 import GroupFindings from './GroupFindings';
 
 type Update = (update: (current: ManualDraft) => ManualDraft) => void;
@@ -62,8 +64,10 @@ function MarkerCard({
   index,
   onChange,
   findings,
-}: Props & { index: number }) {
+  onRemoved,
+}: Props & { index: number; onRemoved: () => void }) {
   const ids = useId();
+  const ask = useConfirm();
   const marker = draft.markers[index];
   // The last key of this marker that no other marker had (see setRsid).
   const lastKey = useRef(markerKey(marker));
@@ -190,12 +194,14 @@ function MarkerCard({
     }));
   }
 
-  function remove() {
-    if (
-      !window.confirm(
-        `Remove ${marker.rsid || 'this marker'} and its genotype rows and links?`,
-      )
-    ) {
+  async function remove() {
+    const yes = await ask({
+      title: `Remove ${marker.rsid || 'this marker'}?`,
+      message: 'Its genotype rows and links go with it.',
+      confirmLabel: 'Remove',
+      danger: true,
+    });
+    if (!yes) {
       return;
     }
     onChange((current) =>
@@ -210,6 +216,7 @@ function MarkerCard({
         },
       }),
     );
+    onRemoved();
   }
 
   const placement = (build: DraftPlacement['genome_build']) =>
@@ -226,7 +233,12 @@ function MarkerCard({
             <span className="ui-badge ml-2xs">decides the result</span>
           ) : null}
         </p>
-        <div className="flex flex-wrap gap-2xs">
+        <div className="flex flex-wrap items-center gap-2xs">
+          <SavedReset
+            label={`marker ${marker.rsid || index + 1}`}
+            value={marker}
+            onReset={(saved) => change(() => saved)}
+          />
           {draft.interpretation.strategy === 'decision_table' &&
           !isPrimary &&
           markerKey(marker) ? (
@@ -247,12 +259,12 @@ function MarkerCard({
               Make it decide
             </Button>
           ) : null}
-          <Button variant="secondary" onClick={remove}>
+          <Button variant="secondary" onClick={() => void remove()}>
             Remove
           </Button>
         </div>
       </div>
-      <div className="grid gap-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid gap-sm @md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="grid gap-4xs" data-path={`${where}.rsid`}>
           <Field
             label="rsID"
@@ -355,7 +367,7 @@ function MarkerCard({
           {rows.map((row) => (
             <div
               key={row.genotype}
-              className="grid min-w-0 gap-sm rounded-sm border border-border p-sm md:grid-cols-[4rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,10rem)]"
+              className="grid min-w-0 gap-sm rounded-sm border border-border p-sm @2xl:grid-cols-[4rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,10rem)]"
               data-path={`${where}.genotypes.${row.genotype}`}
             >
               <p className="ui-item-title font-mono">{row.genotype}</p>
@@ -411,7 +423,7 @@ function MarkerCard({
         </p>
       )}
       <GroupFindings
-        label={`Findings of ${marker.rsid || 'this marker'}`}
+        label={`the marker ${marker.rsid || '(no rsID yet)'}`}
         ids={marker.finding_ids}
         findings={findings}
         required
@@ -424,15 +436,24 @@ function MarkerCard({
 }
 
 export function MarkersEditor({ draft, onChange, findings }: Props) {
+  // A removed marker takes its key along: the cards after it keep theirs.
+  const list = useListKeys(draft.markers.length);
   return (
     <>
       {draft.markers.map((_, index) => (
         <MarkerCard
-          key={index}
+          key={list.keys[index]}
           draft={draft}
           index={index}
           onChange={onChange}
           findings={findings}
+          onRemoved={() =>
+            list.reorder(
+              draft.markers
+                .map((__, position) => position)
+                .filter((position) => position !== index),
+            )
+          }
         />
       ))}
       <div>
@@ -471,6 +492,15 @@ function keyFor(label: string, taken: string[], own: string) {
 
 export function ResultsEditor({ draft, onChange, findings }: Props) {
   const ids = useId();
+  const ask = useConfirm();
+  // How many results the trait has: chosen when the draft was created and
+  // fixed since. Kept here so Educational and back restores as many.
+  const [count, setCount] = useState(() => {
+    const own = Object.keys(draft.interpretation.outcomes).filter(
+      (key) => key !== UNAVAILABLE && key !== EDUCATIONAL,
+    ).length;
+    return own > 0 ? own : 2;
+  });
   const educational = draft.interpretation.strategy === 'educational';
   const entries = Object.entries(draft.interpretation.outcomes).sort(
     ([a], [b]) => Number(a === UNAVAILABLE) - Number(b === UNAVAILABLE),
@@ -516,53 +546,35 @@ export function ResultsEditor({ draft, onChange, findings }: Props) {
     });
   }
 
-  function addResult() {
-    onChange((current) => {
-      const key = keyFor(
-        `result ${Object.keys(current.interpretation.outcomes).length}`,
-        Object.keys(current.interpretation.outcomes),
-        '',
-      );
-      return {
-        ...current,
-        interpretation: {
-          ...current.interpretation,
-          outcomes: {
-            ...current.interpretation.outcomes,
-            [key]: emptyOutcome(),
-          },
-        },
-      };
-    });
-  }
-
-  function removeResult(key: string) {
-    onChange((current) => {
-      const outcomes = { ...current.interpretation.outcomes };
-      delete outcomes[key];
-      return settle({
-        ...current,
-        markers: current.markers.map((marker) => ({
-          ...marker,
-          genotype_meanings: marker.genotype_meanings.map((row) =>
-            row.outcome === key ? { ...row, outcome: null } : row,
-          ),
-        })),
-        interpretation: { ...current.interpretation, outcomes },
-      });
-    });
-  }
-
-  function setStrategy(next: 'decision_table' | 'educational') {
+  async function setStrategy(next: 'decision_table' | 'educational') {
     if (next === draft.interpretation.strategy) {
       return;
     }
-    const message =
+    const yes = await ask(
       next === 'educational'
-        ? 'Educational only: one result for everyone, no genotype decides. The results written so far are removed. Go on?'
-        : 'Let genotypes decide the result? The educational result is removed.';
-    if (!window.confirm(message)) {
+        ? {
+            title: 'Educational only?',
+            message:
+              'One result for everyone, no genotype decides. The results written so far are removed.',
+            confirmLabel: 'Make it educational',
+            danger: true,
+          }
+        : {
+            title: 'Let genotypes decide the result?',
+            message: `The educational result is removed and ${count} empty results come back.`,
+            confirmLabel: 'Use genotypes',
+          },
+    );
+    if (!yes) {
       return;
+    }
+    if (next === 'educational') {
+      const own = Object.keys(draft.interpretation.outcomes).filter(
+        (key) => key !== UNAVAILABLE && key !== EDUCATIONAL,
+      ).length;
+      if (own > 0) {
+        setCount(own);
+      }
     }
     onChange((current) =>
       settle({
@@ -584,7 +596,15 @@ export function ResultsEditor({ draft, onChange, findings }: Props) {
           outcomes:
             next === 'educational'
               ? { [EDUCATIONAL]: emptyOutcome('uncertain') }
-              : { [UNAVAILABLE]: emptyOutcome('uncertain') },
+              : {
+                  ...Object.fromEntries(
+                    Array.from({ length: count }, (_, n) => [
+                      `result_${n + 1}`,
+                      emptyOutcome(),
+                    ]),
+                  ),
+                  [UNAVAILABLE]: emptyOutcome('uncertain'),
+                },
         },
       }),
     );
@@ -614,7 +634,7 @@ export function ResultsEditor({ draft, onChange, findings }: Props) {
               name={`${ids}-strategy`}
               className="ui-radio"
               checked={draft.interpretation.strategy === value}
-              onChange={() => setStrategy(value)}
+              onChange={() => void setStrategy(value)}
             />
             {text}
           </label>
@@ -648,6 +668,11 @@ export function ResultsEditor({ draft, onChange, findings }: Props) {
             data-path={where}
           >
             <div className="flex flex-wrap items-center justify-between gap-sm">
+              <SavedReset
+                label={`result “${resultName(key, outcome)}”`}
+                value={outcome}
+                onReset={(saved) => setOutcome(key, saved)}
+              />
               <p className="ui-item-title">
                 {resultName(key, outcome)}{' '}
                 <span className="ui-detail-note font-mono">{key}</span>
@@ -655,31 +680,6 @@ export function ResultsEditor({ draft, onChange, findings }: Props) {
                   <span className="ui-badge ml-2xs">required</span>
                 ) : null}
               </p>
-              {!fixed ? (
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    // A result that holds text asks first.
-                    const written = [
-                      outcome.label,
-                      outcome.headline,
-                      outcome.headline_tooltip,
-                      outcome.card_tooltip,
-                      outcome.outcome_summary,
-                    ].some((text) => text.trim());
-                    if (
-                      !written ||
-                      window.confirm(
-                        `Remove the result “${resultName(key, outcome)}”?`,
-                      )
-                    ) {
-                      removeResult(key);
-                    }
-                  }}
-                >
-                  Remove
-                </Button>
-              ) : null}
             </div>
             <Field
               label={fixed ? 'Label' : 'Label (its key comes from it)'}
@@ -717,7 +717,7 @@ export function ResultsEditor({ draft, onChange, findings }: Props) {
               onChange={(value) => setOutcome(key, { outcome_summary: value })}
             />
             <GroupFindings
-              label={`Findings of ${resultName(key, outcome)}`}
+              label={`the result “${resultName(key, outcome)}”`}
               ids={outcome.finding_ids}
               findings={findings}
               onChange={(finding_ids) => setOutcome(key, { finding_ids })}
@@ -725,13 +725,6 @@ export function ResultsEditor({ draft, onChange, findings }: Props) {
           </div>
         );
       })}
-      {!educational ? (
-        <div>
-          <Button variant="secondary" onClick={addResult}>
-            + Add result
-          </Button>
-        </div>
-      ) : null}
     </>
   );
 }

@@ -1,18 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
+import { useConfirm } from '../../context/ConfirmContext';
+import type { PlaceInput } from '../../utils/entryFields';
 import Button from '../Button';
-import Dropdown from '../Dropdown';
-import TextArea from '../TextArea';
-
-export type Support = 'supports' | 'contradicts' | 'context';
-
-export type NewPlace = {
-  source_id: string;
-  locator: string;
-  quote: string;
-  statement: string;
-  support: Support;
-};
+import { PlaceForm } from './PlaceForm';
 
 // One source or one place in it (a finding), named the way a reader knows
 // it: "Cornelis et al. 2006 · Abstract".
@@ -22,44 +13,44 @@ export type LinkChoice = {
   // What the place says, shown under its name.
   detail?: string;
   url?: string | null;
+  // A place the curator wrote: it can be changed and deleted.
+  own?: boolean;
 };
 
-// A source with the places in it that the entry already records.
+// A source with the places in it that the entry records.
 export type SourceChoice = LinkChoice & { places: LinkChoice[] };
 
-export type LinkedItem = LinkChoice & {
-  // Covered by the section, marker or result the field belongs to, not
-  // linked to the field itself: it cannot be removed here.
-  inherited: boolean;
-};
-
 type Props = {
-  label: string;
-  // The field path, e.g. "markers.rs671.genotypes.AG.meaning".
-  path: string;
-  linked: LinkedItem[];
+  title: string;
+  // The field path, e.g. "markers.rs671.genotypes.AG.meaning"; absent for
+  // a whole section, result or marker.
+  path?: string;
+  // A whole section, result or marker: its list holds places only.
+  group?: boolean;
+  // At least one link is needed (a marker).
+  required?: boolean;
+  // Linked now, by this field or part itself.
+  initial: string[];
+  // Field only: what its section, result or marker is linked to; they count
+  // for the field and are changed with the part's own 🔗.
+  inherited: LinkChoice[];
   sources: SourceChoice[];
-  onUnlink: (id: string) => void;
-  // Links sources and places already recorded, several at once.
-  onLink: (ids: string[]) => void;
-  // Creates a finding (a place in a source) and links it.
-  onLinkPlace: (place: NewPlace) => void;
-  onClose: () => void;
-  // Opens the Evidence tab at a source or place.
+  // The new list of links.
+  onSave: (ids: string[]) => void;
+  // Records a new place and returns its id.
+  onAddPlace: (place: PlaceInput) => string;
+  onEditPlace: (id: string, place: PlaceInput) => void;
+  // Removes a place the curator wrote, with every link to it.
+  onDeletePlace: (id: string) => void;
+  placeOf: (id: string) => PlaceInput | null;
+  // Shows one source or place over the page.
   onShowEvidence?: (id: string) => void;
+  onClose: () => void;
   // A manual draft with no source yet: takes the curator to its Sources.
   onAddSource?: () => void;
 };
 
-type Mode = 'pick' | 'place';
-
-const supportOptions: { value: Support; label: string }[] = [
-  { value: 'context', label: 'Context' },
-  { value: 'supports', label: 'Supports' },
-  { value: 'contradicts', label: 'Contradicts' },
-];
-
-// The ↗ to the source itself and the → to its row in the Evidence tab.
+// The ↗ to the source itself and "Evidence" for the place as recorded.
 function OpenLinks({
   item,
   onShowEvidence,
@@ -85,8 +76,8 @@ function OpenLinks({
         <button
           type="button"
           className="ui-link shrink-0 text-xs"
-          title="Show it in the Evidence tab"
-          aria-label={`Show ${item.name} in the Evidence tab`}
+          title="Read what is recorded"
+          aria-label={`Show ${item.name}`}
           onClick={() => onShowEvidence(item.id)}
         >
           Evidence
@@ -96,37 +87,33 @@ function OpenLinks({
   );
 }
 
-// The sources of one field: what it is linked to (its own links and what its
-// section, marker or result rests on), ticking more sources or places to
-// link at once, or recording a new place in a source (stored as a finding:
-// where, an optional verbatim quote, what it says, and whether it supports,
-// contradicts or only gives context).
+// The sources of one field or one whole part: tick and untick sources and
+// places in them, record a new place, change or delete a place you wrote.
+// Nothing changes until "Save links".
 function LinkPopup({
-  label,
+  title,
   path,
-  linked,
+  group = false,
+  required = false,
+  initial,
+  inherited,
   sources,
-  onUnlink,
-  onLink,
-  onLinkPlace,
-  onClose,
+  onSave,
+  onAddPlace,
+  onEditPlace,
+  onDeletePlace,
+  placeOf,
   onShowEvidence,
+  onClose,
   onAddSource,
 }: Props) {
   const ids = useId();
-  const [mode, setMode] = useState<Mode>('pick');
+  const ask = useConfirm();
+  const [selected, setSelected] = useState<string[]>(initial);
+  // 'pick': the list; 'new': a new place; else the id of a place to change.
+  const [mode, setMode] = useState<string>('pick');
   const [query, setQuery] = useState('');
-  const [ticked, setTicked] = useState<string[]>([]);
-  const [place, setPlace] = useState<NewPlace>({
-    source_id: sources[0]?.id ?? '',
-    locator: '',
-    quote: '',
-    statement: '',
-    support: 'context',
-  });
   const dialogRef = useRef<HTMLDivElement>(null);
-  // The page re-renders while the popup is open (run polling, the preview);
-  // the latest onClose is read from here so the effect below runs once.
   const closeRef = useRef(onClose);
   useEffect(() => {
     closeRef.current = onClose;
@@ -169,44 +156,36 @@ function LinkPopup({
     };
   }, []);
 
-  const ownIds = linked
-    .filter((item) => !item.inherited)
-    .map((item) => item.id);
-  const canPlace = Boolean(
-    place.source_id && place.locator.trim() && place.statement.trim(),
+  const changed =
+    selected.length !== initial.length ||
+    selected.some((id) => !initial.includes(id));
+  const inheritedIds = inherited.map((item) => item.id);
+  const byId = new Map(
+    sources.flatMap((source) => [
+      [source.id, source] as const,
+      ...source.places.map((place) => [place.id, place] as const),
+    ]),
   );
-  const canLink = mode === 'pick' ? ticked.length > 0 : canPlace;
-
-  // Something is chosen or typed: a stray tap outside does not lose it.
-  const typed =
-    ticked.length > 0 ||
-    Boolean(
-      place.locator.trim() || place.quote.trim() || place.statement.trim(),
-    );
-
-  function link() {
-    if (!canLink) {
-      return;
-    }
-    if (mode === 'pick') {
-      onLink(ticked);
-    } else {
-      onLinkPlace({
-        ...place,
-        locator: place.locator.trim(),
-        quote: place.quote.trim(),
-        statement: place.statement.trim(),
-      });
-    }
-    onClose();
-  }
 
   function toggle(id: string) {
-    setTicked((current) =>
+    setSelected((current) =>
       current.includes(id)
         ? current.filter((item) => item !== id)
         : [...current, id],
     );
+  }
+
+  async function remove(item: LinkChoice) {
+    const yes = await ask({
+      title: 'Delete this place?',
+      message: `${item.name}: it is removed from the evidence with every link to it, in every field.`,
+      confirmLabel: 'Delete place',
+      danger: true,
+    });
+    if (yes) {
+      onDeletePlace(item.id);
+      setSelected((current) => current.filter((other) => other !== item.id));
+    }
   }
 
   const needle = query.trim().toLowerCase();
@@ -223,20 +202,29 @@ function LinkPopup({
     .filter((source) => matches(source) || source.places.length > 0);
 
   const option = (item: LinkChoice, nested: boolean) => {
-    const already = ownIds.includes(item.id);
+    const fromPart = !group && inheritedIds.includes(item.id);
+    // A whole section's list holds places only.
+    const wholeSourceOff = group && !nested;
+    const checked = fromPart || selected.includes(item.id);
     return (
       <li
         key={item.id}
         className={`flex min-w-0 items-start gap-2xs ${nested ? 'pl-lg' : ''}`}
       >
-        <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2xs text-sm">
-          <input
-            type="checkbox"
-            className="ui-checkbox mt-[0.2rem] shrink-0"
-            checked={already || ticked.includes(item.id)}
-            disabled={already}
-            onChange={() => toggle(item.id)}
-          />
+        <label
+          className={`flex min-w-0 flex-1 items-start gap-2xs text-sm ${wholeSourceOff ? '' : 'cursor-pointer'}`}
+        >
+          {wholeSourceOff ? (
+            <span className="w-[1.1rem] shrink-0" aria-hidden="true" />
+          ) : (
+            <input
+              type="checkbox"
+              className="ui-checkbox mt-[0.2rem] shrink-0"
+              checked={checked}
+              disabled={fromPart}
+              onChange={() => toggle(item.id)}
+            />
+          )}
           <span className="min-w-0">
             <span
               className={`block wrap-anywhere ${nested ? 'text-content-subtle' : 'font-semibold text-content'}`}
@@ -244,8 +232,11 @@ function LinkPopup({
               {nested
                 ? item.name.split(' · ').slice(1).join(' · ') || item.name
                 : item.name}
-              {already ? (
-                <span className="text-content-faint"> · linked</span>
+              {fromPart ? (
+                <span className="text-content-faint">
+                  {' '}
+                  · linked for the whole part
+                </span>
               ) : null}
             </span>
             {item.detail ? (
@@ -256,15 +247,52 @@ function LinkPopup({
           </span>
         </label>
         <OpenLinks item={item} onShowEvidence={onShowEvidence} />
+        {item.own ? (
+          <>
+            <button
+              type="button"
+              className="ui-link shrink-0 text-xs"
+              aria-label={`Change ${item.name}`}
+              title="Change this place"
+              onClick={() => setMode(item.id)}
+            >
+              ✎
+            </button>
+            <button
+              type="button"
+              className="ui-link shrink-0 text-xs"
+              aria-label={`Delete ${item.name}`}
+              title="Delete this place"
+              onClick={() => void remove(item)}
+            >
+              🗑
+            </button>
+          </>
+        ) : null}
       </li>
     );
   };
+
+  const linkedRows = [
+    ...selected.map((id) => ({ id, fromPart: false })),
+    ...(group
+      ? []
+      : inheritedIds
+          .filter((id) => !selected.includes(id))
+          .map((id) => ({ id, fromPart: true }))),
+  ];
+  const editing = mode !== 'pick' && mode !== 'new' ? placeOf(mode) : null;
 
   return (
     <div
       className="ui-modal-backdrop"
       onPointerDown={(event) => {
-        if (event.target === event.currentTarget && !typed) {
+        // A stray tap outside never throws away unsaved ticks.
+        if (
+          event.target === event.currentTarget &&
+          !changed &&
+          mode === 'pick'
+        ) {
           onClose();
         }
       }}
@@ -278,45 +306,63 @@ function LinkPopup({
         className="ui-search-modal mt-0 max-h-[calc(100vh-4rem)] overflow-y-auto outline-none"
       >
         <h2 id={`${ids}-title`} className="text-lg font-semibold text-content">
-          Sources of “{label}”
+          {title}
         </h2>
-        {/* Which "Meaning" or "Title": the field's place in the entry. */}
-        <p className="ui-detail-note font-mono wrap-anywhere">{path}</p>
+        {path ? (
+          <p className="ui-detail-note font-mono wrap-anywhere">{path}</p>
+        ) : (
+          <p className="ui-detail-note">
+            A place linked here supports every text of this part.
+          </p>
+        )}
 
         <div className="mt-sm grid gap-2xs">
-          <span className="ui-detail-note">Linked:</span>
-          {linked.length === 0 ? (
-            <span className="ui-detail-note">nothing yet</span>
+          <span className="ui-detail-note">
+            Linked{required ? ' (at least one)' : ''}:
+          </span>
+          {linkedRows.length === 0 ? (
+            <span
+              className={`ui-detail-note ${required ? 'text-warning-content' : ''}`}
+            >
+              nothing yet
+            </span>
           ) : (
             <ul className="grid gap-2xs">
-              {linked.map((item) => (
-                <li
-                  key={item.id}
-                  className="ui-panel-subtle flex min-w-0 items-start gap-2xs py-2xs"
-                >
-                  <span className="min-w-0 flex-1 text-sm">
-                    <span className="block text-content wrap-anywhere">
-                      {item.name}
-                    </span>
-                    {item.inherited ? (
-                      <span className="ui-detail-note block">
-                        from the part this field belongs to
+              {linkedRows.map(({ id, fromPart }) => {
+                const item = byId.get(id) ??
+                  inherited.find((other) => other.id === id) ?? {
+                    id,
+                    name: id,
+                  };
+                return (
+                  <li
+                    key={id}
+                    className="ui-panel-subtle flex min-w-0 items-start gap-2xs py-2xs"
+                  >
+                    <span className="min-w-0 flex-1 text-sm">
+                      <span className="block text-content wrap-anywhere">
+                        {item.name}
                       </span>
+                      {fromPart ? (
+                        <span className="ui-detail-note block">
+                          linked for the whole part this field belongs to
+                        </span>
+                      ) : null}
+                    </span>
+                    <OpenLinks item={item} onShowEvidence={onShowEvidence} />
+                    {!fromPart ? (
+                      <button
+                        type="button"
+                        className="shrink-0 text-content-faint hover:text-content"
+                        aria-label={`Unlink ${item.name}`}
+                        onClick={() => toggle(id)}
+                      >
+                        ×
+                      </button>
                     ) : null}
-                  </span>
-                  <OpenLinks item={item} onShowEvidence={onShowEvidence} />
-                  {!item.inherited ? (
-                    <button
-                      type="button"
-                      className="shrink-0 text-content-faint hover:text-content"
-                      aria-label={`Remove the link to ${item.name}`}
-                      onClick={() => onUnlink(item.id)}
-                    >
-                      ×
-                    </button>
-                  ) : null}
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
@@ -330,136 +376,87 @@ function LinkPopup({
               </Button>
             ) : null}
           </div>
-        ) : (
+        ) : mode === 'pick' ? (
           <div className="mt-md grid gap-sm">
-            <div
-              className="ui-segmented-control w-max max-w-full"
-              role="tablist"
-              aria-label="Add"
-            >
-              {(
-                [
-                  ['pick', 'Pick sources'],
-                  ['place', 'New place in a source'],
-                ] as const
-              ).map(([value, text]) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === value}
-                  onClick={() => setMode(value)}
-                  className={`ui-segmented-control-option whitespace-nowrap ${
-                    mode === value
-                      ? 'ui-segmented-control-option-active'
-                      : 'ui-segmented-control-option-inactive'
-                  }`}
-                >
-                  {text}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-sm">
+              <input
+                type="search"
+                className="ui-search-input min-w-0 flex-1 font-normal"
+                placeholder="Search sources and places"
+                aria-label="Search sources and places"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+              <Button variant="secondary" onClick={() => setMode('new')}>
+                + New place in a source
+              </Button>
             </div>
-
-            {mode === 'pick' ? (
-              <>
-                <input
-                  type="search"
-                  className="ui-search-input font-normal"
-                  placeholder="Search sources and places"
-                  aria-label="Search sources and places"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-                <ul className="ui-scroll-area grid max-h-[40vh] gap-xs rounded-sm border border-border p-sm">
-                  {shownSources.length === 0 ? (
-                    <li className="ui-detail-note">Nothing matches.</li>
-                  ) : (
-                    shownSources.map((source) => (
-                      <li key={source.id} className="grid gap-3xs">
-                        <ul className="grid gap-3xs">
-                          {option(source, false)}
-                          {source.places.map((item) => option(item, true))}
-                        </ul>
-                      </li>
-                    ))
-                  )}
-                </ul>
-                <p className="ui-detail-note">
-                  Tick a whole source or a place in it; tick several to link
-                  them together.
-                </p>
-              </>
-            ) : (
-              <div className="grid gap-sm rounded-sm border border-border p-sm">
-                <label htmlFor={`${ids}-source`} className="ui-filter-label">
-                  <span>Source</span>
-                </label>
-                <Dropdown
-                  id={`${ids}-source`}
-                  value={place.source_id}
-                  onChange={(value) => setPlace({ ...place, source_id: value })}
-                  options={sources.map((source) => ({
-                    value: source.id,
-                    label: source.name,
-                  }))}
-                />
-                <label className="ui-filter-label">
-                  <span>Where (page, section, table, figure…) · required</span>
-                  <input
-                    className="ui-search-input font-normal"
-                    value={place.locator}
-                    placeholder="e.g. Table 1"
-                    onChange={(event) =>
-                      setPlace({ ...place, locator: event.target.value })
-                    }
-                  />
-                </label>
-                <label className="ui-filter-label">
-                  <span>Quote (exact words, optional)</span>
-                  <TextArea
-                    rows={2}
-                    value={place.quote}
-                    onChange={(value) => setPlace({ ...place, quote: value })}
-                  />
-                </label>
-                <label className="ui-filter-label">
-                  <span>Says (what this place states) · required</span>
-                  <TextArea
-                    rows={2}
-                    value={place.statement}
-                    onChange={(value) =>
-                      setPlace({ ...place, statement: value })
-                    }
-                  />
-                </label>
-                <label htmlFor={`${ids}-support`} className="ui-filter-label">
-                  <span>Kind</span>
-                </label>
-                <Dropdown
-                  id={`${ids}-support`}
-                  value={place.support}
-                  onChange={(value) => setPlace({ ...place, support: value })}
-                  options={supportOptions}
-                />
-                <p className="ui-detail-note">
-                  Supports or contradicts counts in the public “Reported in N
-                  studies” note; context does not.
-                </p>
-              </div>
-            )}
+            <ul className="ui-scroll-area grid max-h-[40vh] gap-xs rounded-sm border border-border p-sm">
+              {shownSources.length === 0 ? (
+                <li className="ui-detail-note">Nothing matches.</li>
+              ) : (
+                shownSources.map((source) => (
+                  <li key={source.id} className="grid gap-3xs">
+                    <ul className="grid gap-3xs">
+                      {option(source, false)}
+                      {source.places.map((item) => option(item, true))}
+                    </ul>
+                  </li>
+                ))
+              )}
+            </ul>
+            <p className="ui-detail-note">
+              {group
+                ? 'Tick the places in sources this whole part rests on.'
+                : 'Tick a whole source or a place in it; untick to unlink.'}{' '}
+              Places you wrote (✎) can be changed or deleted.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-md grid gap-2xs">
+            <p className="ui-detail-note">
+              {editing
+                ? 'Change the place: every field linked to it follows.'
+                : 'A new place in a source: it is recorded, ticked here and listed in the Evidence tab.'}
+            </p>
+            <PlaceForm
+              key={mode}
+              sources={sources.map((source) => ({
+                id: source.id,
+                name: source.name,
+              }))}
+              initial={editing ?? undefined}
+              saveLabel={editing ? 'Save the place' : 'Add and tick it'}
+              onCancel={() => setMode('pick')}
+              onSave={(place) => {
+                if (editing) {
+                  onEditPlace(mode, place);
+                } else {
+                  const id = onAddPlace(place);
+                  setSelected((current) => [...current, id]);
+                }
+                setMode('pick');
+              }}
+            />
           </div>
         )}
 
-        <div className="mt-lg flex flex-wrap justify-end gap-sm">
-          <Button variant="secondary" onClick={onClose}>
-            {canLink ? 'Cancel' : 'Done'}
-          </Button>
-          <Button disabled={!canLink} onClick={link}>
-            {mode === 'pick' && ticked.length > 1
-              ? `Link ${ticked.length}`
-              : 'Link'}
-          </Button>
-        </div>
+        {mode === 'pick' ? (
+          <div className="mt-lg flex flex-wrap justify-end gap-sm">
+            <Button variant="secondary" onClick={onClose}>
+              {changed ? 'Cancel' : 'Close'}
+            </Button>
+            <Button
+              disabled={!changed}
+              onClick={() => {
+                onSave(selected);
+                onClose();
+              }}
+            >
+              Save links
+            </Button>
+          </div>
+        ) : null}
       </div>
     </div>
   );

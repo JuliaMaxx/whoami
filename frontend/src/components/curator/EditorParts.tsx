@@ -1,9 +1,8 @@
-import { type ReactNode, useContext, useId, useState } from 'react';
+import { Fragment, type ReactNode, useId, useState } from 'react';
 
-import {
-  SavedVersionContext,
-  useFieldLinks,
-} from '../../context/FieldLinksContext';
+import { useConfirm } from '../../context/ConfirmContext';
+import { useFieldLinks } from '../../context/FieldLinksContext';
+import { sameValue, useSaved } from '../../hooks/useEditorReset';
 import TextArea from '../TextArea';
 
 // The 🔗 button of one field: how many sources it rests on, and the popup
@@ -51,41 +50,33 @@ type FieldProps = {
   maxLength?: number;
 };
 
-// The saved value of a field, and a ↺ button that puts it back while the
-// field holds something else.
-function useSavedValue(value: string) {
-  const version = useContext(SavedVersionContext);
-  const [saved, setSaved] = useState({ version, value });
-  if (saved.version !== version) {
-    // Saved just now: what is in the field is the saved value.
-    setSaved({ version, value });
-  }
-  return saved.value;
-}
-
-export function ResetButton({
+// ↺: puts back the saved version of a field, an item (a section, a result,
+// a marker) or a whole group, shown only while it differs from it.
+export function SavedReset<T>({
   label,
-  saved,
   value,
   onReset,
+  text,
 }: {
   label: string;
-  saved: string;
-  value: string;
-  onReset: (value: string) => void;
+  value: T;
+  onReset: (saved: T) => void;
+  // Words after the ↺ ("Reset section"); a field shows the ↺ alone.
+  text?: string;
 }) {
-  if (saved === value) {
+  const saved = useSaved(value);
+  if (sameValue(saved, value)) {
     return null;
   }
   return (
     <button
       type="button"
       className="ui-icon-button shrink-0 px-2xs py-[0.1rem] text-xs"
-      title="Put back the saved text"
+      title={`Put back the saved ${label}`}
       aria-label={`Put back the saved ${label}`}
       onClick={() => onReset(saved)}
     >
-      ↺
+      ↺{text ? ` ${text}` : ''}
     </button>
   );
 }
@@ -103,18 +94,12 @@ export function Field({
   maxLength,
 }: FieldProps) {
   const id = useId();
-  const saved = useSavedValue(value);
   return (
     <div className={`ui-filter-label min-w-0 ${className}`} data-path={path}>
       <div className="flex min-w-0 items-center justify-between gap-2xs">
         <label htmlFor={id}>{label}</label>
         <span className="flex min-w-0 items-center gap-3xs">
-          <ResetButton
-            label={label}
-            saved={saved}
-            value={value}
-            onReset={onChange}
-          />
+          <SavedReset label={label} value={value} onReset={onChange} />
           {path ? <LinkButton path={path} label={label} /> : null}
         </span>
       </div>
@@ -151,6 +136,9 @@ type GroupProps = {
   open: boolean;
   onToggle: () => void;
   actions?: ReactNode;
+  // The group's part of the entry (its order, its items, its links) and how
+  // to put the saved one back: "↺ Reset section" in the header.
+  reset?: { value: unknown; apply: (saved: never) => void };
   children: ReactNode;
 };
 
@@ -163,9 +151,13 @@ export function FoldGroup({
   open,
   onToggle,
   actions,
+  reset,
   children,
 }: GroupProps) {
   const bodyId = useId();
+  // A reset starts the group's fields afresh: their saved values are what
+  // they hold again.
+  const [round, setRound] = useState(0);
   return (
     <section className="ui-panel p-md sm:p-lg" data-group={id}>
       <div className="flex flex-wrap items-center justify-between gap-sm">
@@ -194,12 +186,23 @@ export function FoldGroup({
             ) : null}
           </span>
         </button>
-        {open && actions ? (
-          <div className="flex flex-wrap gap-2xs">{actions}</div>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2xs">
+          {reset ? (
+            <SavedReset
+              label={`${title} section`}
+              value={reset.value}
+              text="Reset section"
+              onReset={(saved) => {
+                (reset.apply as (value: unknown) => void)(saved);
+                setRound((value) => value + 1);
+              }}
+            />
+          ) : null}
+          {open && actions ? actions : null}
+        </div>
       </div>
       <div id={bodyId} hidden={!open} className="mt-md grid min-w-0 gap-md">
-        {children}
+        <Fragment key={round}>{children}</Fragment>
       </div>
     </section>
   );
@@ -224,6 +227,7 @@ export function ItemTools({
   // Asked before removing an item that holds text; an empty one goes at once.
   confirm?: string;
 }) {
+  const ask = useConfirm();
   const tool =
     'ui-icon-button px-2xs py-[0.15rem] text-xs disabled:cursor-not-allowed disabled:opacity-40';
   return (
@@ -253,9 +257,19 @@ export function ItemTools({
         title={canRemove ? undefined : 'A group keeps at least one'}
         aria-label={`Remove ${name}`}
         onClick={() => {
-          if (!confirm || window.confirm(confirm)) {
+          if (!confirm) {
             onRemove(index);
+            return;
           }
+          void ask({
+            title: confirm,
+            confirmLabel: 'Remove',
+            danger: true,
+          }).then((yes) => {
+            if (yes) {
+              onRemove(index);
+            }
+          });
         }}
       >
         ×

@@ -300,3 +300,157 @@ export function movedOrder(count: number, from: number, to: number) {
   order.splice(to, 0, item);
   return order;
 }
+
+// A place in a source as the curator types it: stored as a finding.
+export type PlaceInput = {
+  source_id: string;
+  locator: string;
+  quote: string;
+  statement: string;
+  support: 'supports' | 'contradicts' | 'context';
+};
+
+type WithFindings = EntryLike & {
+  evidence: { findings: { id: string; source_id: string }[] };
+};
+
+// Places the curator wrote (ids "F1", "F2"... from nextId): they can be
+// changed and deleted. A pipeline's own findings ("f1") cannot.
+export function isOwnPlace(id: string) {
+  return /^F\d+$/.test(id);
+}
+
+// The finding `id` added, or replaced by what the curator typed.
+export function withPlace<E extends WithFindings>(
+  entry: E,
+  id: string,
+  place: PlaceInput,
+): E {
+  const finding = {
+    id,
+    source_id: place.source_id,
+    locator: place.locator,
+    statement: place.statement,
+    support: place.support,
+    quote: place.quote || null,
+  } as unknown as E['evidence']['findings'][number];
+  const exists = entry.evidence.findings.some((item) => item.id === id);
+  return {
+    ...entry,
+    evidence: {
+      ...entry.evidence,
+      findings: exists
+        ? entry.evidence.findings.map((item) =>
+            item.id === id ? { ...item, ...finding } : item,
+          )
+        : [...entry.evidence.findings, finding],
+    },
+  };
+}
+
+// The finding `id` gone, with every link to it: fields' links and the lists
+// of sections, markers and results.
+export function withoutFinding<E extends WithFindings>(
+  entry: E,
+  id: string,
+): E {
+  const drop = <T extends { finding_ids?: string[] }>(item: T): T =>
+    item.finding_ids?.includes(id)
+      ? {
+          ...item,
+          finding_ids: item.finding_ids.filter((other) => other !== id),
+        }
+      : item;
+  let next: E = {
+    ...entry,
+    evidence: {
+      ...entry.evidence,
+      findings: entry.evidence.findings.filter((item) => item.id !== id),
+    },
+    citations: Object.fromEntries(
+      Object.entries(entry.citations ?? {})
+        .map(([path, ids]) => [path, ids.filter((other) => other !== id)])
+        .filter(([, ids]) => ids.length > 0),
+    ),
+    markers: entry.markers.map(drop),
+    interpretation: {
+      ...entry.interpretation,
+      outcomes: Object.fromEntries(
+        Object.entries(entry.interpretation.outcomes).map(([key, outcome]) => [
+          key,
+          drop(outcome),
+        ]),
+      ),
+    },
+  };
+  for (const group of SECTION_GROUPS) {
+    next = withSections(
+      next,
+      group,
+      sectionsIn(next, group).map(drop) as E['texts']['practical_takeaway'],
+    );
+  }
+  return next;
+}
+
+// The links of the paths that start with one of `prefixes` ("texts.",
+// "outcomes.") or are one of them ("name"): a group's share of `citations`.
+export function linksUnder(
+  citations: Citations | undefined,
+  prefixes: string[],
+) {
+  return Object.fromEntries(
+    Object.entries(citations ?? {}).filter(([path]) =>
+      prefixes.some((prefix) => path === prefix || path.startsWith(prefix)),
+    ),
+  );
+}
+
+// `citations` with a group's share replaced by `saved`.
+export function withLinksUnder(
+  citations: Citations | undefined,
+  prefixes: string[],
+  saved: Citations,
+): Citations {
+  const own = linksUnder(citations, prefixes);
+  return {
+    ...Object.fromEntries(
+      Object.entries(citations ?? {}).filter(([path]) => !(path in own)),
+    ),
+    ...saved,
+  };
+}
+
+// What "↺ Reset section" of an editor group needs: the group's part of the
+// entry (top-level keys and the links under `prefixes`) and how to put the
+// saved part back. `after` tidies the entry afterwards (a manual draft's
+// rules follow its markers).
+export function groupReset<
+  E extends { citations?: Citations },
+  K extends keyof E,
+>(
+  entry: E,
+  onChange: (update: (current: E) => E) => void,
+  keys: K[],
+  prefixes: string[],
+  after: (next: E) => E = (next) => next,
+) {
+  const value = {
+    parts: Object.fromEntries(keys.map((key) => [key, entry[key]])) as Pick<
+      E,
+      K
+    >,
+    links: linksUnder(entry.citations, prefixes),
+  };
+  return {
+    value,
+    apply: (saved: typeof value) =>
+      onChange((current) =>
+        after({
+          ...current,
+          ...saved.parts,
+          citations: withLinksUnder(current.citations, prefixes, saved.links),
+        }),
+      ),
+  };
+}

@@ -325,6 +325,9 @@ class NewDraftRequest(ApiModel):
     trait_id: str = Field(pattern=r"^[a-z0-9_]+$", max_length=80)
     name: str = Field(min_length=1, max_length=200)
     category: TraitCategory
+    # How many results the trait has (one per copy count at most): fixed
+    # here, the editor offers no way to add or remove one later.
+    results: int = Field(default=2, ge=2, le=3)
 
 
 class FirstPassResponse(ApiModel):

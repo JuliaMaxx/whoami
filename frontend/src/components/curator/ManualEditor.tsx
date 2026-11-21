@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 
+import { useConfirm } from '../../context/ConfirmContext';
 import { FieldLinksContext } from '../../context/FieldLinksContext';
 import useEntryLinks from '../../hooks/useEntryLinks';
 import type {
@@ -9,9 +10,11 @@ import type {
   MissingItem,
   TraitCategory,
 } from '../../types/api';
+import { useListKeys } from '../../hooks/useEditorReset';
 import {
   coverageOf,
   fieldGroups,
+  groupReset,
   keepExistingLinks,
   movedOrder,
   reorderLinks,
@@ -20,12 +23,19 @@ import {
   type ManualDraft,
   emptyFinding,
   emptySource,
+  settle,
 } from '../../utils/manualDraft';
 import { capitalize } from '../../utils/formatLabels';
 import { isWide } from '../../utils/screen';
 import Button from '../Button';
 import Dropdown from '../Dropdown';
-import { Field, FoldGroup, ItemTools, LinkButton } from './EditorParts';
+import {
+  Field,
+  FoldGroup,
+  ItemTools,
+  LinkButton,
+  SavedReset,
+} from './EditorParts';
 import { MarkersEditor, ResultsEditor } from './ManualMarkers';
 import SectionsEditor from './SectionsEditor';
 
@@ -104,6 +114,7 @@ function groupOf(path: string): GroupId {
 // source or a place in a source.
 function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
   const ids = useId();
+  const ask = useConfirm();
   // Folded by default on a phone, open on a wider screen.
   const [open, setOpen] = useState<Record<GroupId, boolean>>(
     () =>
@@ -112,6 +123,7 @@ function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
         boolean
       >,
   );
+  const limitationKeys = useListKeys(draft.limitations.length);
   const [keywordsText, setKeywordsText] = useState(() =>
     draft.keywords.join(', '),
   );
@@ -206,12 +218,15 @@ function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
     return linked || cited;
   }
 
-  function removeEvidence(kind: 'sources' | 'findings', id: string) {
+  async function removeEvidence(kind: 'sources' | 'findings', id: string) {
     if (
       usesOf(id) &&
-      !window.confirm(
-        `${id} is linked or used. Remove it and every link to it?`,
-      )
+      !(await ask({
+        title: `Remove ${id}?`,
+        message: 'It is linked or used: every link to it goes too.',
+        confirmLabel: 'Remove',
+        danger: true,
+      }))
     ) {
       return;
     }
@@ -290,6 +305,7 @@ function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
   }
 
   function reorderLimitations(order: number[]) {
+    limitationKeys.reorder(order);
     onChange((current) => ({
       ...current,
       limitations: order.map((old) => current.limitations[old]),
@@ -301,7 +317,7 @@ function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
 
   return (
     <FieldLinksContext.Provider value={links.context}>
-      <div className="grid min-w-0 gap-md">
+      <div className="@container grid min-w-0 gap-md">
         <div className="ui-panel flex flex-wrap items-center gap-sm p-md">
           {missing.length > 0 ? (
             <button
@@ -358,12 +374,52 @@ function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
 
         <FoldGroup
           id="basics"
+          reset={{
+            value: groupReset(
+              draft,
+              onChange,
+              [
+                'name',
+                'category',
+                'keywords',
+                'evidence_level',
+                'evidence_rationale',
+              ],
+              ['name', 'keywords', 'evidence_level', 'evidence_rationale'],
+            ).value,
+            apply: (
+              saved: ReturnType<
+                typeof groupReset<
+                  ManualDraft,
+                  | 'name'
+                  | 'category'
+                  | 'keywords'
+                  | 'evidence_level'
+                  | 'evidence_rationale'
+                >
+              >['value'],
+            ) => {
+              setKeywordsText(saved.parts.keywords.join(', '));
+              groupReset(
+                draft,
+                onChange,
+                [
+                  'name',
+                  'category',
+                  'keywords',
+                  'evidence_level',
+                  'evidence_rationale',
+                ],
+                ['name', 'keywords', 'evidence_level', 'evidence_rationale'],
+              ).apply(saved);
+            },
+          }}
           title="Basics"
           summary="name, category, keywords, evidence level and why"
           open={open.basics}
           onToggle={() => toggle('basics')}
         >
-          <div className="grid gap-sm sm:grid-cols-2 sm:items-end">
+          <div className="grid gap-sm @md:grid-cols-2 @md:items-end">
             <Field
               label="Name"
               rows={1}
@@ -372,7 +428,16 @@ function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
               onChange={(value) => set('name', value)}
             />
             <div className="ui-filter-label">
-              <label htmlFor={`${ids}-category`}>Category</label>
+              <span className="flex items-center justify-between gap-2xs">
+                <label htmlFor={`${ids}-category`}>Category</label>
+                <SavedReset
+                  label="category"
+                  value={draft.category}
+                  onReset={(value) =>
+                    onChange((current) => ({ ...current, category: value }))
+                  }
+                />
+              </span>
               <Dropdown
                 id={`${ids}-category`}
                 value={draft.category}
@@ -403,7 +468,19 @@ function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
           <div className="ui-filter-label" data-path="evidence_level">
             <div className="flex items-center justify-between gap-2xs">
               <label htmlFor={`${ids}-level`}>Evidence level</label>
-              <LinkButton path="evidence_level" label="Evidence level" />
+              <span className="flex items-center gap-3xs">
+                <SavedReset
+                  label="evidence level"
+                  value={draft.evidence_level}
+                  onReset={(value) =>
+                    onChange((current) => ({
+                      ...current,
+                      evidence_level: value,
+                    }))
+                  }
+                />
+                <LinkButton path="evidence_level" label="Evidence level" />
+              </span>
             </div>
             <Dropdown
               id={`${ids}-level`}
@@ -431,6 +508,7 @@ function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
 
         <FoldGroup
           id="texts"
+          reset={groupReset(draft, onChange, ['texts'], ['texts.'])}
           title="Texts"
           summary="description, summaries, Simple / Genetic / Technical / Practical / Spotlight sections"
           open={open.texts}
@@ -469,6 +547,13 @@ function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
 
         <FoldGroup
           id="results"
+          reset={groupReset(
+            draft,
+            onChange,
+            ['interpretation'],
+            ['outcomes.', 'rules.'],
+            settle,
+          )}
           title="Results"
           count={Object.keys(draft.interpretation.outcomes).length}
           summary={
@@ -488,6 +573,7 @@ function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
 
         <FoldGroup
           id="markers"
+          reset={groupReset(draft, onChange, ['markers'], ['markers.'], settle)}
           title="Markers"
           count={draft.markers.length}
           summary="rsID, gene, alleles, positions and the genotype rows"
@@ -503,6 +589,7 @@ function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
 
         <FoldGroup
           id="limitations"
+          reset={groupReset(draft, onChange, ['limitations'], ['limitations['])}
           title="Limitations"
           count={draft.limitations.length}
           open={open.limitations}
@@ -521,7 +608,10 @@ function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
               <p className="ui-detail-note">No limitation yet.</p>
             ) : null}
             {draft.limitations.map((limitation, index) => (
-              <div key={index} className="flex min-w-0 items-start gap-sm">
+              <div
+                key={limitationKeys.keys[index]}
+                className="flex min-w-0 items-start gap-sm"
+              >
                 <Field
                   className="flex-1"
                   label={`Limitation ${index + 1}`}
@@ -573,6 +663,14 @@ function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
 
         <FoldGroup
           id="sources"
+          reset={{
+            value: draft.evidence.sources,
+            apply: (saved: ManualDraft['evidence']['sources']) =>
+              onChange((current) => ({
+                ...current,
+                evidence: { ...current.evidence, sources: saved },
+              })),
+          }}
           title="Sources"
           count={draft.evidence.sources.length}
           summary={
@@ -620,12 +718,12 @@ function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
                   <p className="ui-item-title">{source.id}</p>
                   <Button
                     variant="secondary"
-                    onClick={() => removeEvidence('sources', source.id)}
+                    onClick={() => void removeEvidence('sources', source.id)}
                   >
                     Remove
                   </Button>
                 </div>
-                <div className="grid gap-sm sm:grid-cols-2">
+                <div className="grid gap-sm @md:grid-cols-2">
                   <div data-path={`${where}.name`}>
                     <Field
                       label="Name"
@@ -661,7 +759,7 @@ function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
                     onChange={(notes) => setSource(index, { notes })}
                   />
                 </div>
-                <div className="grid gap-sm sm:grid-cols-2">
+                <div className="grid gap-sm @md:grid-cols-2">
                   <div data-path={`${where}.pmid`}>
                     <Field
                       label="PMID (optional)"
@@ -684,6 +782,14 @@ function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
 
         <FoldGroup
           id="findings"
+          reset={{
+            value: draft.evidence.findings,
+            apply: (saved: ManualDraft['evidence']['findings']) =>
+              onChange((current) => ({
+                ...current,
+                evidence: { ...current.evidence, findings: saved },
+              })),
+          }}
           title="Findings"
           count={draft.evidence.findings.length}
           summary="every place in a source you have linked"
@@ -730,12 +836,14 @@ function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
                     <p className="ui-item-title">{finding.id}</p>
                     <Button
                       variant="secondary"
-                      onClick={() => removeEvidence('findings', finding.id)}
+                      onClick={() =>
+                        void removeEvidence('findings', finding.id)
+                      }
                     >
                       Remove
                     </Button>
                   </div>
-                  <div className="grid gap-sm sm:grid-cols-2">
+                  <div className="grid gap-sm @md:grid-cols-2">
                     <div className="ui-filter-label">
                       <label htmlFor={`${ids}-${finding.id}-source`}>
                         Source

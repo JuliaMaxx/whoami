@@ -1,18 +1,21 @@
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import AppShell from '../components/AppShell';
+import { ConfirmProvider } from '../components/ConfirmProvider';
 import { ActiveRunsProvider } from '../context/ActiveRunsProvider';
 import { AnalysisSessionProvider } from '../context/AnalysisSessionProvider';
 import AppRouter from './AppRouter';
 
 function Layout() {
   return (
-    <AnalysisSessionProvider>
-      <ActiveRunsProvider>
-        <AppShell>
-          <AppRouter />
-        </AppShell>
-      </ActiveRunsProvider>
-    </AnalysisSessionProvider>
+    <ConfirmProvider>
+      <AnalysisSessionProvider>
+        <ActiveRunsProvider>
+          <AppShell>
+            <AppRouter />
+          </AppShell>
+        </ActiveRunsProvider>
+      </AnalysisSessionProvider>
+    </ConfirmProvider>
   );
 }
 

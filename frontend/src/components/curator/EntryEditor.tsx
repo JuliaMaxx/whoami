@@ -7,14 +7,24 @@ import type { EvidenceLevel, TraitEntry } from '../../types/api';
 import {
   OUTCOME_FIELDS,
   coverageOf,
+  groupReset,
+  linksUnder,
   movedOrder,
   reorderLinks,
+  withLinksUnder,
 } from '../../utils/entryFields';
 import { capitalize } from '../../utils/formatLabels';
 import { isWide } from '../../utils/screen';
 import Button from '../Button';
 import Dropdown from '../Dropdown';
-import { Field, FoldGroup, ItemTools, LinkButton } from './EditorParts';
+import { useListKeys } from '../../hooks/useEditorReset';
+import {
+  Field,
+  FoldGroup,
+  ItemTools,
+  LinkButton,
+  SavedReset,
+} from './EditorParts';
 import GroupFindings from './GroupFindings';
 import SectionsEditor from './SectionsEditor';
 
@@ -74,6 +84,7 @@ function EntryEditor({ entry, onChange }: Props) {
       ) as Record<GroupId, boolean>,
   );
   // Keywords are typed as text, so the field keeps a comma being typed.
+  const limitationKeys = useListKeys(entry.limitations.length);
   const [keywordsText, setKeywordsText] = useState(() =>
     entry.keywords.join(', '),
   );
@@ -157,6 +168,7 @@ function EntryEditor({ entry, onChange }: Props) {
   }
 
   function reorderLimitations(order: number[]) {
+    limitationKeys.reorder(order);
     onChange((current) => ({
       ...current,
       limitations: order.map((old) => current.limitations[old]),
@@ -166,7 +178,7 @@ function EntryEditor({ entry, onChange }: Props) {
 
   return (
     <FieldLinksContext.Provider value={links.context}>
-      <div className="grid min-w-0 gap-md">
+      <div className="@container grid min-w-0 gap-md">
         <div className="ui-panel flex flex-wrap items-center gap-sm p-md">
           <span className="ui-detail-note sm:flex-1">
             Linked: {coverage.linked} of {coverage.total} fields
@@ -187,6 +199,30 @@ function EntryEditor({ entry, onChange }: Props) {
 
         <FoldGroup
           id="basics"
+          reset={{
+            ...groupReset(
+              entry,
+              onChange,
+              ['name', 'keywords', 'evidence_level', 'evidence_rationale'],
+              ['name', 'keywords', 'evidence_level', 'evidence_rationale'],
+            ),
+            apply: (
+              saved: ReturnType<
+                typeof groupReset<
+                  TraitEntry,
+                  'name' | 'keywords' | 'evidence_level' | 'evidence_rationale'
+                >
+              >['value'],
+            ) => {
+              setKeywordsText(saved.parts.keywords.join(', '));
+              groupReset(
+                entry,
+                onChange,
+                ['name', 'keywords', 'evidence_level', 'evidence_rationale'],
+                ['name', 'keywords', 'evidence_level', 'evidence_rationale'],
+              ).apply(saved);
+            },
+          }}
           title="Basics"
           summary="name, keywords, evidence level and why"
           open={open.basics}
@@ -218,7 +254,19 @@ function EntryEditor({ entry, onChange }: Props) {
           <div className="ui-filter-label" data-path="evidence_level">
             <div className="flex items-center justify-between gap-2xs">
               <label htmlFor={`${ids}-level`}>Evidence level</label>
-              <LinkButton path="evidence_level" label="Evidence level" />
+              <span className="flex items-center gap-3xs">
+                <SavedReset
+                  label="evidence level"
+                  value={entry.evidence_level}
+                  onReset={(value) =>
+                    onChange((current) => ({
+                      ...current,
+                      evidence_level: value,
+                    }))
+                  }
+                />
+                <LinkButton path="evidence_level" label="Evidence level" />
+              </span>
             </div>
             <Dropdown
               id={`${ids}-level`}
@@ -247,6 +295,7 @@ function EntryEditor({ entry, onChange }: Props) {
 
         <FoldGroup
           id="texts"
+          reset={groupReset(entry, onChange, ['texts'], ['texts.'])}
           title="Texts"
           count={
             entry.texts.layers.simple.length +
@@ -277,6 +326,12 @@ function EntryEditor({ entry, onChange }: Props) {
 
         <FoldGroup
           id="results"
+          reset={groupReset(
+            entry,
+            onChange,
+            ['interpretation'],
+            ['outcomes.', 'rules.'],
+          )}
           title="Results"
           count={Object.keys(interpretation.outcomes).length}
           summary={
@@ -319,7 +374,33 @@ function EntryEditor({ entry, onChange }: Props) {
           )}
           {Object.entries(interpretation.outcomes).map(([key, outcome]) => (
             <div key={key} className="ui-panel-subtle grid min-w-0 gap-sm">
-              <p className="ui-item-title">{outcome.label || key}</p>
+              <div className="flex items-start justify-between gap-sm">
+                <p className="ui-item-title">{outcome.label || key}</p>
+                <SavedReset
+                  label={`result “${outcome.label || key}”`}
+                  value={{
+                    outcome,
+                    links: linksUnder(entry.citations, [`outcomes.${key}.`]),
+                  }}
+                  onReset={(saved) =>
+                    onChange((current) => ({
+                      ...current,
+                      interpretation: {
+                        ...current.interpretation,
+                        outcomes: {
+                          ...current.interpretation.outcomes,
+                          [key]: saved.outcome,
+                        },
+                      },
+                      citations: withLinksUnder(
+                        current.citations,
+                        [`outcomes.${key}.`],
+                        saved.links,
+                      ),
+                    }))
+                  }
+                />
+              </div>
               {OUTCOME_FIELDS.map((field) => (
                 <Field
                   key={field}
@@ -333,7 +414,7 @@ function EntryEditor({ entry, onChange }: Props) {
                 />
               ))}
               <GroupFindings
-                label={`Findings of ${key}`}
+                label={`the result “${outcome.label || key}”`}
                 ids={outcome.finding_ids ?? []}
                 findings={findings}
                 onChange={(finding_ids) => setOutcome(key, { finding_ids })}
@@ -344,6 +425,7 @@ function EntryEditor({ entry, onChange }: Props) {
 
         <FoldGroup
           id="markers"
+          reset={groupReset(entry, onChange, ['markers'], ['markers.'])}
           title="Markers"
           count={entry.markers.length}
           summary="marker summaries and genotype wording"
@@ -358,9 +440,31 @@ function EntryEditor({ entry, onChange }: Props) {
                 className="ui-panel-subtle grid min-w-0 gap-sm"
               >
                 <div>
-                  <p className="ui-item-title">
-                    {marker.rsid} · {marker.gene}
-                  </p>
+                  <div className="flex items-start justify-between gap-sm">
+                    <p className="ui-item-title">
+                      {marker.rsid} · {marker.gene}
+                    </p>
+                    <SavedReset
+                      label={`marker ${marker.rsid}`}
+                      value={{
+                        marker,
+                        links: linksUnder(entry.citations, [`${where}.`]),
+                      }}
+                      onReset={(saved) =>
+                        onChange((current) => ({
+                          ...current,
+                          markers: current.markers.map((item) =>
+                            item.rsid === marker.rsid ? saved.marker : item,
+                          ),
+                          citations: withLinksUnder(
+                            current.citations,
+                            [`${where}.`],
+                            saved.links,
+                          ),
+                        }))
+                      }
+                    />
+                  </div>
                   <p className="ui-detail-note wrap-anywhere">
                     Alleles {marker.alleles.join('/')}
                     {marker.placements.map(
@@ -378,7 +482,7 @@ function EntryEditor({ entry, onChange }: Props) {
                 {marker.genotype_meanings.map((meaning) => (
                   <div
                     key={meaning.genotype}
-                    className="grid min-w-0 gap-sm rounded-sm border border-border p-sm md:grid-cols-[5rem_minmax(0,1fr)_minmax(0,1fr)]"
+                    className="grid min-w-0 gap-sm rounded-sm border border-border p-sm @xl:grid-cols-[5rem_minmax(0,1fr)_minmax(0,1fr)]"
                   >
                     <div>
                       <p className="ui-item-title font-mono">
@@ -419,7 +523,7 @@ function EntryEditor({ entry, onChange }: Props) {
                   </div>
                 ))}
                 <GroupFindings
-                  label={`Findings of ${marker.rsid}`}
+                  label={`the marker ${marker.rsid}`}
                   ids={marker.finding_ids}
                   findings={findings}
                   required
@@ -434,6 +538,7 @@ function EntryEditor({ entry, onChange }: Props) {
 
         <FoldGroup
           id="limitations"
+          reset={groupReset(entry, onChange, ['limitations'], ['limitations['])}
           title="Limitations"
           count={entry.limitations.length}
           open={open.limitations}
@@ -453,7 +558,10 @@ function EntryEditor({ entry, onChange }: Props) {
           }
         >
           {entry.limitations.map((limitation, index) => (
-            <div key={index} className="flex min-w-0 items-start gap-sm">
+            <div
+              key={limitationKeys.keys[index]}
+              className="flex min-w-0 items-start gap-sm"
+            >
               <Field
                 className="flex-1"
                 label={`Limitation ${index + 1}`}

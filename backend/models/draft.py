@@ -185,16 +185,20 @@ class DraftEntry(DraftModel):
         return cls.model_validate(entry.model_dump(mode="json"))
 
 
-def empty_draft(trait_id: str, name: str, category: TraitCategory) -> DraftEntry:
-    """A new manual draft: nothing written, and the "couldn't read your DNA"
-    result already there to be written (every decision table needs it)."""
+def empty_draft(
+    trait_id: str, name: str, category: TraitCategory, results: int = 2
+) -> DraftEntry:
+    """A new manual draft: nothing written, ``results`` empty results (their
+    number is chosen once, as the pipeline has one per copy count) and the
+    "couldn't read your DNA" result already there to be written (every
+    decision table needs it)."""
+    outcomes = {f"result_{n}": DraftOutcome() for n in range(1, results + 1)}
+    outcomes[UNAVAILABLE] = DraftOutcome(tone="uncertain")
     return DraftEntry(
         id=trait_id,
         name=name,
         category=category,
-        interpretation=DraftInterpretation(
-            outcomes={UNAVAILABLE: DraftOutcome(tone="uncertain")}
-        ),
+        interpretation=DraftInterpretation(outcomes=outcomes),
         provenance=Provenance(method="manual"),
     )
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useState } from 'react';
 
 import type { LivePreview } from '../../hooks/useLivePreview';
 import RsidCatalogCard from '../RsidCatalogCard';
@@ -20,9 +20,6 @@ type Props = {
   onView: (view: PreviewView) => void;
   // False when the page shows the switch elsewhere (in the sticky bar).
   showSwitch?: boolean;
-  // Told the heading of the section at the top of the screen while the
-  // page scrolls ('' above the first one).
-  onSection?: (heading: string) => void;
 };
 
 export type PreviewView = 'trait' | 'cards' | 'analysis' | 'rsids';
@@ -71,48 +68,6 @@ export function PreviewSwitch({
   );
 }
 
-// The section headings of the page on screen: the last one that has
-// scrolled up under the sticky bar is the section being read.
-function useSectionSpy(
-  root: RefObject<HTMLDivElement | null>,
-  onSection: ((heading: string) => void) | undefined,
-  key: string,
-) {
-  useEffect(() => {
-    if (!onSection) {
-      return undefined;
-    }
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const headings = root.current?.querySelectorAll<HTMLElement>(
-        'h2.ui-section-title, .ui-detail-title',
-      );
-      let current = '';
-      headings?.forEach((heading) => {
-        if (heading.getBoundingClientRect().top < 160) {
-          current = heading.classList.contains('ui-detail-title')
-            ? 'Top of the page'
-            : (heading.textContent ?? '').trim();
-        }
-      });
-      onSection(current);
-    };
-    const schedule = () => {
-      if (!frame) {
-        frame = window.requestAnimationFrame(update);
-      }
-    };
-    schedule();
-    window.addEventListener('scroll', schedule, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', schedule);
-      window.cancelAnimationFrame(frame);
-      onSection('');
-    };
-  }, [root, onSection, key]);
-}
-
 // One chip per genotype or marker; the chosen one is shown below the row.
 function Chips({
   label,
@@ -127,7 +82,7 @@ function Chips({
 }) {
   return (
     <div
-      className="flex max-w-full gap-2xs overflow-x-auto pb-2xs"
+      className="flex max-w-full flex-wrap gap-2xs pb-2xs"
       role="tablist"
       aria-label={label}
     >
@@ -163,10 +118,8 @@ function PreviewPanel({
   view,
   onView,
   showSwitch = true,
-  onSection,
 }: Props) {
   const { preview, errorMessage, isLoading } = live;
-  const root = useRef<HTMLDivElement>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   const [chosenRsid, setChosenRsid] = useState<string | null>(null);
   const results = preview?.results ?? [];
@@ -176,18 +129,21 @@ function PreviewPanel({
   const rsidPage =
     rsidPages.find((page) => page.rsid === chosenRsid) ?? rsidPages[0] ?? null;
   const rsidCards = preview?.rsid_cards ?? [];
-  useSectionSpy(
-    root,
-    onSection,
-    `${view}/${result?.key ?? ''}/${rsidPage?.rsid ?? ''}/${preview ? 1 : 0}`,
-  );
 
   return (
-    <div ref={root} className="grid min-w-0 grid-cols-1 gap-xl">
+    <div className="curator-preview grid min-w-0 grid-cols-1 gap-xl">
       {/* One column that may shrink: on a phone the switch scrolls sideways
           instead of widening the page. */}
       {showSwitch || note || isLoading ? (
-        <div className="grid min-w-0 grid-cols-1 gap-2xs">
+        // Beside the editor the switch stays on top of the column while it
+        // scrolls, so the view can change midway.
+        <div
+          className={`grid min-w-0 grid-cols-1 gap-2xs ${
+            showSwitch
+              ? 'sticky top-0 z-10 bg-app/95 py-2xs backdrop-blur-sm'
+              : ''
+          }`}
+        >
           <div className="flex min-w-0 flex-wrap items-center gap-sm">
             {showSwitch ? <PreviewSwitch view={view} onView={onView} /> : null}
             {isLoading ? (
@@ -255,7 +211,7 @@ function PreviewPanel({
                 {rsidCards.length > 0 ? (
                   <div className="grid gap-2xs">
                     <p className="ui-eyebrow">rsID catalog</p>
-                    <div className="grid gap-md md:grid-cols-2">
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(20rem,100%),1fr))] gap-md">
                       {rsidCards.map((card) => (
                         <RsidCatalogCard
                           key={card.rsid}
@@ -269,7 +225,7 @@ function PreviewPanel({
                 {results.length > 0 ? (
                   <div className="grid gap-2xs">
                     <p className="ui-eyebrow">analysis page, per genotype</p>
-                    <div className="grid gap-md md:grid-cols-2">
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(20rem,100%),1fr))] gap-md">
                       {results.map((item) => (
                         <div
                           key={item.key}
@@ -325,11 +281,6 @@ function PreviewPanel({
                     onChoose={setChosenRsid}
                   />
                 ) : null}
-                <p className="ui-detail-note">
-                  The marker&apos;s page in the rsID catalog with this entry
-                  approved; other approved traits that use the marker show on it
-                  too.
-                </p>
                 <RsidDetailView
                   detail={rsidPage}
                   titleAs="h2"

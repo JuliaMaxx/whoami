@@ -1,6 +1,7 @@
-import { ButtonHTMLAttributes, ReactNode } from 'react';
+import { ComponentProps, ReactNode } from 'react';
 
-type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
+// Every <button> prop, the ref included (React 19 passes it as a prop).
+type Props = ComponentProps<'button'> & {
   children: ReactNode;
   variant?: keyof typeof variants;
 };

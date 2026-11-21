@@ -530,13 +530,18 @@ def save_entry(
 
 
 def create_draft(
-    paths: CuratorPaths, trait_id: str, name: str, category: TraitCategory
+    paths: CuratorPaths,
+    trait_id: str,
+    name: str,
+    category: TraitCategory,
+    results: int = 2,
 ) -> EntryDetail:
-    """A new, empty manual draft in the drafts folder."""
+    """A new, empty manual draft in the drafts folder with ``results`` empty
+    results."""
     path = paths.path("drafts", trait_id)
     if path.exists():
         raise EntryConflict(f"drafts/{trait_id}.json already exists")
-    write_entry(path, empty_draft(trait_id, name.strip(), category))
+    write_entry(path, empty_draft(trait_id, name.strip(), category, results))
     return get_entry(paths, "drafts", trait_id)
 
 

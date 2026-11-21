@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 
 import type { EntryRef } from '../../hooks/useCuratorEntry';
 import type { EntrySummary } from '../../types/api';
+import Button from '../Button';
 import EntryStateBadge from './EntryStateBadge';
 
 type Props = {
@@ -10,7 +11,8 @@ type Props = {
   isLoading: boolean;
   errorMessage: string;
   // False when the curator kept the edits of the open entry.
-  onSelect: (entry: EntrySummary) => boolean;
+  onSelect: (entry: EntrySummary) => Promise<boolean>;
+  onReload: () => void;
 };
 
 type Filter =
@@ -121,6 +123,7 @@ function EntryList({
   isLoading,
   errorMessage,
   onSelect,
+  onReload,
 }: Props) {
   const ids = useId();
   const [query, setQuery] = useState('');
@@ -179,14 +182,26 @@ function EntryList({
         id={`${ids}-list`}
         className={`${isOpen ? 'mt-sm flex' : 'hidden'} min-h-0 flex-col gap-sm lg:mt-0 lg:flex`}
       >
-        <input
-          type="search"
-          className="ui-search-input min-w-0"
-          placeholder="Search name, id, rsID, state"
-          aria-label="Search entries"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
+        <div className="flex items-center gap-2xs">
+          <input
+            type="search"
+            className="ui-search-input min-w-0 flex-1"
+            placeholder="Search name, id, rsID, state"
+            aria-label="Search entries"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <Button
+            variant="secondary"
+            className="px-sm"
+            onClick={onReload}
+            disabled={isLoading}
+            aria-label="Refresh the list"
+            title="Refresh the list"
+          >
+            ↻
+          </Button>
+        </div>
         <div className="flex flex-wrap gap-4xs" role="group" aria-label="Show">
           {filters.map((item) => (
             <button
@@ -235,9 +250,11 @@ function EntryList({
                         selected.traitId === entry.trait_id
                       }
                       onSelect={() => {
-                        if (onSelect(entry)) {
-                          setIsOpen(false);
-                        }
+                        void onSelect(entry).then((picked) => {
+                          if (picked) {
+                            setIsOpen(false);
+                          }
+                        });
                       }}
                     />
                   ))}
