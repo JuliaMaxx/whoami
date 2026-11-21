@@ -917,6 +917,99 @@ def test_redraft_drafts_a_saved_run_again_with_the_chosen_model(
     assert seen["overwrite"] is False, "the trait's draft is kept"
 
 
+def test_one_local_draft_at_a_time_and_a_running_run_is_listed_so(
+    client: TestClient,
+    workspace: dict[str, Path],
+    models_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """While a local model drafts in this API, no other local draft or
+    redraft starts (Ollama would queue it, and the wait would count as
+    drafting time); a hosted model may. A run.json without ``completed_at``
+    is a run still going here (listed so) or one stopped (Redraft resumes
+    it)."""
+    import backend.routes.curator as curator_routes
+    from backend.services.research import run as run_module
+
+    folder = saved_run(workspace["runs"], "alcohol_flush-20261119T100000Z", "a", 1)
+    record = RunRecord.model_validate_json((folder / "run.json").read_text("utf-8"))
+    unfinished = record.model_copy(update={"completed_at": None})
+    (folder / "run.json").write_text(unfinished.model_dump_json(), encoding="utf-8")
+    other = saved_run(workspace["runs"], "alcohol_flush-20261119T090000Z", "b", 1)
+    monkeypatch.setattr(run_module, "RUNNING", {record.run_id})
+    monkeypatch.setattr("backend.services.curator.RUNNING", run_module.RUNNING)
+    monkeypatch.setattr("backend.routes.curator.RUNNING", run_module.RUNNING)
+    listed = client.get("/curator/runs", params={"trait_id": "alcohol_flush"}).json()
+    assert {r["run_id"]: r["drafting"] for r in listed} == {
+        record.run_id: True,
+        other.name: False,
+    }
+
+    held: list[bool] = []
+
+    def fake_resume(run_dir: Path, **kwargs: Any) -> RunRecord:
+        held.append(run_module.local_model_busy())  # the route holds the slot
+        return RunRecord.model_validate_json((run_dir / "run.json").read_text("utf-8"))
+
+    monkeypatch.setattr(curator_routes, "resume", fake_resume)
+    redraft = f"/curator/runs/{other.name}/redraft"
+    slot = run_module._LOCAL_MODEL
+    assert slot.acquire(blocking=False), "a local draft is running"
+    try:
+        response = client.post(redraft, json={"model_id": "local"})
+        assert response.status_code == 409 and "one local draft" in response.text
+        response = client.post(
+            "/curator/research",
+            json={
+                "trait": "Alcohol Flush Reaction",
+                "use_llm": True,
+                "model_id": "local",
+            },
+        )
+        assert response.status_code == 409, "a new research run waits too"
+        monkeypatch.setenv("WHOAMI_TEST_KEY", "key")
+        response = client.post(redraft, json={"model_id": "hosted"})
+        assert response.status_code == 200, "a hosted model is not held up"
+    finally:
+        slot.release()
+    response = client.post(redraft, json={"model_id": "local"})
+    assert response.status_code == 200 and not run_module.local_model_busy()
+    assert len(held) == 2 and held[-1], "the local redraft held the slot as it ran"
+    response = client.post(redraft, json={"model_id": "hosted"})
+    assert response.status_code == 200 and held[-1] is False, "hosted: not held"
+
+    def fake_research(trait: str, **kwargs: Any) -> RunRecord:
+        held.append(run_module.local_model_busy())
+        return RunRecord.model_validate_json((other / "run.json").read_text("utf-8"))
+
+    monkeypatch.setattr(curator_routes, "research", fake_research)
+    response = client.post(
+        "/curator/research",
+        json={"trait": "Alcohol Flush Reaction", "use_llm": True, "model_id": "local"},
+    )
+    assert response.status_code == 200 and held[-1] is True, "research holds it too"
+    response = client.post(
+        f"/curator/runs/{record.run_id}/redraft", json={"model_id": "hosted"}
+    )
+    assert response.status_code == 409 and "still running" in response.text
+    run_module.RUNNING.clear()  # the API restarted: the run was stopped
+    listed = client.get("/curator/runs", params={"trait_id": "alcohol_flush"}).json()
+    stopped = next(r for r in listed if r["run_id"] == record.run_id)
+    assert stopped["finished"] is False and stopped["drafting"] is False
+
+
+def test_a_run_with_an_unreadable_run_json_is_not_redrafted(
+    client: TestClient, workspace: dict[str, Path], models_file: Path
+) -> None:
+    folder = saved_run(workspace["runs"], "alcohol_flush-20261119T100000Z", "a", 1)
+    (folder / "run.json").write_text("{ half a file", encoding="utf-8")
+    response = client.post(
+        "/curator/runs/alcohol_flush-20261119T100000Z/redraft",
+        json={"model_id": "local"},
+    )
+    assert response.status_code == 422 and "unreadable" in response.text
+
+
 def test_runs_refuse_a_trait_id_that_is_not_plain(client: TestClient) -> None:
     for bad in ("../x", "**", "Alcohol"):
         response = client.get("/curator/runs", params={"trait_id": bad})

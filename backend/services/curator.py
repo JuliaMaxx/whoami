@@ -30,7 +30,13 @@ from backend.services.catalog import CATALOG_ROOT, trait_detail
 from backend.services.experiment.diff import diff_entries
 from backend.services.research import refsnp
 from backend.services.research.checks import check_entry
-from backend.services.research.run import CACHE_DIR, DRAFTS_DIR, INPUTS_FILE, RUNS_DIR
+from backend.services.research.run import (
+    CACHE_DIR,
+    DRAFTS_DIR,
+    INPUTS_FILE,
+    RUNNING,
+    RUNS_DIR,
+)
 from backend.services.research.types import (
     Effect,
     ResolvedMarker,
@@ -447,6 +453,8 @@ def list_runs(paths: CuratorPaths, trait_id: str) -> list[RunSummary]:
                 sections=sections,
                 template_slots=record.tally.get("slots_template", 0),
                 has_draft=draft.is_file(),
+                finished=record.completed_at is not None,
+                drafting=record.run_id in RUNNING,
                 error=record.error,
                 metrics=record.metrics,
             )

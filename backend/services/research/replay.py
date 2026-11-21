@@ -144,8 +144,14 @@ def replay(
     used_model = record.drafter == "llm" or any(
         step.name in model_steps and step.status == "ok" for step in record.steps
     )
-    result.comparable = not used_model
-    if used_model:
+    unfinished = record.completed_at is None
+    result.comparable = not used_model and not unfinished
+    if unfinished:
+        result.notes.append(
+            "the run did not finish (stopped while drafting): its saved responses "
+            "are verified and replayed, but it has no draft to compare"
+        )
+    elif used_model:
         result.notes.append(
             "the original draft used the model; the replay runs without it, so the "
             "drafts are not compared"
@@ -222,6 +228,8 @@ def resume(
         overwrite=overwrite,
         deadline_seconds=deadline_seconds,
         llm_cache_dir=llm_cache_dir,
+        # A redraft of a redraft still names the run that searched.
+        source_run=record.source_run or record.run_id,
     )
 
 

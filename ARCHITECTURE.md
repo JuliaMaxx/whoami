@@ -206,16 +206,17 @@ where it can:
    - Snippets: up to 12 title or text sentences naming the marker (or
      gene) and a trait word, ranked by how much they tell
      (`sentences.snippet_score`: the rsID, mechanism words such as
-     "reduces" or "expression", minus study-method openers and sentences
-     that name only one trait word, plus a little for much-cited papers and
-     the effect's paper), at most three per paper. Study-design sentences
+     "reduces" or "expression", minus study-method openers, statistical-method
+     talk ("power to detect", "as an IV", Mendelian randomization) and
+     sentences that name only one trait word, plus a little for much-cited
+     papers and the effect's paper), at most three per paper. Study-design sentences
      ("We present", "Subjects were genotyped") are skipped. They are kept as
      context findings ("(snippet)") so the texts can cite their papers.
    - Background, for a model draft only (`background.py`): the NCBI Gene
      summary of the marker's gene and of one more gene (a keyword gene the
      snippets name, else one they name twice), and the intro and everyday
-     sections of the trait's Wikipedia article. Saved with the run's
-     responses; a failed request is a warning.
+     sections of the trait's Wikipedia article, each cut at a whole word.
+     Saved with the run's responses; a failed request is a warning.
    - Evidence level: strong when the GWAS Catalog lists a genome-wide
      association of the deciding marker with the trait (its name, a synonym
      or a GWAS term), moderate when two or more fetched papers name the
@@ -261,15 +262,21 @@ where it can:
    medical advice, a repeat of an earlier slot, or the wrong direction
    (another result's label, or "intermediate" under a dominant or recessive
    reading) is dropped (a repeat is also the same content words in another
-   order), and a long text is cut at the last whole sentence. A summary or
+   order); so are the sentences right after it that open by pointing back
+   ("This change ...", "It ..."), counted apart as `dropped_dangling`
+   because the gap is the pipeline's; and a long text is cut at the last
+   whole sentence. A summary or
    result text left empty takes the template's text for that field only; a
    section left empty or very short is left out, and a layer below its
    fewest sections gets the missing ones in one more call (the same prompt
    with a request at its end); a layer with none takes the template's
    section. The slot tally is kept in `run.json` (`tally`). Headlines that fell back are asked
-   for once more in one short call (the chosen model passed one slot in ten,
-   nearly all bare-label headlines). A reply that is not JSON or keeps no
-   slot falls back to the template drafter.
+   for once more in one short call (qwen2.5:7b, the model used during
+   development, passed one slot in ten,
+   nearly all bare-label headlines). A failed rewrite or re-ask is a run
+   warning with the server's finish reason ("length": cut off by the token
+   allowance). A reply that is not JSON or keeps no slot falls back to the
+   template drafter.
    Markers, sources and findings are never written by a model. The template
    drafter writes one section per layer from the findings for the entry's
    markers that support or contradict; other findings stay in the evidence
@@ -301,12 +308,21 @@ each call's token counts and speed are recorded in `run.json`
 (`llm.exchanges`). Model replies are cached by the SHA-256 of the request in
 `curation/cache/llm/`. Each run folder also holds `inputs.json`: the seed,
 the limit and every response (Europe PMC, GWAS Catalog, RefSNP and the
-background of a model draft) with its URL and SHA-256. `python -m backend.services.research replay <run_dir>`
+background of a model draft) with its URL and SHA-256. Both files are
+written once every request is made, before the model drafts, and again at
+the end (each through a temporary file), so a run stopped while drafting can
+be resumed; `run.json` names the research run it read (`source_run`: its own
+id, or for a redraft the original research run's). `python -m backend.services.research replay <run_dir>`
 verifies every hash, serves the saved responses by URL, re-runs the non-model
 steps and compares the result with the run's `draft.json`;
 `python -m backend.services.research resume <run_dir>` does the same with the
 model on, so only the model calls that never finished are made, and takes over
-the seed's current `phenotype_terms`, `allele_aliases` and `effect`.
+the seed's current `phenotype_terms`, `allele_aliases` and `effect`. The API
+lets one local model draft at a time (`run.holding_local_model`, held by the
+worker thread for the whole run): another local draft or redraft gets 409,
+since it would wait in Ollama's queue and the wait would count as drafting
+time; hosted models are not held up. Runs started from the command line are
+another process and are not seen.
 
 ## Thesis experiment
 
@@ -328,7 +344,11 @@ of the model on the GPU). `comparison.py` writes blind rating sheets
 (`experiment blind <trait_id>`: each model's newest draft and the
 hand-written entry as "Version A, B, ..." with a separate key) and one table
 of the measures and the ratings of `curation/model-ratings.csv`
-(`experiment models`). In the curator, a trait's Runs tab redrafts a saved
+(`experiment models`). Its "Problems" name a trait whose versions read
+different inputs: another research run, another declared effect, phenotype
+terms or allele names, another prompt version (model drafts only), a model
+draft without all of its background text (a request failed), or a model with no measured version
+because its run was answered wholly from the reply cache. In the curator, a trait's Runs tab redrafts a saved
 run with another model from the same saved research, uses a run's draft as
 the trait's draft, and shows two runs side by side.
 

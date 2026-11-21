@@ -16,19 +16,40 @@ from backend.services.experiment.comparison import (
     write_blind,
     write_csv,
 )
-from backend.services.research.types import RunRecord
+from backend.services.research.types import RunInputs, RunRecord
+
+from .research import fakes
 
 MANUAL = CATALOG_ROOT / "manual" / "alcohol_flush.json"
 
 
 def add_run(
-    root: Path, run_id: str, model: str | None, hour: int, words: float
+    root: Path,
+    run_id: str,
+    model: str | None,
+    hour: int,
+    words: float,
+    *,
+    source: str = "alcohol_flush-research",
+    prompt: str = "p1",
+    background: bool = True,
+    effect_pmid: str = "2562960",
+    terms: tuple[str, ...] = (),
+    cached: bool = False,
 ) -> None:
+    """A measured run with a draft. By default every run read the same
+    research run, prompt, effect and background, as a fair comparison does."""
     folder = root / "curation" / "runs" / run_id
     folder.mkdir(parents=True)
     record = RunRecord.model_validate(
         {
             "run_id": run_id,
+            "source_run": source,
+            "background": (
+                {"genes": {"ALDH2": "An enzyme."}, "everyday": "Red cheeks."}
+                if background and model
+                else None
+            ),
             "trait_id": "alcohol_flush",
             "trait_name": "Alcohol Flush Reaction",
             "started_at": datetime(2026, 11, 19, hour, tzinfo=timezone.utc),
@@ -37,7 +58,8 @@ def add_run(
                 {
                     "base_url": "http://x",
                     "model": model,
-                    "exchanges": [{"call": 1, "elapsed_seconds": 9}],
+                    "prompt_version": prompt,
+                    "exchanges": [{"call": 1, "elapsed_seconds": 9, "cached": cached}],
                 }
                 if model
                 else None
@@ -49,6 +71,14 @@ def add_run(
     (folder / "run.json").write_text(record.model_dump_json(), encoding="utf-8")
     entry = TraitEntry.model_validate(json.loads(MANUAL.read_text(encoding="utf-8")))
     (folder / "draft.json").write_text(entry.model_dump_json(), encoding="utf-8")
+    seed = fakes.seed()
+    assert seed.effect is not None
+    effect = seed.effect.model_copy(update={"pmid": effect_pmid})
+    inputs = RunInputs(
+        seed=seed.model_copy(update={"effect": effect, "phenotype_terms": list(terms)}),
+        limit=20,
+    )
+    (folder / "inputs.json").write_text(inputs.model_dump_json(), encoding="utf-8")
 
 
 @pytest.fixture
@@ -157,3 +187,137 @@ def test_the_table_joins_measures_and_ratings_by_version(root: Path) -> None:
         .splitlines()[0]
         .startswith("trait_id,version,model,run_id,model_seconds")
     )
+
+
+def test_versions_that_read_different_inputs_are_named_in_problems(
+    tmp_path: Path,
+) -> None:
+    """A fair comparison redrafts one research run with every model; the
+    table says when its versions read something else."""
+    add_run(tmp_path, "alcohol_flush-a", "model-s", 9, 100)
+    add_run(tmp_path, "alcohol_flush-b", "model-b", 10, 100)
+    add_run(tmp_path, "alcohol_flush-t", None, 11, 100, prompt="")  # template
+    _, problems = comparison_rows(tmp_path)
+    assert problems == [], "same research, effect, prompt; the template has none"
+
+    add_run(tmp_path, "alcohol_flush-c", "model-c", 12, 100, source="other-research")
+    add_run(tmp_path, "alcohol_flush-d", "model-d", 12, 100, prompt="p2")
+    add_run(tmp_path, "alcohol_flush-e", "model-e", 12, 100, effect_pmid="1")
+    add_run(tmp_path, "alcohol_flush-f", "model-f", 12, 100, background=False)
+    _, problems = comparison_rows(tmp_path)
+    text = " | ".join(problems)
+    assert "differ in research run" in text and "model-c: other-research" in text
+    assert "differ in prompt version" in text and "model-d: p2" in text
+    assert "differ in declared effect" in text
+    assert "model-f (alcohol_flush-f) was drafted without the gene" in text
+    assert len(problems) == 4, problems
+
+
+def test_a_fully_cached_redraft_falls_back_to_an_older_run_and_is_flagged(
+    tmp_path: Path,
+) -> None:
+    """A redraft answered wholly from the reply cache measured nothing and is
+    left out; the model's older run, from another research run, stands in."""
+    add_run(tmp_path, "alcohol_flush-1", "model-s", 8, 100, source="first")
+    add_run(tmp_path, "alcohol_flush-2", "model-b", 9, 100, source="second")
+    add_run(
+        tmp_path, "alcohol_flush-3", "model-s", 10, 100, source="second", cached=True
+    )
+    rows, problems = comparison_rows(tmp_path)
+    small = next(row for row in rows if row.model == "model-s")
+    assert small.run_id == "alcohol_flush-1"
+    assert any("differ in research run" in p for p in problems), problems
+
+
+def test_a_redraft_with_other_phenotype_terms_or_no_inputs_is_named(
+    tmp_path: Path,
+) -> None:
+    """A redraft takes the curator's phenotype terms from the current seeds
+    file; they change the findings the model reads. A template run counts
+    too, and a run without inputs.json cannot be compared."""
+    add_run(tmp_path, "alcohol_flush-a", "model-s", 9, 100)
+    add_run(tmp_path, "alcohol_flush-b", "model-b", 10, 100, terms=("red face",))
+    add_run(tmp_path, "alcohol_flush-t", None, 11, 100, source="elsewhere")
+    add_run(tmp_path, "alcohol_flush-n", "model-n", 12, 100)
+    (tmp_path / "curation" / "runs" / "alcohol_flush-n" / "inputs.json").unlink()
+    _, problems = comparison_rows(tmp_path)
+    assert (
+        "alcohol_flush: the versions differ in phenotype terms "
+        "(model-b (e.g. alcohol_flush-b) vs model-s, template (e.g. alcohol_flush-a))"
+    ) in problems
+    assert any("template: elsewhere" in p for p in problems), "a template run too"
+    assert any(
+        "model-n (alcohol_flush-n) has no readable inputs.json" in p for p in problems
+    )
+    assert not any("declared effect" in p for p in problems)
+
+
+def test_a_model_whose_only_run_was_cached_is_named(tmp_path: Path) -> None:
+    add_run(tmp_path, "alcohol_flush-a", "model-s", 9, 100)
+    add_run(tmp_path, "alcohol_flush-c", "model-c", 10, 100, cached=True)
+    rows, problems = comparison_rows(tmp_path)
+    assert {row.model for row in rows} == {"model-s"}
+    assert any(
+        p.startswith("alcohol_flush: model-c has no measured version") for p in problems
+    ), problems
+
+
+def test_a_trait_whose_every_run_was_cached_is_named(tmp_path: Path) -> None:
+    add_run(tmp_path, "alcohol_flush-c", "model-c", 10, 100, cached=True)
+    rows, problems = comparison_rows(tmp_path)
+    assert rows == []
+    assert any("model-c has no measured version" in p for p in problems), problems
+
+
+def test_a_missing_seed_field_is_the_same_as_an_empty_one(tmp_path: Path) -> None:
+    """Runs saved before a seed field existed have no key for it."""
+    add_run(tmp_path, "alcohol_flush-a", "model-s", 9, 100)
+    add_run(tmp_path, "alcohol_flush-b", "model-b", 10, 100)
+    inputs = tmp_path / "curation" / "runs" / "alcohol_flush-a" / "inputs.json"
+    data = json.loads(inputs.read_text(encoding="utf-8"))
+    del data["seed"]["phenotype_terms"]
+    inputs.write_text(json.dumps(data), encoding="utf-8")
+    _, problems = comparison_rows(tmp_path)
+    assert problems == [], problems
+
+
+def test_a_run_with_part_of_the_background_failed_is_named(tmp_path: Path) -> None:
+    """NCBI answered but Wikipedia did not: the model read a thinner input."""
+    add_run(tmp_path, "alcohol_flush-a", "model-s", 9, 100)
+    add_run(tmp_path, "alcohol_flush-b", "model-b", 10, 100)
+    path = tmp_path / "curation" / "runs" / "alcohol_flush-b" / "run.json"
+    record = RunRecord.model_validate_json(path.read_text(encoding="utf-8"))
+    failed = record.model_copy(
+        update={
+            "warnings": ["Wikipedia text for 'Alcohol Flush Reaction' failed: HTTP 503"]
+        }
+    )
+    path.write_text(failed.model_dump_json(), encoding="utf-8")
+    _, problems = comparison_rows(tmp_path)
+    assert problems == [
+        "alcohol_flush: model-b (alcohol_flush-b) was drafted with part of the "
+        "background only: Wikipedia text for 'Alcohol Flush Reaction' failed: HTTP 503"
+    ]
+
+
+def test_a_background_failure_is_quoted_with_its_cause_not_its_url(
+    tmp_path: Path,
+) -> None:
+    add_run(tmp_path, "alcohol_flush-a", "model-s", 9, 100)
+    path = tmp_path / "curation" / "runs" / "alcohol_flush-a" / "run.json"
+    record = RunRecord.model_validate_json(path.read_text(encoding="utf-8"))
+    warning = (
+        "NCBI Gene summary of ALDH2 failed: https://eutils.ncbi.nlm.nih.gov/"
+        "entrez/eutils/esearch.fcgi?db=gene&retmode=json&term=ALDH2: not "
+        "fetched by the original run"
+    )
+    path.write_text(
+        record.model_copy(update={"warnings": [warning]}).model_dump_json(),
+        encoding="utf-8",
+    )
+    _, problems = comparison_rows(tmp_path)
+    assert problems == [
+        "alcohol_flush: model-s (alcohol_flush-a) was drafted with part of the "
+        "background only: NCBI Gene summary of ALDH2 failed: not fetched by the "
+        "original run"
+    ]

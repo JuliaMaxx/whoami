@@ -3316,6 +3316,17 @@
             "type": "string",
             "title": "Trait Name"
           },
+          "source_run": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Run"
+          },
           "started_at": {
             "type": "string",
             "format": "date-time",
@@ -3515,6 +3526,16 @@
           "has_draft": {
             "type": "boolean",
             "title": "Has Draft"
+          },
+          "finished": {
+            "type": "boolean",
+            "title": "Finished",
+            "default": true
+          },
+          "drafting": {
+            "type": "boolean",
+            "title": "Drafting",
+            "default": false
           },
           "error": {
             "anyOf": [

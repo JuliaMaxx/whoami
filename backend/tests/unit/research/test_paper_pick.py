@@ -6,7 +6,7 @@ from backend.models.trait import Allele, Finding
 from backend.services.research import templates
 from backend.services.research.checks import PICKED_NOTE, check_entry
 from backend.services.research.findings import paper_source, pick_paper
-from backend.services.research.sentences import snippets
+from backend.services.research.sentences import METHOD, snippet_score, snippets
 from backend.services.research.types import Document
 
 from . import fakes
@@ -175,6 +175,47 @@ def test_snippets_rank_the_informative_sentences_first() -> None:
         ("1", "ALDH2"),  # the title
     ]
     assert not any(s.startswith(("We ", "Subjects")) for _, s in chosen)
+
+
+def test_a_trait_sentence_outranks_statistical_method_talk() -> None:
+    """The alcohol flush run of 2026-11-19 put two method sentences of Cho et
+    al. at ranks 4 and 8; a sentence about the trait now comes first."""
+    seed = fakes.seed()
+    cho = paper(
+        "1",
+        "Cho et al.",
+        abstract=(
+            "However, we observed that the power to detect causal effects was "
+            "attenuated in CKB when using self-reported alcohol flushing compared "
+            "with the genetic IV of rs671. "
+            "The estimates were more precise when using the rs671 genotype as an "
+            "IV for alcohol flushing. "
+            "Carriers of the rs671 A allele show alcohol flushing."
+        ),
+    )
+    chosen = snippets(seed, [cho], fakes.resolved(), "rs671")
+    assert chosen[0][1].startswith("Carriers"), [s for _, s in chosen]
+    method = "The power to detect rs671 effects on alcohol flushing was reduced."
+    plain = "The size of rs671 effects on alcohol flushing was reduced."
+    assert snippet_score(method, seed, "rs671", cho, None) == (
+        snippet_score(plain, seed, "rs671", cho, None) - 5
+    )
+    for talk in (
+        "with 80% statistical power",
+        "rs671 as an instrumental variable",
+        "genetic IVs",
+        "a Mendelian randomisation study",
+    ):
+        assert METHOD.search(talk), talk
+    for other in (
+        "hyperprolinemia type IV",
+        "ethanol given as an IV infusion",
+        "ethanol given as an IV  infusion",
+        "ethanol given as an IV-infusion",
+        "IVF",
+        "peak muscle power output",
+    ):
+        assert not METHOD.search(other), other
 
 
 def test_snippets_cap_each_paper_and_skip_other_traits() -> None:

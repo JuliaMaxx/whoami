@@ -34,6 +34,8 @@ class ModelProfile(ResearchModel):
     model: str
     api_key_env: str | None = None  # the variable's name, never the key
     num_ctx: int = LLMConfig.num_ctx
+    # Sent to OpenAI-compatible servers only ("none": Gemini thinks not).
+    reasoning_effort: str | None = None
     notes: str = ""
 
 
@@ -83,4 +85,5 @@ def config_for(profile: ModelProfile) -> LLMConfig:
         api_key=key or None,
         api=profile.provider,
         num_ctx=profile.num_ctx,
+        reasoning_effort=profile.reasoning_effort,
     )

@@ -4,6 +4,7 @@ and a changed saved response is refused before anything runs."""
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -157,6 +158,118 @@ def test_resume_reuses_saved_responses_and_cached_model_replies(
     assert inputs["seed"]["allele_aliases"] == {"rs671": {"ALDH2*2": "A"}}
 
 
+def test_a_run_killed_while_drafting_can_be_resumed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The run folder is saved before the model drafts: a copy taken at that
+    moment (what a killed process leaves) has every request, the background
+    included, and a resume finishes it."""
+    import shutil
+
+    from backend.services.research.llm import LLMClient, LLMConfig
+    from backend.services.research.replay import resume
+
+    killed = tmp_path / "killed"
+    drafting = run_module._draft
+
+    def kill_while_drafting(run: run_module.Run, *args: Any, **kwargs: Any) -> Any:
+        shutil.copytree(run.run_dir, killed)
+        assert run.record.run_id in run_module.RUNNING, "listed as running"
+        return drafting(run, *args, **kwargs)
+
+    monkeypatch.setattr(run_module, "_draft", kill_while_drafting)
+    seeds = tmp_path / "seeds.json"
+    seeds.write_text(
+        json.dumps({"traits": [seed().model_dump(mode="json")]}), encoding="utf-8"
+    )
+
+    def client() -> LLMClient:
+        return LLMClient(LLMConfig(base_url="http://fake/v1"), transport=EmptyModel())
+
+    record = run_module.research(
+        "Alcohol Flush Reaction",
+        seeds_path=seeds,
+        runs_dir=tmp_path / "runs",
+        drafts_dir=tmp_path / "drafts",
+        cache_dir=tmp_path / "cache",
+        prompts_dir=PROMPTS,
+        fetch=network(),
+        llm=client(),
+        limit=6,
+        now=lambda: NOW,
+    )
+    assert record.error is None
+    assert record.run_id not in run_module.RUNNING, "no longer running"
+    stopped = replay(killed, work_dir=tmp_path / "replay")
+    assert stopped.comparable is False and stopped.identical is None
+    assert any("did not finish" in note for note in stopped.notes)
+    saved = json.loads((killed / "run.json").read_text(encoding="utf-8"))
+    assert saved["completed_at"] is None and saved["draft_path"] is None
+    inputs = json.loads((killed / "inputs.json").read_text(encoding="utf-8"))
+    assert any(r["id"].startswith("background-") for r in inputs["responses"])
+
+    monkeypatch.setattr(run_module, "_draft", drafting)
+    resumed = resume(
+        killed,
+        llm=client(),
+        llm_cache_dir=None,
+        seeds_path=seeds,
+        runs_dir=tmp_path / "resumed",
+        drafts_dir=tmp_path / "drafts",
+        cache_dir=tmp_path / "resume-cache",
+        prompts_dir=PROMPTS,
+    )
+    assert resumed.error is None and resumed.draft_path is not None
+    assert resumed.background == record.background, "the same input, not less"
+    assert record.source_run == record.run_id, "a research run is its own source"
+    assert resumed.source_run == record.run_id, "a redraft names the research"
+    again = resume(
+        tmp_path / "resumed" / resumed.run_id,
+        llm=client(),
+        llm_cache_dir=None,
+        seeds_path=seeds,
+        runs_dir=tmp_path / "resumed",
+        drafts_dir=tmp_path / "drafts",
+        cache_dir=tmp_path / "resume-cache",
+        prompts_dir=PROMPTS,
+    )
+    assert again.source_run == record.run_id, "a redraft of a redraft too"
+    assert not run_module.RUNNING, "every run is released"
+    assert not list(killed.glob("*.part")), "every save is renamed into place"
+
+
+def test_a_save_waits_for_a_reader_then_writes_in_place(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Windows refuses to rename over a file another process has open."""
+    import os
+
+    monkeypatch.setattr(run_module, "REPLACE_WAIT", 0)
+    refusals = iter([True, True, False])
+    real = os.replace
+
+    def busy_then_free(source: Path, target: Path) -> None:
+        if next(refusals):
+            raise PermissionError("in use")
+        real(source, target)
+
+    monkeypatch.setattr(run_module.os, "replace", busy_then_free)
+    source, target = tmp_path / "run.json.part", tmp_path / "run.json"
+    source.write_text("new", encoding="utf-8")
+    target.write_text("old", encoding="utf-8")
+    run_module.replace_file(source, target)
+    assert target.read_text(encoding="utf-8") == "new" and not source.exists()
+
+    def always_busy(source: Path, target: Path) -> None:
+        raise PermissionError("in use")
+
+    monkeypatch.setattr(run_module.os, "replace", always_busy)
+    source.write_text("newer", encoding="utf-8")
+    run_module.replace_file(source, target)
+    assert target.read_text(encoding="utf-8") == "newer", "written in place"
+    assert not source.exists()
+
+
 def test_resume_picks_up_an_effect_declared_after_the_run(tmp_path: Path) -> None:
     """The original run had no effect (educational); the curator declares one
     in seeds.json and resumes: a decision table, with no new request."""
@@ -211,3 +324,31 @@ def test_resume_picks_up_an_effect_declared_after_the_run(tmp_path: Path) -> Non
     assert table["outcomes"]["one_copy"]["tone"] == "likely"
     assert table["outcomes"]["one_copy"]["label"] == "Flushes"
     assert not [c for c in record.checks if c.level == "error"], record.checks
+
+
+def test_one_local_model_drafts_at_a_time_and_hosted_ones_are_free() -> None:
+    """Ollama would queue a second local draft behind the first, and the
+    waiting would count as drafting time; a hosted model does not queue."""
+    from backend.services.research.llm import LLMClient, LLMConfig
+
+    local = LLMClient(LLMConfig(base_url="http://127.0.0.1:11434/v1"))
+    hosted = LLMClient(LLMConfig(base_url="https://example.test/v1"))
+    inside: list[str] = []
+
+    def while_a_local_draft_runs() -> str:
+        assert run_module.local_model_busy()
+        with pytest.raises(run_module.LocalModelBusy):
+            run_module.holding_local_model(local, lambda: "second local draft")
+        inside.append(run_module.holding_local_model(hosted, lambda: "hosted"))
+        inside.append(run_module.holding_local_model(None, lambda: "template"))
+        return "done"
+
+    assert run_module.holding_local_model(local, while_a_local_draft_runs) == "done"
+    assert inside == ["hosted", "template"]
+
+    def fails() -> None:
+        raise ValueError("the run broke")
+
+    with pytest.raises(ValueError):
+        run_module.holding_local_model(local, fails)
+    assert not run_module.local_model_busy(), "released after an error too"

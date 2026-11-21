@@ -2,6 +2,7 @@
 approve entries, build a trait's seed from discovery suggestions, and run the
 research pipeline for one trait."""
 
+from functools import partial
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
@@ -36,7 +37,16 @@ from backend.services.research import refsnp
 from backend.services.research.assemble import palindromic_warning, studied_alleles
 from backend.services.research.llm import LLMClient, LLMConfig
 from backend.services.research.replay import ReplayError, resume
-from backend.services.research.run import default_fetch, research
+from backend.services.research.run import (
+    LOCAL_BUSY,
+    RUNNING,
+    LocalModelBusy,
+    default_fetch,
+    holding_local_model,
+    is_local,
+    local_model_busy,
+    research,
+)
 from backend.services.research.seeds import (
     apply_suggestions,
     load_seeds,
@@ -167,20 +177,37 @@ async def run_research(body: ResearchRequest) -> ResearchResponse:
     when the client goes away (a closed tab), so the draft still appears."""
     paths = _paths()
     llm = _client(body.model_id) if body.use_llm else None
-    record = await run_in_threadpool(
-        research,
-        body.trait,
-        seeds_path=seeds_path(),
-        runs_dir=paths.runs_dir,
-        drafts_dir=paths.drafts_dir,
-        cache_dir=paths.cache_dir,
-        llm_cache_dir=paths.cache_dir.parent / "llm",
-        llm=llm,
-        use_llm=body.use_llm,
-        limit=body.limit,
-        overwrite=body.overwrite,
-    )
+    _refuse_a_second_local_draft(llm)
+    try:
+        record = await run_in_threadpool(
+            holding_local_model,
+            llm,
+            partial(
+                research,
+                body.trait,
+                seeds_path=seeds_path(),
+                runs_dir=paths.runs_dir,
+                drafts_dir=paths.drafts_dir,
+                cache_dir=paths.cache_dir,
+                llm_cache_dir=paths.cache_dir.parent / "llm",
+                llm=llm,
+                use_llm=body.use_llm,
+                limit=body.limit,
+                overwrite=body.overwrite,
+            ),
+        )
+    except LocalModelBusy as error:  # taken between the check and the start
+        raise HTTPException(409, str(error)) from error
     return _response(record, paths)
+
+
+def _refuse_a_second_local_draft(llm: LLMClient | None) -> None:
+    """409 while a local model drafts in this app: a second local draft would
+    wait in Ollama's queue, and its waiting would count as drafting time. The
+    worker thread holds the slot itself (``holding_local_model``), so a tab
+    closed meanwhile does not free it early."""
+    if is_local(llm) and local_model_busy():
+        raise HTTPException(409, LOCAL_BUSY)
 
 
 def _response(record: RunRecord, paths: curator.CuratorPaths) -> ResearchResponse:
@@ -290,19 +317,36 @@ async def redraft_run(run_id: str, body: RedraftRequest) -> ResearchResponse:
         folder = curator.run_path(paths, run_id)
     except curator.CuratorError as error:
         raise _http_error(error) from error
+    try:
+        curator.read_run(folder)
+    except (OSError, ValueError) as error:
+        raise HTTPException(
+            422, f"run {run_id} cannot be redrafted: its run.json is unreadable"
+        ) from error
+    if run_id in RUNNING:  # its inputs.json may not be complete yet
+        raise HTTPException(
+            409, f"run {run_id} is still running; redraft it once it is done"
+        )
     llm = _client(body.model_id)
+    _refuse_a_second_local_draft(llm)
     try:
         record = await run_in_threadpool(
-            resume,
-            folder,
-            llm=llm,
-            llm_cache_dir=paths.cache_dir.parent / "llm",
-            seeds_path=seeds_path(),
-            runs_dir=paths.runs_dir,
-            drafts_dir=paths.drafts_dir,
-            cache_dir=paths.cache_dir,
-            overwrite=False,
+            holding_local_model,
+            llm,
+            partial(
+                resume,
+                folder,
+                llm=llm,
+                llm_cache_dir=paths.cache_dir.parent / "llm",
+                seeds_path=seeds_path(),
+                runs_dir=paths.runs_dir,
+                drafts_dir=paths.drafts_dir,
+                cache_dir=paths.cache_dir,
+                overwrite=False,
+            ),
         )
+    except LocalModelBusy as error:  # taken between the check and the start
+        raise HTTPException(409, str(error)) from error
     except ReplayError as error:  # no saved inputs, or a changed response file
         raise HTTPException(
             422, f"run {run_id} cannot be redrafted: {error}"

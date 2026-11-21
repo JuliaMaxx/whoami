@@ -247,10 +247,24 @@ function RunsPanel({ traitId, models, onRedrafted, onAdopted }: Props) {
               {run.seconds.toFixed(0)} s · {run.sections} sections ·{' '}
               {run.template_slots} template
               {run.error ? ` · ${run.error}` : ''}
+              {run.drafting
+                ? ' · still running (reload the page to update)'
+                : ''}
+              {run.finished === false && !run.drafting
+                ? ' · not finished and not drafting in this app: stopped, or ' +
+                  'drafting from the command line (Redraft resumes a stopped run)'
+                : ''}
             </span>
             <Button
               variant="secondary"
-              disabled={Boolean(busy) || !modelId || !run.has_draft}
+              // A stopped run has its research saved, so it can be resumed;
+              // one still drafting is not drafted a second time meanwhile.
+              disabled={
+                Boolean(busy) ||
+                !modelId ||
+                Boolean(run.drafting) ||
+                (!run.has_draft && run.finished !== false)
+              }
               onClick={() => redraft(run)}
             >
               Redraft

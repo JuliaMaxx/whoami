@@ -1121,6 +1121,8 @@ export interface components {
             trait_id: string;
             /** Trait Name */
             trait_name: string;
+            /** Source Run */
+            source_run?: string | null;
             /**
              * Started At
              * Format: date-time
@@ -1186,6 +1188,16 @@ export interface components {
             template_slots: number;
             /** Has Draft */
             has_draft: boolean;
+            /**
+             * Finished
+             * @default true
+             */
+            finished: boolean;
+            /**
+             * Drafting
+             * @default false
+             */
+            drafting: boolean;
             /** Error */
             error?: string | null;
             /** Metrics */

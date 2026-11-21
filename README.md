@@ -193,6 +193,15 @@ py -3.12 -m backend.services.experiment blind alcohol_flush
 py -3.12 -m backend.services.experiment models --out curation/model-comparison.md --csv curation/model-comparison.csv
 ```
 
+The table's "Problems" name any trait whose versions read different inputs
+(another research run, effect, phenotype terms, allele names or prompt
+version, or a draft without all of the gene and Wikipedia text), so redraft one
+research run with every model. One local model drafts at a time: while it
+does, the curator refuses every other local draft and redraft (it would wait
+in Ollama's queue, and the wait would count as drafting time); a hosted
+model may run meanwhile. A run stopped while drafting (the API restarted)
+keeps its research, and Redraft resumes it.
+
 The run-day protocol is in `curation/EXPERIMENT.md` ("Model comparison").
 Readability scores reward short plain sentences, not interesting ones (the
 hand-written alcohol entry scores harder than a short model draft), so the

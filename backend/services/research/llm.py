@@ -68,6 +68,10 @@ class LLMConfig:
     api: Api | None = None  # None: Ollama when the URL has its port
     num_ctx: int = 16384  # Ollama's context window per call: prompt and reply
     keep_alive: str = "30m"  # Ollama keeps the model loaded between calls
+    # OpenAI-compatible servers only, from the model profile: "none" turns
+    # Gemini 2.5 Flash's thinking off, whose tokens would otherwise come out
+    # of the same allowance as the reply (``max_tokens``).
+    reasoning_effort: str | None = None
 
     @classmethod
     def from_env(cls) -> "LLMConfig":
@@ -266,8 +270,16 @@ def parse_reply(raw: bytes) -> Reply:
         raise LLMError(f"unexpected completion shape: {error}") from error
     reply.content = "".join(parts)
     if not reply.content:
-        raise LLMError("the completion has no text content")
+        # "length" here: the allowance was spent before any text (a hosted
+        # model's thinking counts against it), not a model that said nothing.
+        raise LLMError(f"the completion has no text content{_ending(reply)}")
     return reply
+
+
+def _ending(reply: Reply) -> str:
+    """Why the server stopped writing, for an error message: "stop" is a
+    finished reply, "length" one cut off by its token allowance."""
+    return f" (finish reason: {reply.finish_reason or 'not given'})"
 
 
 @dataclass
@@ -358,7 +370,7 @@ class LLMClient:
                 },
                 "keep_alive": self.config.keep_alive,
             }
-        return {
+        payload: dict[str, Any] = {
             "model": self.config.model,
             "messages": messages,
             "temperature": self.config.temperature,
@@ -367,6 +379,9 @@ class LLMClient:
             "stream": True,
             "stream_options": {"include_usage": True},
         }
+        if self.config.reasoning_effort:
+            payload["reasoning_effort"] = self.config.reasoning_effort
+        return payload
 
     def complete_json(
         self,
@@ -394,7 +409,12 @@ class LLMClient:
         if status != 200:
             raise LLMError(f"HTTP {status} from the model endpoint: {raw[:300]!r}")
         reply = parse_reply(raw)
-        data = extract_json_object(reply.content)
+        try:
+            data = extract_json_object(reply.content)
+        except LLMError as error:
+            # Invalid JSON with "stop" is the model's format; with "length"
+            # the reply was cut off by its allowance.
+            raise LLMError(f"{error}{_ending(reply)}") from error
         self.pending = None
         if not cached:
             if store:

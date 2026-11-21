@@ -41,7 +41,11 @@ The default is a local Ollama server, called on its native `/api/chat` with
 the reply's JSON schema as `format` (the server keeps the reply to that shape),
 `num_ctx` and `num_predict` per call, and streaming. Any other server is called
 as an OpenAI-compatible `/chat/completions` endpoint in JSON mode, also
-streamed.
+streamed. A model profile in `curation/models.json` may set
+`reasoning_effort`, sent to such servers only: the Gemini profile sets
+`"none"`, because Gemini 2.5 Flash's thinking would otherwise come out of the
+same token allowance as the reply and leave the short rewrite and headline
+calls empty.
 
 ```powershell
 ollama pull qwen2.5:7b
@@ -71,7 +75,10 @@ drafter; `--no-llm` skips the model on purpose. A draft call sends about
 4-5k tokens and gets 2.5-3.5k back, so 16384 leaves room; every
 call's prompt and reply tokens and tokens per second are in `run.json`
 (`llm.exchanges`), and a prompt that fills 90 % of `num_ctx`, or leaves less
-than the reply's token budget, is a warning. A
+than the reply's token budget, is a warning. A reply that is not usable
+JSON, or has no text, fails with the server's finish reason in the message:
+`stop` means the model wrote something other than JSON, `length` that the
+token allowance cut it off. A
 smaller `num_ctx` (or model) that fits entirely on the GPU is much faster than
 one that spills to the CPU: check `ollama ps`.
 
@@ -103,7 +110,11 @@ that never finished (`--no-cache` asks again).
    containing the other counts once the shorter has five words; or most of
    the content words are the same, in any order), or gives
    the wrong direction (another result's label in a result text, or
-   "intermediate" under a dominant or recessive reading). A text past its
+   "intermediate" under a dominant or recessive reading). A sentence right
+   after a dropped one that opens by pointing back ("This change ...",
+   "It ...") is dropped too, since it would point at nothing; it counts as
+   `dropped_dangling`, the pipeline's gap, not the model's rule break (a
+   pointing word in mid-sentence is not caught). A text past its
    length is cut at the last whole sentence. A summary or result text left
    empty gets the template's text for that field only; a result's texts are
    checked one by one. A section left empty, or cut below 60 characters,
@@ -122,10 +133,11 @@ that never finished (`--no-cache` asks again).
 7. Headlines that fell back to "Your result: <label>." are asked for once
    more in one short call (the trait and those labels only, a few seconds);
    a headline it returns stands only when it passes the same checks. This
-   re-ask exists because qwen2.5:7b, the chosen model, let 10 of 91 slots
+   re-ask exists because qwen2.5:7b, the model used during development, let 10 of 91 slots
    fall back, nine of them bare-label headlines (`curation/measurements.md`).
 8. The slot tally (slots kept, slots that fell back, sentences dropped by
-   rule, `sections_left_out`, `rewrite_calls`, `rewrite_kept`,
+   rule, plus `dropped_dangling`, which the warning line lists apart as
+   "pipeline gaps", `sections_left_out`, `rewrite_calls`, `rewrite_kept`,
    `rewrite_failed`, `reask_calls` and `reask_kept`) goes to `run.json` (`tally`) and
    one warning line. A reply that keeps no slot raises `DraftError` and the
    run falls back to the template drafter.

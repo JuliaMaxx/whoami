@@ -211,11 +211,14 @@ def test_a_headline_has_no_digits() -> None:
 
 
 def test_the_saved_run_inputs_still_load() -> None:
+    """Every run saved on this machine still loads after a change of the run
+    format (the runs are not in git, so a fresh checkout has none)."""
     from backend.services.research.run import INPUTS_FILE, RUNS_DIR
     from backend.services.research.types import RunInputs, RunRecord
 
-    folders = sorted(RUNS_DIR.glob("*-20261117T*"))
-    assert folders, "the 2026-11-17 runs are kept"
+    folders = sorted(path.parent for path in RUNS_DIR.glob("*/run.json"))
+    if not folders:
+        pytest.skip("no saved runs on this machine")
     for folder in folders:
         inputs = folder / INPUTS_FILE
         if inputs.is_file():

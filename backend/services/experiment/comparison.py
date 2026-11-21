@@ -31,12 +31,14 @@ import json
 import random
 from pathlib import Path
 from statistics import mean
+from typing import Any
 
 from pydantic import Field, ValidationError
 
 from backend.models.trait import TraitEntry
 from backend.services.catalog import read_entry
 from backend.services.research.metrics import measure
+from backend.services.research.run import INPUTS_FILE
 from backend.services.research.types import RunRecord
 
 from .diff import ExperimentModel
@@ -56,6 +58,20 @@ RATING_COLUMNS = (
     "minutes_to_fix",
     "date",
 )
+# Run warnings of a background request that failed (``background.py``, and
+# the step itself in ``run.py``): the model then read a thinner input.
+BACKGROUND_FAILURES = (
+    "NCBI Gene summary of",
+    "Wikipedia text for",
+    "background failed",
+)
+# What a redraft takes from the current seeds file (``replay.resume``): the
+# seed fields that change what the model reads, with their names in Problems.
+CURATOR_INPUTS = {
+    "effect": "declared effect",
+    "phenotype_terms": "phenotype terms",
+    "allele_aliases": "allele names",
+}
 # The automatic measures shown, in this order, with their column titles.
 MEASURES = {
     "model_seconds": "model s",
@@ -282,8 +298,13 @@ def read_ratings(path: Path, problems: list[str]) -> list[Rating]:
 def comparison_rows(root: Path) -> tuple[list[ComparisonRow], list[str]]:
     problems: list[str] = []
     ratings = read_ratings(ratings_path(root), problems)
-    runs = {record.run_id: record for record, _ in saved_runs(root)}
-    traits = sorted({record.trait_id for record in runs.values()})
+    saved = saved_runs(root)
+    runs = {record.run_id: record for record, _ in saved}
+    folders = {record.run_id: folder for record, folder in saved}
+    cached = cached_only_runs(root)
+    # A trait whose every run came from the reply cache is listed too, so
+    # its Problems say why it has no rows.
+    traits = sorted({r.trait_id for r in [*runs.values(), *cached]})
     rows: list[ComparisonRow] = []
     for trait_id in traits:
         keyed = _blind_key(root, trait_id, problems)
@@ -303,6 +324,21 @@ def comparison_rows(root: Path) -> tuple[list[ComparisonRow], list[str]]:
                 measures=_measures(root, trait_id, version, runs, problems),
             )
             rows.append(_rated(row, ratings))
+        problems.extend(
+            input_problems(
+                trait_id,
+                [runs[v.run_id] for _, v in versions if v.run_id in runs],
+                folders,
+            )
+        )
+        shown = {version.model for _, version in versions}
+        for record in [] if keyed else cached:  # a key fixes the versions
+            if record.trait_id == trait_id and model_of(record) not in shown:
+                problems.append(
+                    f"{trait_id}: {model_of(record)} has no measured version: its "
+                    f"run {record.run_id} was answered wholly from the reply cache "
+                    "(move curation/cache/llm aside and redraft it)"
+                )
         known = {letter for letter, _ in versions if letter}
         for rating in ratings:
             if rating.trait_id == trait_id and rating.version not in known:
@@ -311,6 +347,118 @@ def comparison_rows(root: Path) -> tuple[list[ComparisonRow], list[str]]:
                     "version in its key"
                 )
     return rows, problems
+
+
+def input_problems(
+    trait_id: str, records: list[RunRecord], folders: dict[str, Path]
+) -> list[str]:
+    """Why the compared runs of a trait may not have read the same input:
+    another research run (``source_run``), or another curator input that a
+    redraft takes from the current seeds file (the declared effect, the
+    phenotype terms, the allele names), among every run; another prompt
+    version, among the model drafts; a model draft without the gene and
+    Wikipedia background. The hand-written entry has no run and is not
+    checked. One line per difference, for "Problems", with the models that
+    share each value."""
+    found: list[str] = []
+    runs = {record.run_id: record for record in records}
+
+    def differ(what: str, values: dict[str, str], *, show: bool = True) -> None:
+        groups: dict[str, list[str]] = {}
+        for run_id, value in values.items():
+            groups.setdefault(value, []).append(run_id)
+        if len(groups) > 1:
+            # Without the value (a whole effect), one run of each group says
+            # which inputs.json to open.
+            parts = [
+                ", ".join(model_of(runs[i]) for i in ids)
+                + (f": {value}" if show else f" (e.g. {ids[0]})")
+                for value, ids in groups.items()
+            ]
+            found.append(
+                f"{trait_id}: the versions differ in {what} ({' vs '.join(parts)})"
+            )
+
+    differ("research run", {r.run_id: r.source_run or r.run_id for r in records})
+    seeds: dict[str, dict[str, Any]] = {}
+    for record in records:
+        seed = _seed_of(folders.get(record.run_id))
+        if seed is None:
+            found.append(
+                f"{trait_id}: {model_of(record)} ({record.run_id}) has no readable "
+                f"{INPUTS_FILE}, so its input cannot be compared"
+            )
+        else:
+            seeds[record.run_id] = seed
+    for field, what in CURATOR_INPUTS.items():
+        differ(
+            what,
+            {
+                # A missing field (an older run) is the same as an empty one.
+                i: json.dumps(seed.get(field) or None, sort_keys=True)
+                for i, seed in seeds.items()
+            },
+            show=False,
+        )
+    drafted = [r for r in records if r.drafter == "llm" and r.llm is not None]
+    differ(
+        "prompt version",
+        {
+            r.run_id: r.llm.prompt_version or "no prompt version"
+            for r in drafted
+            if r.llm
+        },
+    )
+    for record in drafted:
+        background = record.background
+        failed = [w for w in record.warnings if w.startswith(BACKGROUND_FAILURES)]
+        if background is None or not (background.genes or background.everyday):
+            found.append(
+                f"{trait_id}: {model_of(record)} ({record.run_id}) was drafted "
+                "without the gene and Wikipedia background"
+            )
+        elif failed:  # one part is missing: NCBI or Wikipedia did not answer
+            found.append(
+                f"{trait_id}: {model_of(record)} ({record.run_id}) was drafted "
+                f"with part of the background only: {_failure(failed[0])}"
+            )
+    return found
+
+
+def _failure(warning: str) -> str:
+    """ "Wikipedia text for 'X' failed: <url>: not fetched by the original
+    run" as "Wikipedia text for 'X' failed: not fetched by the original run":
+    what failed and why, without the URL between them."""
+    head, _, rest = warning.partition(" failed: ")
+    return f"{head} failed: {rest.rsplit(': ', 1)[-1][:100]}"
+
+
+def _seed_of(folder: Path | None) -> dict[str, Any] | None:
+    """The seed a run used, as saved in its ``inputs.json`` (read as plain
+    JSON, so a seed field renamed later does not make old runs unreadable)."""
+    if folder is None:
+        return None
+    try:
+        seed = json.loads((folder / INPUTS_FILE).read_text(encoding="utf-8"))["seed"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return seed if isinstance(seed, dict) else None
+
+
+def cached_only_runs(root: Path) -> list[RunRecord]:
+    """Runs with a draft whose model calls were all answered from the reply
+    cache: they measured nothing, so ``saved_runs`` leaves them out."""
+    found = []
+    for path in sorted((root / "curation" / "runs").glob("*/run.json")):
+        try:
+            record = RunRecord.model_validate_json(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        calls = record.llm.exchanges if record.llm else []
+        if calls and all(call.cached for call in calls):
+            if (path.parent / "draft.json").is_file():
+                found.append(record)
+    return found
 
 
 def _measures(
@@ -327,7 +475,10 @@ def _measures(
         record = runs[version.run_id]
         found = {**record.tally, **record.metrics}
     else:
-        problems.append(f"{trait_id}: run {version.run_id} of the key is not found")
+        problems.append(
+            f"{trait_id}: run {version.run_id} of the key is not among the measured "
+            "runs (deleted, unmeasured, or answered wholly from the reply cache)"
+        )
         found = {}
     return {
         name: float(value)

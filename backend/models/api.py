@@ -347,6 +347,12 @@ class RunSummary(ApiModel):
     sections: int  # sections in its draft (0 without a draft)
     template_slots: int  # slots that fell back to the template
     has_draft: bool
+    # False while the model drafts, or when the run was killed then: its
+    # research is saved, so a redraft resumes it.
+    finished: bool = True
+    # The run is still going in this API (not stopped): it has no draft yet
+    # and is not redrafted meanwhile.
+    drafting: bool = False
     error: str | None = None
     # The draft's automatic measures (words, readability, speed, ...).
     metrics: dict[str, float | str] = Field(default_factory=dict)

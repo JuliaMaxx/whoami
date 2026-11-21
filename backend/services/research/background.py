@@ -135,17 +135,27 @@ def _article(title: str, fetch: Fetch) -> tuple[str, str]:
 def everyday_text(article: str) -> str:
     """The intro and the everyday sections of a plain-text article."""
     parts = HEADING.split(article)
-    text = " ".join(parts[0].split())[:MAX_INTRO]
+    text = cut_at_word(" ".join(parts[0].split()), MAX_INTRO)
     for heading, body in zip(parts[1::2], parts[2::2]):
         title = heading.strip("= ")
         body = " ".join(body.split())
         if not body or not EVERYDAY.search(title):
             continue
-        section = f"{title}: {body[:MAX_SECTION]}"
+        section = f"{title}: {cut_at_word(body, MAX_SECTION)}"
         if len(text) + len(section) > MAX_EVERYDAY:
             break
         text += "\n\n" + section
     return text
+
+
+def cut_at_word(text: str, limit: int) -> str:
+    """``text`` cut to at most ``limit`` characters at the end of a word
+    ("induces effects simila" becomes "induces effects"); a single word
+    longer than the limit is cut where the limit falls."""
+    if len(text) <= limit:
+        return text
+    cut = text[: limit + 1].rsplit(" ", 1)[0] if " " in text[:limit] else ""
+    return cut.rstrip() or text[:limit]
 
 
 def cached(fetch: Fetch, folder: Path) -> Fetch:

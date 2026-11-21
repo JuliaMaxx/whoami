@@ -427,11 +427,11 @@ def draft_content(
         outcomes = [_educational_outcome(seed, [f.id for f in ordered])]
     level, rationale = rated or evidence(seed, plan, resolved, findings, sources)
     genes = list(dict.fromkeys(m.gene for m in resolved.values() if m.gene))
-    marker_word = f"marker{'s' if len(resolved) > 1 else ''}"
+    marker_word = "markers show" if len(resolved) > 1 else "marker shows"
     return DraftContent(
         description=(
             f"How {trait} differs between people, and what its "
-            f"{' and '.join(genes) + ' ' if genes else ''}{marker_word} show."
+            f"{' and '.join(genes) + ' ' if genes else ''}{marker_word}."
         ),
         simple_summary=simple_summary,
         technical_summary=technical_summary,

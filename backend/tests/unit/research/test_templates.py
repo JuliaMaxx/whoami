@@ -203,6 +203,9 @@ def test_fakes_input_gives_a_dominant_single_marker_decision_table() -> None:
         "AA": ("Two copies of the A allele: Flushes.", "Flushes"),
     }
     assert marker.alleles == ["G", "A"] and marker.finding_ids == ["f1", "f2"]
+    assert entry.texts.description.endswith(
+        "what its ALDH2 marker shows."
+    ), "one marker: singular verb"
     # No GWAS row and no papers given: the evidence rule says limited.
     assert entry.evidence_level == "limited"
     assert entry.evidence_rationale.startswith("Limited:")
@@ -245,7 +248,7 @@ def test_two_marker_lactose_like_input_passes_the_checks() -> None:
     assert "context" in context.summary and context.finding_ids == ["f2"]
     primary = entry.marker("rs4988235")
     assert primary is not None and primary.finding_ids == ["f1", "f3"]
-    assert "MCM6 markers" in entry.texts.description
+    assert entry.texts.description.endswith("MCM6 markers show.")
     assert "Finnish families" in " ".join(entry.limitations)
     assert len(entry.texts.layers.technical) == 1, "one section, never continued"
     results = check_entry(entry, lactose_resolved())

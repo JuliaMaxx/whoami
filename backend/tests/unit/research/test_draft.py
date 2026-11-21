@@ -340,6 +340,85 @@ def test_a_text_whose_only_sentence_is_dropped_falls_back_and_length_cuts() -> N
     assert counts["dropped_length"] == 1
 
 
+EYE_SUMMARY = (
+    "The HERC2 gene, specifically the rs12913832 marker, influences eye color by "
+    "affecting the expression of the OCA2 gene, which is involved in pigmentation."
+)
+
+
+def test_a_sentence_pointing_at_a_dropped_one_is_dropped_too() -> None:
+    """eye_color-20261119T113106Z: the technical summary repeated the simple
+    summary, then went on "This change can lead to ...". With its subject
+    dropped as a repeat, "This change" pointed at nothing; now the slot falls
+    back to the template, and the drop is counted apart from rule breaks."""
+    counts: dict[str, int] = {}
+    plan = plan_entry(fakes.seed(), fakes.resolved(), ALLELES, fakes.findings())
+    check = draft.Cleaner(plan, [SNIPPET], counts, "Eye Color")
+    assert check.clean(EYE_SUMMARY, "summary", "fallback") == EYE_SUMMARY
+    technical = (
+        f"{EYE_SUMMARY} This change can lead to reduced pigmentation in the iris, "
+        "resulting in lighter eye colors like blue. It is most often seen in "
+        "Europe."
+    )
+    assert check.clean(technical, "summary", "The template.") == "The template."
+    assert counts["dropped_repeat"] == 1
+    assert counts["dropped_dangling"] == 2, "every pointing sentence in a row"
+    assert check.last_rule == "repeat", "the cause, for the rewrite request"
+
+
+def test_the_tally_note_lists_pipeline_gaps_apart_from_the_models_drops() -> None:
+    note = draft.tally_note(
+        {
+            "slots_model": 20,
+            "slots_template": 1,
+            "dropped_repeat": 3,
+            "dropped_dangling": 2,
+            "dropped_numbers": 1,
+        }
+    )
+    assert "sentences dropped: numbers 1, repeat 3; pipeline gaps: dangling 2" in note
+    only_gaps = draft.tally_note({"slots_model": 5, "dropped_dangling": 1})
+    assert "sentences dropped: none; pipeline gaps: dangling 1" in only_gaps
+    only_rules = draft.tally_note({"slots_model": 5, "dropped_advice": 1})
+    assert "pipeline gaps" not in only_rules
+    ordered = draft.tally_note(
+        {"slots_model": 5, "dropped_dangling": 1, "sections_left_out": 1}
+    )
+    assert ordered.endswith("pipeline gaps: dangling 1; sections left out: 1")
+
+
+def test_a_pointing_sentence_that_breaks_a_rule_counts_as_that_rule() -> None:
+    """The model's own rule break is not hidden among the pipeline's drops;
+    a quote or bracket before the pointing word does not hide it either."""
+    counts: dict[str, int] = {}
+    plan = plan_entry(fakes.seed(), fakes.resolved(), ALLELES, fakes.findings())
+    check = draft.Cleaner(plan, [SNIPPET], counts, "Eye Color")
+    assert check.clean(EYE_SUMMARY, "summary", "fallback") == EYE_SUMMARY
+    text = (
+        f"{EYE_SUMMARY} This means you should ask your doctor. "
+        '"It\'s a pigment story," people say. (Their eyes differ.)'
+    )
+    assert check.clean(text, "summary", "The template.") == "The template."
+    assert counts["dropped_repeat"] == 1 and counts["dropped_advice"] == 1
+    assert counts["dropped_dangling"] == 2
+
+
+def test_a_pointing_sentence_after_a_kept_one_stays() -> None:
+    counts: dict[str, int] = {}
+    plan = plan_entry(fakes.seed(), fakes.resolved(), ALLELES, fakes.findings())
+    check = draft.Cleaner(plan, [SNIPPET], counts, "Eye Color")
+    text = (
+        "Ask your doctor about it. Brown eyes hold more melanin than blue eyes. "
+        "This pigment absorbs light in the iris. Thesis writers love eyes."
+    )
+    kept = check.clean(text, "summary", "fallback")
+    assert kept == (
+        "Brown eyes hold more melanin than blue eyes. This pigment absorbs light "
+        "in the iris. Thesis writers love eyes."
+    ), "only a pointing word right after a dropped sentence counts"
+    assert "dropped_dangling" not in counts
+
+
 def test_one_bad_tooltip_leaves_the_results_other_texts() -> None:
     reply = recorded_reply()
     reply["outcomes"]["one_copy"]["headline_tooltip"] = "Ask your doctor about it."
@@ -667,9 +746,11 @@ def test_a_failed_re_ask_keeps_the_built_headline_and_the_draft() -> None:
     reply["outcomes"]["one_copy"]["headline"] = "Flushes"
     transport = fakes.FakeTransport([(200, reply), (500, "down"), (500, "down")])
     tally: dict[str, int] = {}
-    entry = drafted(transport, tally=tally)
+    notes: list[str] = []
+    entry = drafted(transport, tally=tally, notes=notes)
     assert entry.interpretation.outcomes["one_copy"].headline == "Your result: Flushes."
     assert tally["reask_failed"] == 1 and tally["slots_template"] == 1
+    assert any(n.startswith("the headline re-ask failed: HTTP 500") for n in notes)
 
 
 # -- the curated size and the rewrite ----------------------------------------
@@ -735,10 +816,14 @@ def test_a_failed_rewrite_keeps_the_draft_and_an_empty_layer_gets_the_template()
     reply["research_spotlight"] = []  # a server that ignored the counts
     transport = fakes.FakeTransport([(200, reply), (500, "down"), (500, "down")])
     tally: dict[str, int] = {}
-    entry = drafted(transport, tally=tally)
+    notes: list[str] = []
+    entry = drafted(transport, tally=tally, notes=notes)
     template_spotlight = template().texts.research_spotlight
     assert entry.texts.research_spotlight == template_spotlight
     assert tally["rewrite_failed"] == 4 and tally["slots_template"] == 1
+    assert any(
+        n.startswith("the rewrite call failed: HTTP 500") for n in notes
+    ), "why, for run.json"
 
 
 def test_the_template_says_the_result_in_plain_words() -> None:

@@ -17,6 +17,7 @@ a re-run or ``resume`` repeats no finished model call."""
 import hashlib
 import json
 import os
+import threading
 import time
 from collections.abc import Callable
 from datetime import datetime, timezone
@@ -100,6 +101,64 @@ def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+# The runs inside ``research`` in this process right now: the curator tells a
+# run that is still going from one stopped while drafting (both have a
+# run.json without ``completed_at``). Runs started from the command line are
+# another process and not in it.
+RUNNING: set[str] = set()
+# One local model drafts at a time in this process: Ollama would queue a
+# second draft behind the first, and the waiting would count as drafting time
+# (``model_seconds`` is wall-clock). Hosted models are not limited.
+_LOCAL_MODEL = threading.Lock()
+LOCAL_BUSY = (
+    "a local model is already drafting in this app; wait until it is done "
+    "(one local draft at a time, so drafting times stay true)"
+)
+
+
+class LocalModelBusy(RuntimeError):
+    """Another local draft holds the one local-model slot."""
+
+
+def is_local(llm: LLMClient | None) -> bool:
+    return llm is not None and llm.config.endpoint_api == "ollama"
+
+
+def local_model_busy() -> bool:
+    return _LOCAL_MODEL.locked()
+
+
+def holding_local_model(llm: LLMClient | None, work: Callable[[], T]) -> T:
+    """``work()``, holding the local-model slot for its whole length when
+    ``llm`` is a local model; ``LocalModelBusy`` if another run holds it."""
+    if not is_local(llm):
+        return work()
+    if not _LOCAL_MODEL.acquire(blocking=False):
+        raise LocalModelBusy(LOCAL_BUSY)
+    try:
+        return work()
+    finally:
+        _LOCAL_MODEL.release()
+
+
+REPLACE_TRIES = 10  # Windows refuses a rename while a reader has the file open
+REPLACE_WAIT = 0.1  # seconds between two tries
+
+
+def replace_file(source: Path, target: Path) -> None:
+    """``os.replace``, tried again for a moment while another process (the API
+    listing runs, a virus scanner) holds ``target`` open; then written in
+    place, as before atomic saves, rather than losing the run."""
+    for _ in range(REPLACE_TRIES):
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            time.sleep(REPLACE_WAIT)
+    target.write_bytes(source.read_bytes())
+    source.unlink(missing_ok=True)
+
+
 class Run:
     """One pipeline run; ``record`` is what ends up in ``run.json``."""
 
@@ -164,14 +223,19 @@ class Run:
         return value
 
     def save(self) -> None:
+        """Write ``inputs.json``, then ``run.json``, each whole or not at all
+        (a temporary file renamed into place), so a reader never sees half a
+        file and a run with a ``run.json`` always has its inputs."""
         self.record.seconds = round(time.perf_counter() - self.clock, 3)
-        for name, model in (("run.json", self.record), (INPUTS_FILE, self.inputs)):
-            (self.run_dir / name).write_text(
+        for name, model in ((INPUTS_FILE, self.inputs), ("run.json", self.record)):
+            temporary = self.run_dir / f"{name}.part"
+            temporary.write_text(
                 json.dumps(model.model_dump(mode="json"), indent=2, ensure_ascii=False)
                 + "\n",
                 encoding="utf-8",
                 newline="\n",
             )
+            replace_file(temporary, self.run_dir / name)
 
     def recording(self, fetch: Fetch, prefix: str) -> Fetch:
         """``fetch`` that saves every response (or failure) into the run folder
@@ -271,6 +335,7 @@ def research(
     deadline_seconds: float | None = RUN_DEADLINE_SECONDS,
     llm_cache_dir: Path | None = None,
     discover: bool = False,
+    source_run: str | None = None,
 ) -> RunRecord:
     """One run. ``seed`` replaces the lookup in ``seeds_path`` (a replay passes
     the seed the original run used); model steps are skipped once
@@ -278,7 +343,8 @@ def research(
     ``llm_cache_dir``, if given. ``discover`` stops after the seed suggestions
     (the deterministic findings and the sentence scan run first, so effect
     suggestions appear): no model, no draft, nothing written but the run
-    folder."""
+    folder. ``source_run`` is the research run a resume reads (default: this
+    run itself), kept in ``run.json`` for the model comparison."""
     started = now()
     warnings: list[str] = []
     if seed is None:
@@ -289,6 +355,7 @@ def research(
     record = RunRecord(
         run_id=run_id,
         trait_id=seed.trait_id,
+        source_run=source_run or run_id,
         trait_name=seed.name,
         started_at=started,
         warnings=warnings,
@@ -297,6 +364,7 @@ def research(
         seed, run_dir, record, now, limit=limit, deadline_seconds=deadline_seconds
     )
     get = fetch or default_fetch
+    RUNNING.add(run_id)
     try:
         if not discover and not seed.marker_rsids:  # before any request is made
             raise RuntimeError(
@@ -510,6 +578,16 @@ def research(
             prompt_version=draft_module.prompt_version(prompts_dir),
             drafted_at=now(),
         )
+        # Every request is made by now (the background was the last), so the
+        # run can be resumed even if the process is killed while the model
+        # drafts; the ``finally`` clause below cannot run after a kill. A
+        # failed early save only costs that safety net, never the draft.
+        try:
+            run.save()
+        except OSError as error:
+            record.warnings.append(
+                f"the run could not be saved before drafting: {error}"
+            )
         entry = _draft(
             run,
             client,
@@ -536,7 +614,10 @@ def research(
         record.error = f"{type(error).__name__}: {error}"
     finally:
         record.completed_at = now()
-        run.save()
+        try:
+            run.save()
+        finally:
+            RUNNING.discard(run_id)
     return record
 
 

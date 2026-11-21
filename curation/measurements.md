@@ -250,3 +250,27 @@ live, it would be re-asked. The drafts are kept in
 `thesis-material/curation/samples/final/<trait>.qwen2.5_7b.md` (outside the
 repository). Lactose still has the check
 error of its unfetched seed paper (a Europe PMC failure of that run).
+
+## Research sentences: statistical-method talk ranked lower (2026-11-19)
+
+The alcohol flush run `alcohol_flush-20261119T104435Z` sent the model two
+sentences about how Cho et al. (2023) did their statistics, at ranks 4 and 8
+of the twelve research sentences. `sentences.snippet_score` now takes 5 off a
+sentence that talks statistical method (`sentences.METHOD`: "power to
+detect", "statistical power", "instrumental variable", "as an IV" or "genetic
+IV", "Mendelian randomization"). Ranked again offline from the run's saved
+responses (no model, no network):
+
+| Rank | Before | After |
+|---|---|---|
+| 1-3 | unchanged | unchanged |
+| 4 | Cho 2023: "However, we observed that the power to detect causal effects was generally attenuated ..." (6.2) | Crabb 1989 title and abstract (was 5) |
+| 5-7 | Crabb 1989, Thomasson 1993, Rwere 2024 conclusions | Thomasson 1993, Rwere 2024 conclusions, Yokoyama 2021 (each one up) |
+| 8 | Cho 2023: "... more precise when using the rs671 genotype as an IV ..." (5.2) | Seo 2019 (was 10) |
+| 9-10 | Yokoyama 2021, Seo 2019 | Jin 2015, Tanner 2015 (each up) |
+| 11-12 | Jin 2015, Tanner 2015 | new: Rwere 2024, enzyme activity of two new variants (4.3); Cho 2023 conclusion "ALDH2-rs671 and ADH1B-rs1229984 are associated with alcohol flushing" (4.2) |
+
+The rankings of the eye colour, caffeine, lactose and bitter taste runs of
+the same day are unchanged. The off-topic sentences (rank 2, heart disease;
+the last one before, a list of other ALDH diseases) were left alone: one run
+is not enough to tune on.

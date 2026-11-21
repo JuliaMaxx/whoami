@@ -33,7 +33,8 @@
       "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
       "model": "gemini-2.5-flash",
       "api_key_env": "GEMINI_API_KEY",
-      "notes": "hosted; the free tier limits requests per minute and per day; only public papers and Wikipedia text are sent"
+      "reasoning_effort": "none",
+      "notes": "hosted; thinking is off (reasoning_effort none), like the local models; the free tier limits requests per minute and per day; only public papers and Wikipedia text are sent"
     }
   ]
 }

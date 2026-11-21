@@ -31,7 +31,10 @@ Contract used by ``run.py``::
   repeat of a sentence from an earlier slot (the same words, or mostly the
   same content words in another order), the wrong direction (another
   result's label in a result text, or "intermediate" under a dominant or
-  recessive reading). A text past its length is cut at the last whole
+  recessive reading). A sentence that opens by pointing back ("This change",
+  "It", ``POINTING``) right after a dropped one is dropped too, since it
+  would point at nothing; it counts as ``dropped_dangling``, not as a rule
+  the model broke. A text past its length is cut at the last whole
   sentence. A summary or result text left empty gets the template's text for
   that field only; a section left empty, or cut below ``MIN_SECTION_KEPT``
   characters, is left out.
@@ -49,7 +52,10 @@ Contract used by ``run.py``::
   (``reask_headlines``): the chosen model's fallbacks passed one slot in ten,
   nearly all bare-label headlines.
 - ``tally`` counts the slots kept and fallen back, the sentences dropped by
-  rule, the sections left out, the rewrite and the re-ask. A reply that is
+  rule (``dropped_length`` counts texts cut short, not sentences), the
+  sentences dropped only because the one before was (``dropped_dangling``,
+  the pipeline's gap, listed apart in the warning line), the sections left
+  out, the rewrite and the re-ask. A reply that is
   not JSON (``LLMError``) or keeps no slot (``DraftError``) makes ``run.py``
   use the template drafter."""
 
@@ -123,6 +129,11 @@ ADVICE = re.compile(
     re.IGNORECASE,
 )
 IN_BETWEEN = re.compile(r"\b(?:intermediate|in[ -]between|medium)\b", re.IGNORECASE)
+# A sentence that opens by pointing back ("This change ...", "It ..."): kept
+# only when the sentence before it was kept too. A pointing word later in the
+# sentence ("... because of this change") is not caught, and an "It" or
+# "That" that points at nothing ("It is thought that ...") is dropped too.
+POINTING = re.compile(r"[\"'“‘(\[]?(?:This|These|That|Those|It|Its|They|Their|Such)\b")
 NOT_A_WORD = re.compile(r"[^\w\s]")
 REASK_SYSTEM = (
     "You write short headlines for whoami, a genetics explainer for curious "
@@ -239,24 +250,37 @@ def draft_entry(
     )
     if notes is not None:
         notes.append(tally_note(counts))
+        notes.extend(cleaner.failures)
     if tally is not None:
         tally.update(counts)
     return entry
 
 
+PIPELINE_DROPS = frozenset({"dropped_dangling"})  # gaps the checks made
+
+
 def tally_note(counts: dict[str, int]) -> str:
     """ "model text kept in 21 of 22 slots; 1 fell back to the template;
-    sentences dropped: repeat 3, numbers 1" """
+    sentences dropped: numbers 1, repeat 3; pipeline gaps: dangling 2". The
+    sentences dropped are the model's rule breaks; a sentence dropped only
+    because the one before it was (``PIPELINE_DROPS``) is the pipeline's gap
+    and is listed apart, so it is never counted against the model."""
     kept, fell = counts.get("slots_model", 0), counts.get("slots_template", 0)
-    dropped = ", ".join(
-        f"{name.removeprefix('dropped_')} {count}"
-        for name, count in sorted(counts.items())
-        if name.startswith("dropped_") and count
-    )
+
+    def listed(names: list[str]) -> str:
+        return ", ".join(
+            f"{name.removeprefix('dropped_')} {counts[name]}" for name in names
+        )
+
+    drops = sorted(n for n, c in counts.items() if n.startswith("dropped_") and c)
+    rules = listed([n for n in drops if n not in PIPELINE_DROPS])
     note = (
         f"model text kept in {kept} of {kept + fell} slots; {fell} fell back to "
-        f"the template; sentences dropped: {dropped or 'none'}"
+        f"the template; sentences dropped: {rules or 'none'}"
     )
+    gaps = listed([n for n in drops if n in PIPELINE_DROPS])
+    if gaps:
+        note += f"; pipeline gaps: {gaps}"
     if counts.get("sections_left_out"):
         note += f"; sections left out: {counts['sections_left_out']}"
     if counts.get("rewrite_calls"):
@@ -592,6 +616,9 @@ class Cleaner:
         self.fallen_headlines: set[str] = set()  # outcome keys asked again
         # Sections left out: (layer, title, why), for the rewrite request.
         self.left_out: list[tuple[str, str, str]] = []
+        # Why a rewrite or re-ask call failed, with the server's finish
+        # reason ("length": cut off by its allowance), for run.json.
+        self.failures: list[str] = []
         self.last_rule = ""  # the last rule a sentence broke in ``kept``
         self.labels = (
             [plan.result(copies).label for copies in (0, 1, 2)]
@@ -674,12 +701,21 @@ class Cleaner:
         limit = MAX_CHARS["summary" if kind in ("marker", "summary") else kind]
         kept: list[str] = []
         self.last_rule = "empty"
+        after_drop = False  # the sentence before this one was dropped
         for sentence in split_sentences(text) if text else []:
             rule = self.problem(sentence, kind, label)
-            if rule:
+            if rule:  # a rule the model broke counts first, dangling or not
                 self.count(f"dropped_{rule}")
                 self.last_rule = rule
+                after_drop = True
                 continue
+            if after_drop and POINTING.match(sentence):
+                # "This change ..." after its subject was dropped points at
+                # nothing; the pipeline made the gap, so it is not counted as
+                # the model's rule break, and ``last_rule`` keeps the cause.
+                self.count("dropped_dangling")
+                continue
+            after_drop = False
             if len(" ".join([*kept, sentence])) > limit:
                 self.count("dropped_length")
                 break
@@ -814,7 +850,8 @@ def rewrite_sections(
             max_tokens=REWRITE_TOKENS_PER_SECTION * sum(needed.values()),
             schema=reply_schema,
         )
-    except LLMError:
+    except LLMError as error:
+        cleaner.failures.append(f"the rewrite call failed: {error}")
         counts["rewrite_failed"] = counts.get("rewrite_failed", 0) + sum(
             needed.values()
         )
@@ -959,7 +996,8 @@ def reask_headlines(
         reply = llm.complete_json(
             REASK_SYSTEM, user, max_tokens=REASK_MAX_TOKENS, schema=schema
         )
-    except LLMError:
+    except LLMError as error:
+        cleaner.failures.append(f"the headline re-ask failed: {error}")
         counts["reask_failed"] = counts.get("reask_failed", 0) + 1
         return content  # the built headlines stay
     outcomes = []

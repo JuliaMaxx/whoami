@@ -421,6 +421,10 @@ class RunRecord(ResearchModel):
     run_id: str
     trait_id: str
     trait_name: str
+    # The research run whose saved responses this run read: its own id for a
+    # run that searched, the original research run's for a redraft (also a
+    # redraft of a redraft). None in runs saved before 2026-11-19: their own.
+    source_run: str | None = None
     started_at: AwareDatetime
     completed_at: AwareDatetime | None = None
     seconds: float = 0
@@ -437,7 +441,8 @@ class RunRecord(ResearchModel):
     # The gene and everyday background that went into the drafting prompt.
     background: Background | None = None
     # The model draft's slot tally: slots kept and fallen back to a template,
-    # sentences dropped by rule ("dropped_repeat": 2, ...).
+    # sentences dropped by rule ("dropped_repeat": 2, ...); "dropped_dangling"
+    # is the pipeline's gap (a sentence pointing at a dropped one), not a rule.
     tally: dict[str, int] = Field(default_factory=dict)
     # Automatic measures of the draft for the model comparison (metrics.py).
     metrics: dict[str, float | str] = Field(default_factory=dict)

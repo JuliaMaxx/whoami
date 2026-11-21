@@ -154,6 +154,71 @@ def test_openai_server_sent_events_are_joined() -> None:
     assert llm.exchanges[0]["completion_tokens"] == 5
 
 
+def sse(*events: dict[str, Any]) -> bytes:
+    """An OpenAI-compatible stream of server-sent events."""
+    raw = b"".join(b"data: " + json.dumps(e).encode() + b"\n\n" for e in events)
+    return raw + b"data: [DONE]\n\n"
+
+
+def test_reasoning_effort_goes_only_to_an_openai_compatible_server() -> None:
+    """Gemini's profile turns its thinking off; Ollama's request is unchanged."""
+    reply = sse({"choices": [{"delta": {"content": "{}"}, "finish_reason": "stop"}]})
+    hosted = RawTransport([(200, reply)])
+    config = LLMConfig(base_url="https://example.test/v1", reasoning_effort="none")
+    LLMClient(config, transport=hosted).complete_json("s", "u")
+    assert hosted.requests[0]["reasoning_effort"] == "none"
+    plain = RawTransport([(200, reply)])
+    LLMClient(
+        LLMConfig(base_url="https://example.test/v1"), transport=plain
+    ).complete_json("s", "u")
+    assert "reasoning_effort" not in plain.requests[0]
+    local = RawTransport([(200, ollama_stream("{}"))])
+    ollama(local, reasoning_effort="none").complete_json("s", "u")
+    assert "reasoning_effort" not in local.requests[0]
+    assert "reasoning_effort" not in local.requests[0]["options"]  # type: ignore[operator]
+
+
+def test_a_failed_reply_says_why_the_server_stopped() -> None:
+    """Invalid JSON with "stop" is the model's format; with "length" it was cut
+    off by its allowance; an empty reply cut off by "length" is a thinking
+    model that spent the allowance before writing."""
+    broken = RawTransport([(200, ollama_stream('{"a": [1, 2}'))])
+    with pytest.raises(LLMError, match=r"invalid JSON.*\(finish reason: stop\)"):
+        ollama(broken).complete_json("s", "u")
+    cut = sse(
+        {"choices": [{"delta": {"content": '{"a": [1, 2'}, "finish_reason": "length"}]}
+    )
+    with pytest.raises(
+        LLMError, match=r"not return a JSON object \(finish reason: length\)"
+    ):
+        LLMClient(
+            LLMConfig(base_url="https://example.test/v1"),
+            transport=RawTransport([(200, cut)]),
+        ).complete_json("s", "u")
+    prose = RawTransport([(200, ollama_stream("Here is no object at all."))])
+    with pytest.raises(
+        LLMError, match=r"not return a JSON object \(finish reason: stop\)"
+    ):
+        ollama(prose).complete_json("s", "u")
+    empty = sse({"choices": [{"delta": {"content": ""}, "finish_reason": "length"}]})
+    with pytest.raises(LLMError, match=r"no text content \(finish reason: length\)"):
+        LLMClient(
+            LLMConfig(base_url="https://example.test/v1"),
+            transport=RawTransport([(200, empty)]),
+        ).complete_json("s", "u")
+
+
+def test_a_profile_carries_its_reasoning_effort_and_the_list_sets_gemini_s() -> None:
+    from backend.services.research import models
+
+    listed = models.load_models()
+    gemini = next(p for p in listed.models if p.provider == "openai")
+    assert gemini.reasoning_effort == "none"
+    assert models.config_for(gemini).reasoning_effort == "none"
+    local = next(p for p in listed.models if p.provider == "ollama")
+    assert models.config_for(local).reasoning_effort is None
+
+
 def test_a_schema_the_server_refuses_is_retried_in_plain_json_mode() -> None:
     transport = RawTransport(
         [(500, b'{"error": "bad grammar"}'), (200, ollama_stream('{"a": 1}'))]

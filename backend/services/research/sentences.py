@@ -95,6 +95,16 @@ DESIGN = re.compile(
     r"(?:subjects|participants|patients|samples) were)\b",
     re.IGNORECASE,
 )
+# Statistical-method talk that tells a reader nothing about the trait ("the
+# power to detect causal effects was attenuated", "the rs671 genotype as an
+# IV"): seen at ranks 4 and 8 of the alcohol flush run of 2026-11-19.
+METHOD = re.compile(
+    r"\b(?:power to detect|statistical power|instrumental variables?|"
+    # "as an IV" but not the drug route ("given as an IV infusion").
+    r"(?:as an?|genetic) IVs?\b(?![\s-]+(?:infusion|drip|bolus|injection|line))|"
+    r"mendelian randomi[sz]ation)\b",
+    re.IGNORECASE,
+)
 # Where one clause of a sentence ends and another begins ("..., whereas ...").
 CLAUSES = re.compile(r"[;:]|,?\s+\b(?:whereas|while|but|although)\b", re.IGNORECASE)
 
@@ -168,6 +178,8 @@ def snippet_score(
     - 3 when it names the rsID itself;
     - 2 for each different mechanism word, at most three counted;
     - minus 5 when it opens like a study description;
+    - minus 5 when it talks statistical method (``METHOD``: power,
+      instrumental variables, Mendelian randomization);
     - minus 3 when it names only one trait word and not the trait itself
       ("hair color" for eye colour), since it is likely about another trait;
     - up to 2 for a much-cited paper and 1 for the effect's own paper."""
@@ -177,6 +189,8 @@ def snippet_score(
     mechanisms = {word.casefold() for word in MECHANISM.findall(sentence)}
     score += 2 * min(3, len(mechanisms))
     if STUDY_OPENER.match(sentence):
+        score -= 5
+    if METHOD.search(sentence):
         score -= 5
     if not names_the_trait(sentence, seed):
         score -= 3

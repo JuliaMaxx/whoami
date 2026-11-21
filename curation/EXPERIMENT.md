@@ -50,7 +50,11 @@ comparison rests on:
   approved entry;
 - **template fallbacks per slot**: the model slots that ended as template
   text, from each run's `tally` in `run.json` (`slots_model`,
-  `slots_template` and the sentences dropped by rule);
+  `slots_template` and the sentences dropped by rule: the sum, per run, of
+  every `dropped_*` count except `dropped_dangling`, which is the pipeline's
+  gap, a sentence dropped only because the one before it was, and which the
+  run's warning line lists apart as "pipeline gaps"; `dropped_length` counts
+  texts cut short, not sentences);
 - **readability**, from `readability.csv`;
 - **run time**, from `run.json`;
 - **how often a picked paper states the effect**: when the run picked the
@@ -60,9 +64,12 @@ comparison rests on:
 ## Keep the pipeline fixed
 
 Use one model, one prompt version and one seed file for every measured run.
-Since Stage 4 of the drafting plan (2026-11-18) that model is qwen2.5:7b at
-temperature 0, and the prompt is the one in `curation/prompts` (see
-`curation/measurements.md` for how it was chosen).
+Which model, and when the code and prompts are frozen, is decided by the
+runbook `thesis-material/repo-documents/experiment-runbook.md` (2026-11-19):
+a model comparison on alcohol flush and eye colour chooses the pipeline model
+by a rule written before any rating, then the code is frozen, then the
+pre-registered traits are curated. This replaces the choice of qwen2.5:7b
+fixed on 2026-11-18, before any pre-registered trait was drafted.
 The run record (`curation/runs/<run_id>/run.json`) stores the model, the prompt
 version and the timing; if any of them has to change mid-way, say so in the
 thesis and treat the runs before and after as different conditions.
@@ -238,28 +245,41 @@ or looked at while doing so, so they stay the held-out test.
 
 ### The run day
 
+0. Move the reply cache aside (`Rename-Item curation/cache/llm
+   "llm-aside-$(Get-Date -Format yyyyMMdd-HHmm)"`), so no measured call is
+   answered from it, and move every existing run into a folder under
+   `curation/cache/` (git ignores it), so no old run becomes a rated version
+   or pulls a model's averages over other traits; the runbook (part 4) has
+   the commands. Never move a run after its trait's blind sheet exists.
 1. For each trait (alcohol flush, eye colour, then the pre-registered
    ones once confirmed), run one research with the default model
    ("Save & draft"). That run's saved research is the input of every model.
-2. In the trait's **Runs** tab, redraft that run once with each model. Do
-   not redraft a model twice: the newest run per model is the version that
-   is rated. Redrafting the same model again with the same input is
-   answered from the reply cache and measures nothing new.
-3. `py -3.12 -m backend.services.experiment blind <trait_id>` for each
+2. In the trait's **Runs** tab, redraft that run once with each other
+   model. Do not redraft a model twice: the newest run per model is the
+   version that is rated. Redrafting the same model again with the same
+   input is answered from the reply cache and measures nothing new.
+3. `py -3.12 -m backend.services.experiment models` and clear its
+   "Problems" for the trait first. They name any trait whose versions read
+   different inputs: another research run (`source_run` in `run.json`),
+   another declared effect, phenotype terms, allele names or prompt
+   version, a model draft without all of the gene and Wikipedia text, a run
+   without `inputs.json`, or a model whose every run came from the reply
+   cache. A research run without all of the gene and Wikipedia text (NCBI
+   or Wikipedia failed; the Problems line quotes the warning) gives every
+   model thinner input: do a new research run and redraft that one. The runbook (part 4, phase 1, step 3) says what to
+   do for each line.
+4. `py -3.12 -m backend.services.experiment blind <trait_id>` for each
    trait. Rate every version in `curation/model-ratings.csv` before
    opening its key, `curation/blind/keys/<trait_id>.json`: factual errors (count,
    checked against the papers, with notes), interest, clarity and everyday
    relevance (1-5), publishable after small edits (yes/no), and minutes to
    fix. A second rater, even for one trait, makes the result much stronger.
-   The template version is easy to recognise (it quotes the research), so
-   say in the thesis that it was not rated blind in practice.
-4. Optionally, after the sheets exist (the keys pin the rated runs), show
-   how much drafts vary: run one trait three times with one model without
-   the reply cache, `py -3.12 -m backend.services.research resume
-   curation/runs/<run_id> --model qwen2.5:7b --no-cache`, and compare the
-   three `run.json` files.
-5. `py -3.12 -m backend.services.experiment models --out
+5. After rating, `py -3.12 -m backend.services.experiment models --out
    curation/model-comparison.md --csv curation/model-comparison.csv`.
+
+One draft per model at temperature 0: variation between runs is not
+measured. Gemini runs with its thinking off (`reasoning_effort` in its
+profile), like the local models.
 
 ### What the measures can and cannot say
 

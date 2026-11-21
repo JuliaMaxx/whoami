@@ -4,6 +4,7 @@ from pathlib import Path
 from backend.services.research.background import (
     background,
     cached,
+    cut_at_word,
     everyday_text,
     other_gene,
 )
@@ -58,6 +59,22 @@ def test_everyday_text_keeps_the_intro_and_the_everyday_sections() -> None:
     assert "Signs and symptoms: Nausea" in text
     assert "Prevalence: Common in East Asia." in text
     assert "PCR" not in text  # a lab-methods section is left out
+
+
+def test_long_text_is_cut_at_the_end_of_a_word() -> None:
+    """The alcohol run of 2026-11-19 sent "... induces effects simila"."""
+    assert cut_at_word("Disulfiram induces effects similar", 29) == (
+        "Disulfiram induces effects"
+    )
+    assert cut_at_word("one two three", 7) == "one two", "a space right after"
+    assert cut_at_word("one two", 50) == "one two"
+    assert cut_at_word("Supercalifragilistic", 5) == "Super", "one long word"
+    assert cut_at_word("abcde fgh", 5) == "abcde", "the limit right before a space"
+    assert cut_at_word("abc", 0) == ""
+    # "pigmentation " is 13 characters, so a plain slice at 600 ends mid-word.
+    body = " ".join(["pigmentation"] * 100)
+    section = everyday_text(f"Intro.\n\n== Prevalence ==\n{body}")
+    assert section.endswith(" pigmentation"), "a section is cut at a word too"
 
 
 def test_background_collects_genes_and_wikipedia() -> None:
