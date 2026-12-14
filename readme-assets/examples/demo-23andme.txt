@@ -1,0 +1,18 @@
+# 23andMe format - SYNTHETIC DEMO ONLY; not a real person or a clinical sample.
+# This file contains raw DNA data generated for application screenshots.
+# Human genome build 37 (GRCh37), plus strand.
+# rsid	chromosome	position	genotype
+rs17646946	1	152062767	GA
+rs3827760	2	109513601	AG
+rs4988235	2	136608646	GA
+rs182549	2	136616754	CT
+rs10427255	2	146125523	CT
+rs1032507	3	84911291	AG
+rs713598	7	141673345	CG
+rs12821256	12	89328335	TC
+rs671	12	112241766	GA
+rs12913832	15	28365618	AG
+rs762551	15	75041917	CA
+rs11856995	15	96325643	TC
+rs17822931	16	48258198	CT
+rs5751876	22	24837301	TC
