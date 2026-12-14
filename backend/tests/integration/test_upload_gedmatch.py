@@ -1,23 +1,13 @@
 """A GEDmatch export through both public analysis routes."""
 
-from collections.abc import Iterator
 from pathlib import Path
 
 import httpx
-import pytest
 from fastapi.testclient import TestClient
-
-from backend.main import app
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURE = ROOT / "backend/tests/dna_samples/gedmatch/gedmatch_traits.csv"
 HEADLINE = "You are likely to flush after drinking alcohol."
-
-
-@pytest.fixture(scope="module")
-def client() -> Iterator[TestClient]:
-    with TestClient(app, raise_server_exceptions=False) as active:
-        yield active
 
 
 def post(client: TestClient, route: str) -> httpx.Response:

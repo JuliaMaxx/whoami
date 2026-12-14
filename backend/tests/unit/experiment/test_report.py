@@ -83,7 +83,12 @@ def root(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def test_report_tabulates_every_measure(root: Path) -> None:
+@pytest.mark.parametrize("layout", ["curation", "thesis"])
+def test_report_tabulates_every_measure(root: Path, layout: str) -> None:
+    if layout == "thesis":
+        (root / "thesis").mkdir()
+        for name in ("effort.csv", "readability.csv"):
+            shutil.move(root / "curation" / name, root / "thesis" / name)
     report = build_report(root)
     assert report.problems == []
     assert [(e.trait_id, e.method, e.total) for e in report.effort] == [
@@ -168,14 +173,15 @@ def test_the_working_draft_is_the_fallback_first_pass(root: Path) -> None:
     assert diff.diff.findings_rejected == ["f5"]
 
 
-def test_the_manual_first_pass_is_diffed_too(root: Path) -> None:
+@pytest.mark.parametrize("layout", ["curation", "thesis"])
+def test_the_manual_first_pass_is_diffed_too(root: Path, layout: str) -> None:
     data = json.loads(MANUAL.read_text(encoding="utf-8"))
     data["texts"]["simple_summary"] = "Fictional first wording."
-    first_pass = root / "curation/first-pass/manual/alcohol_flush.json"
+    first_pass = root / layout / "first-pass/manual/alcohol_flush.json"
     write(first_pass, TraitEntry.model_validate(data))
     report = build_report(root)
     assert [(d.trait_id, d.method, d.first_pass) for d in report.diffs] == [
-        ("alcohol_flush", "manual", "curation/first-pass/manual/alcohol_flush.json"),
+        ("alcohol_flush", "manual", f"{layout}/first-pass/manual/alcohol_flush.json"),
         ("alcohol_flush", "pipeline", f"curation/runs/{RUN_ID}/draft.json"),
     ]
     manual = report.diffs[0].diff
@@ -185,9 +191,21 @@ def test_the_manual_first_pass_is_diffed_too(root: Path) -> None:
     assert manual.citations.accurate == manual.citations.findings == 4
     markdown = render_markdown(report)
     assert (
-        "| alcohol_flush | manual | curation/first-pass/manual/alcohol_flush.json "
+        f"| alcohol_flush | manual | {layout}/first-pass/manual/alcohol_flush.json "
         "| 1 | 0 | 0 | " in markdown
     )
+
+
+def test_pipeline_snapshot_survives_without_local_run_folders(root: Path) -> None:
+    original = root / "curation/runs" / RUN_ID / "draft.json"
+    snapshot = root / "thesis/first-pass/pipeline/alcohol_flush.json"
+    snapshot.parent.mkdir(parents=True)
+    shutil.copy2(original, snapshot)
+    shutil.rmtree(root / "curation/runs")
+    report = build_report(root)
+    assert [(d.method, d.first_pass) for d in report.diffs] == [
+        ("pipeline", "thesis/first-pass/pipeline/alcohol_flush.json")
+    ]
 
 
 def renamed(data: dict[str, Any], names: dict[str, str]) -> None:

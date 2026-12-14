@@ -4,14 +4,12 @@ by position) both show the reviewed one-copy outcome; multi-sample files get a
 415 before anything is parsed."""
 
 import json
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.main import app
 from backend.models.trait import TraitEntry
 from backend.services.catalog import CATALOG_ROOT
 
@@ -32,12 +30,6 @@ def post(client: TestClient, route: str, data: bytes) -> Any:
         params={"catalog": "manual"},
         files={"file": ("sample.vcf", data, "text/plain")},
     )
-
-
-@pytest.fixture(scope="module")
-def client() -> Iterator[TestClient]:
-    with TestClient(app, raise_server_exceptions=False) as active:
-        yield active
 
 
 @pytest.fixture

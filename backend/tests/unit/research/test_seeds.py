@@ -16,15 +16,17 @@ from backend.services.research.seeds import (
 from backend.services.research.types import Seed, Suggestion
 
 
-def test_seed_file_lists_the_five_traits_with_markers() -> None:
+def test_seed_file_includes_the_original_traits_with_markers() -> None:
     seeds = load_seeds()
-    assert [seed.trait_id for seed in seeds] == [
+    ids = [seed.trait_id for seed in seeds]
+    assert {
         "alcohol_flush",
         "lactose_intolerance",
         "caffeine_metabolism",
         "eye_color",
         "bitter_taste",
-    ]
+    } <= set(ids)
+    assert len(ids) == len(set(ids)), "seed ids must be unique"
     assert all(seed.rsids and seed.pmids for seed in seeds)
 
 
@@ -226,9 +228,14 @@ def test_the_saved_run_inputs_still_load() -> None:
         RunRecord.model_validate_json((folder / "run.json").read_text("utf-8"))
 
 
-def test_the_seed_file_declares_an_effect_for_every_trait() -> None:
-    for seed in load_seeds(SEEDS_PATH):
-        assert seed.effect is not None, seed.trait_id
+def test_the_seed_file_declares_effects_except_for_educational_traits() -> None:
+    seeds = load_seeds(SEEDS_PATH)
+    assert {seed.trait_id for seed in seeds if seed.effect is None} == {
+        "photic_sneeze_reflex"
+    }, "photic sneezing intentionally derives no personal genotype outcome"
+    for seed in seeds:
+        if seed.effect is None:
+            continue
         assert seed.effect.rsid in seed.rsids and seed.effect.pmid in seed.pmids
         assert seed.effect.results is not None, seed.trait_id
         assert seed.effect.means is None and seed.effect.inheritance is None

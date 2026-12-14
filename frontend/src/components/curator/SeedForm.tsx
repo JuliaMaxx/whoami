@@ -10,7 +10,12 @@ import type {
   TraitCategory,
 } from '../../types/api';
 import { capitalize } from '../../utils/formatLabels';
-import { emptySeed, slugify, splitList } from '../../utils/suggestions';
+import {
+  emptySeed,
+  slugify,
+  splitList,
+  suggestionKey,
+} from '../../utils/suggestions';
 import Button from '../Button';
 import Dropdown from '../Dropdown';
 import InfoTooltip from '../InfoTooltip';
@@ -27,7 +32,7 @@ type Props = {
   // The seed to start from (the trait's own in the Seed tab).
   initial?: Seed;
   seeds: Seed[];
-  // 'new' only: the ids of the traits that have a draft or a catalog entry.
+  // 'new' only: the ids with a pipeline draft or pipeline catalog entry.
   // Their later runs start from their Runs tab, not from this form.
   takenIds?: string[];
   models: ModelInfo[];
@@ -56,6 +61,10 @@ const categories: TraitCategory[] = [
 
 const MAX_LABEL = 24;
 
+const suggestionFields: Partial<
+  Record<Suggestion['kind'], 'rsids' | 'pmids' | 'gwasTerms'>
+> = { marker: 'rsids', paper: 'pmids', gwas_term: 'gwasTerms' };
+
 type CopyKey = 'no_copies' | 'one_copy' | 'two_copies';
 const copyKeys: CopyKey[] = ['no_copies', 'one_copy', 'two_copies'];
 const copyWords: Record<CopyKey, string> = {
@@ -65,11 +74,12 @@ const copyWords: Record<CopyKey, string> = {
 };
 
 // The fields a curator types; the rest of a saved seed (phrases, allele names,
-// GWAS terms, keywords) is kept as it is and grows through suggestions.
+// keywords) is kept as it is and grows through suggestions.
 type Fields = {
   name: string;
   category: TraitCategory;
   synonyms: string;
+  gwasTerms: string;
   rsids: string;
   pmids: string;
   // The declared effect: which allele counts and a short result per genotype.
@@ -87,6 +97,7 @@ function fieldsOf(seed: Seed): Fields {
     name: seed.name,
     category: seed.category,
     synonyms: (seed.synonyms ?? []).join(', '),
+    gwasTerms: (seed.gwas_terms ?? []).join(', '),
     rsids: (seed.rsids ?? []).join(', '),
     pmids: (seed.pmids ?? []).join(', '),
     effectRsid: effect?.rsid ?? '',
@@ -194,7 +205,19 @@ function SeedForm({
     fieldsOf(initial ?? emptySeed()),
   );
   const { runs } = useActiveRuns();
-  const [ticked, setTicked] = useState<Record<string, Suggestion>>({});
+  const [pending, setPending] = useState<Record<string, Suggestion>>({});
+  // List suggestions are stored in the editable fields, so typing and
+  // checkboxes stay in sync. Other suggestions are applied when saving.
+  const ticked = { ...pending };
+  for (const suggestion of discovery?.suggestions ?? []) {
+    const field = suggestionFields[suggestion.kind];
+    if (
+      field &&
+      splitList(fields[field]).some((v) => same(v, suggestion.value))
+    ) {
+      ticked[suggestionKey(suggestion)] = suggestion;
+    }
+  }
   // null until the curator picks one: then the default model is shown.
   const [chosenModel, setChosenModel] = useState<string | null>(null);
   const modelId = chosenModel ?? firstUsableModel(models);
@@ -223,7 +246,7 @@ function SeedForm({
   // Unsaved work: a changed field or a ticked suggestion.
   const dirty =
     JSON.stringify(fields) !== JSON.stringify(fieldsOf(base)) ||
-    Object.keys(ticked).length > 0;
+    Object.keys(pending).length > 0;
   // In the Seed tab running again is the next step once something changed.
   const runFirst =
     mode === 'new' ? !discoverFirst : dirty || Boolean(discovery);
@@ -263,6 +286,7 @@ function SeedForm({
       name,
       category: fields.category,
       synonyms: splitList(fields.synonyms),
+      gwas_terms: splitList(fields.gwasTerms),
       rsids: splitList(fields.rsids).map((rsid) => rsid.toLowerCase()),
       pmids: splitList(fields.pmids),
       // An unfinished effect is no effect: Discover then offers effects.
@@ -286,6 +310,7 @@ function SeedForm({
             name: current.name,
             category: current.category,
             synonyms: current.synonyms,
+            gwasTerms: current.gwasTerms,
             rsids: current.rsids,
             pmids: current.pmids,
           },
@@ -296,12 +321,39 @@ function SeedForm({
     const seed = seeds.find((item) => item.trait_id === traitId) ?? emptySeed();
     setBase(seed);
     setFields(fieldsOf(seed));
-    setTicked({});
+    setPending({});
     setSavedNote('');
   }
 
   function update<K extends keyof Fields>(key: K, value: Fields[K]) {
     setFields((current) => ({ ...current, [key]: value }));
+  }
+
+  function selectSuggestion(key: string, suggestion: Suggestion | null) {
+    const item = suggestion ?? ticked[key];
+    const field = item && suggestionFields[item.kind];
+    if (field) {
+      setFields((current) => {
+        const values = splitList(current[field]);
+        const matches = (value: string) => same(value, item.value);
+        return {
+          ...current,
+          [field]: (suggestion
+            ? values.some(matches)
+              ? values
+              : [...values, item.value]
+            : values.filter((value) => !matches(value))
+          ).join(', '),
+        };
+      });
+      return;
+    }
+    setPending((current) => {
+      const next = { ...current };
+      if (suggestion) next[key] = suggestion;
+      else delete next[key];
+      return next;
+    });
   }
 
   function updateResult(
@@ -320,7 +372,7 @@ function SeedForm({
     if (!fields.name.trim() || busy) {
       return;
     }
-    setTicked({});
+    setPending({});
     setSavedNote('');
     await onDiscover(seedFromForm());
   }
@@ -329,11 +381,11 @@ function SeedForm({
     if (problem) {
       return null;
     }
-    const saved = await onSave(seedFromForm(), Object.values(ticked));
+    const saved = await onSave(seedFromForm(), Object.values(pending));
     if (saved) {
       setBase(saved);
       setFields(fieldsOf(saved));
-      setTicked({});
+      setPending({});
       setSavedNote(`Saved the seed of ${saved.name}.`);
     }
     return saved;
@@ -356,7 +408,7 @@ function SeedForm({
   // "Discard": back to the seed as it was last saved.
   function discard() {
     setFields(fieldsOf(base));
-    setTicked({});
+    setPending({});
     setSavedNote('');
   }
 
@@ -367,7 +419,6 @@ function SeedForm({
         ([name, letter]) => `${rsid} ${name} = ${letter}`,
       ),
     ),
-    ...(base.gwas_terms ?? []).map((term) => `GWAS "${term}"`),
   ];
 
   return (
@@ -451,6 +502,20 @@ function SeedForm({
             value={fields.synonyms}
             onChange={(event) => update('synonyms', event.target.value)}
             placeholder="e.g. caffeine metabolism"
+            disabled={busy}
+          />
+        </label>
+        <label
+          htmlFor={`${ids}-gwas-terms`}
+          className="ui-filter-label md:col-span-2"
+        >
+          <span>GWAS search terms (optional, comma separated)</span>
+          <input
+            id={`${ids}-gwas-terms`}
+            className="ui-search-input font-normal"
+            value={fields.gwasTerms}
+            onChange={(event) => update('gwasTerms', event.target.value)}
+            placeholder="e.g. hair color, blond hair"
             disabled={busy}
           />
         </label>
@@ -720,17 +785,7 @@ function SeedForm({
             }
             onEffect={applyEffect}
             disabled={busy}
-            onChange={(key, suggestion) =>
-              setTicked((current) => {
-                const next = { ...current };
-                if (suggestion) {
-                  next[key] = suggestion;
-                } else {
-                  delete next[key];
-                }
-                return next;
-              })
-            }
+            onChange={selectSuggestion}
           />
           <div className="mt-md flex flex-wrap items-center gap-sm">
             <Button

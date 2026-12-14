@@ -510,9 +510,9 @@
     "notes": null
   },
   "review": {
-    "status": "draft",
-    "reviewer": null,
-    "approved_at": null,
-    "approved_sha256": null
+    "status": "approved",
+    "reviewer": "Yuliia",
+    "approved_at": "2026-11-22T15:36:54.196325Z",
+    "approved_sha256": "f4f6d2e95ad891f0754a3a258a9b7c8519758d3355cd84d265ced2ee592fe17f"
   }
 }

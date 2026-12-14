@@ -9,6 +9,29 @@ uploads/
 /*cache*/
 # Local research runs
 /curation/runs/
+/curation/drafts/
 
 # Research pipeline: cached RefSNP responses are re-fetchable
 /curation/cache/
+
+# Thesis evidence stays local or in a separately distributed archive.
+# Keep protocols, review notes, measurement CSVs and tooling in Git.
+/thesis/experiments/
+/thesis/runs/
+/thesis/cache/
+/thesis/first-pass/
+/thesis/blind/
+
+# Local relocation/archive inventories and generated thesis reports
+/thesis/relocation-manifest.json
+/thesis/archived-files.json
+/thesis/report.md
+/thesis/model-comparison.md
+/thesis/model-comparison.csv
+
+# Local editor settings and generated coverage output
+/.vscode/
+/.coverage
+/.coverage.*
+/htmlcov/
+/coverage.xml

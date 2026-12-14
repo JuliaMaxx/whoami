@@ -1,0 +1,697 @@
+{
+  "schema_version": "1.0",
+  "id": "earwax_type",
+  "name": "Earwax Type",
+  "category": "appearance",
+  "keywords": [
+    "earwax type",
+    "cerumen",
+    "wet earwax",
+    "dry earwax",
+    "ABCC11",
+    "rs17822931",
+    "538G>A",
+    "Gly180Arg",
+    "Δ27"
+  ],
+  "evidence_level": "strong",
+  "evidence_rationale": "Direct genotype–phenotype mapping and functional experiments support a strong relationship between ABCC11 variation and earwax type. A rare deletion can produce exceptions to the usual single-marker result. Strong describes the evidence supporting this relationship; it is not a calibrated measure of personal predictive accuracy.",
+  "texts": {
+    "description": "A common variant in ABCC11 strongly influences whether earwax is wet or dry. The gene encodes a transporter, a protein that moves substances across cell membranes.",
+    "simple_summary": "A common variant in ABCC11 strongly influences your earwax type. One C copy usually corresponds to wet earwax; two T copies usually correspond to dry earwax.",
+    "technical_summary": "The ABCC11 variant rs17822931 changes how the transporter protein is processed in gland cells. In genomic forward-strand notation, CC and CT are associated with wet earwax, while TT is associated with dry earwax.",
+    "model_limit_summary": "This result uses a single marker to predict earwax type, with rare genetic exceptions. It does not measure wax buildup, hearing, personal odour or cleaning needs.",
+    "layers": {
+      "simple": [
+        {
+          "title": "What the trait actually describes",
+          "body": "Earwax, also called cerumen, comes in wet and dry forms. The wet type is described as brownish and sticky. The dry type is associated with reduced secretion from the earwax-producing glands.",
+          "finding_ids": [
+            "f1",
+            "f2",
+            "f3"
+          ]
+        },
+        {
+          "title": "Your ear has a moving cleaning system",
+          "body": "The lining of the ear canal carries shed skin outward, like a conveyor belt. Near the outer canal, gland secretions and tiny hairs help turn that material into earwax. Earwax is part of the ear's protective and self-cleaning system.",
+          "finding_ids": [
+            "f11"
+          ]
+        },
+        {
+          "title": "Why the story reaches beyond your ears",
+          "body": "ABCC11 also helps release compounds from underarm glands called apocrine glands. Bacteria can turn those compounds into characteristic odour molecules. This shared biology explains why the gene appears in research on both earwax and underarm odour.",
+          "finding_ids": [
+            "f3",
+            "f12"
+          ]
+        }
+      ],
+      "genetic": [
+        {
+          "title": "The marker we start with",
+          "body": "The marker is rs17822931 in ABCC11 on chromosome sixteen. Your result uses the forward-strand C and T letters. Papers commonly use G and A because they describe the opposite DNA strand. For this studied change, C corresponds to G, and T corresponds to A.",
+          "finding_ids": [
+            "f5",
+            "f10"
+          ]
+        },
+        {
+          "title": "From DNA change to protein behaviour",
+          "body": "The substitution replaces glycine with arginine in the transporter protein. Experiments linked the altered form to different processing and breakdown inside the cell. The association therefore has a biological explanation: the DNA change affects the protein's fate in secretory cells.",
+          "finding_ids": [
+            "f4",
+            "f5",
+            "f15"
+          ]
+        },
+        {
+          "title": "Why one copy and two copies differ",
+          "body": "Dry earwax is recessive in the published model: the usual dry-type result requires two T copies. One C copy is enough for the usual wet-type result, so both CC and CT correspond to wet earwax. CT does not receive an intermediate-texture result.",
+          "finding_ids": [
+            "f3",
+            "f4",
+            "f10"
+          ]
+        },
+        {
+          "title": "How the result is chosen",
+          "body": "CC and CT receive the same wet-type label. Their genotype details show whether you carry no T copies or one T copy, without assigning different degrees of wetness. TT receives the dry-type label. If your file has no usable genotype, the result is unavailable.",
+          "finding_ids": [
+            "f3",
+            "f10"
+          ]
+        }
+      ],
+      "technical": [
+        {
+          "title": "A transporter in the secretory pathway",
+          "body": "Toyoda and colleagues found the usual protein in granules, vacuoles and the membrane facing the gland's lumen. The Arg180 form lacked the observed granular or vacuolar localisation and underwent degradation. The work connects changes inside secretory cells to the recessive dry phenotype.",
+          "finding_ids": [
+            "f4",
+            "f15"
+          ]
+        },
+        {
+          "title": "Why a single marker is informative here",
+          "body": "The original research paired the earwax association with a functional assay: cells carrying the A allele exported less cGMP than G-allele cells. This supports altered transport activity, but it does not measure how much earwax an individual will produce.",
+          "finding_ids": [
+            "f3",
+            "f16"
+          ]
+        },
+        {
+          "title": "Where the simple model stops",
+          "body": "A rare deletion can explain dry earwax in someone carrying the usually wet-associated allele, so a single-marker result has exceptions. Separately, the marker differs in frequency between populations. These population differences do not establish an individual's ancestry.",
+          "finding_ids": [
+            "f6",
+            "f8"
+          ]
+        }
+      ]
+    },
+    "practical_takeaway": [
+      {
+        "title": "Read the type alongside its normal role",
+        "body": "Earwax participates in the ear's protective and outward-cleaning system. The wet or dry label describes its form and does not rate your hygiene.",
+        "finding_ids": [
+          "f2",
+          "f11"
+        ]
+      },
+      {
+        "title": "Keep type and blockage separate",
+        "body": "Clinical guidance defines cerumen impaction as accumulated earwax that causes symptoms, prevents examination of the ear, or both. A genetic wet or dry result does not establish whether you have impaction or need wax removal.",
+        "finding_ids": [
+          "f3",
+          "f14"
+        ]
+      },
+      {
+        "title": "Keep odour and daily habits in context",
+        "body": "A Japanese study linked wet-associated genotypes to axillary osmidrosis in patients concerned about underarm odour who had undergone removal of their underarm apocrine glands. This selected clinical group does not represent everyday odour variation. Another study found that deodorant habits did not simply follow genotype. Your earwax result does not determine your personal odour or product needs.",
+        "finding_ids": [
+          "f9",
+          "f13"
+        ]
+      }
+    ],
+    "research_spotlight": [
+      {
+        "title": "The original genetic connection",
+        "body": "Yoshiura and colleagues reported the earwax-type mapping in two thousand six. They also tested transport activity in cells, giving the work two complementary parts: an observable trait associated with a genotype, and an experiment showing that the encoded versions did not behave identically.",
+        "finding_ids": [
+          "f3",
+          "f16"
+        ]
+      },
+      {
+        "title": "An exception that taught researchers more",
+        "body": "Hori and colleagues revisited a rare deletion after someone with the usually wet-associated allele had unexpectedly dry earwax. Their Japanese and Ukrainian comparison found a few deletion copies in the Japanese sample and none in the Ukrainian sample. An exception helped reveal variation beyond the usual SNP.",
+        "finding_ids": [
+          "f6",
+          "f7"
+        ]
+      },
+      {
+        "title": "A gene can influence chemistry without dictating a habit",
+        "body": "Rodriguez and colleagues studied deodorant use in the ALSPAC cohort. About seventy-eight percent of white European mothers with the AA genotype, equivalent to TT here, reported using deodorant at least weekly. The study classified this genotype as nonodorous; it did not directly measure each person's odour. Genotype was associated with reported use, but it did not dictate daily habits.",
+        "finding_ids": [
+          "f10",
+          "f13"
+        ]
+      },
+      {
+        "title": "Why researchers compare populations",
+        "body": "Ohashi and colleagues describe large differences in this marker's frequency between East Asian and African populations. This makes it useful for studying population history and natural selection. A group frequency does not tell you an individual's genotype or earwax type.",
+        "finding_ids": [
+          "f8"
+        ]
+      }
+    ]
+  },
+  "markers": [
+    {
+      "rsid": "rs17822931",
+      "gene": "ABCC11",
+      "summary": "Variant in a transporter gene that changes protein processing and is associated with the wet or dry form of earwax.",
+      "alleles": [
+        "C",
+        "T"
+      ],
+      "placements": [
+        {
+          "genome_build": "GRCh37",
+          "chromosome": "16",
+          "position": 48258198
+        },
+        {
+          "genome_build": "GRCh38",
+          "chromosome": "16",
+          "position": 48224287
+        }
+      ],
+      "genotype_meanings": [
+        {
+          "genotype": "CC",
+          "meaning": "No copy of the studied T allele; this genotype is associated with the wet form of earwax.",
+          "effect": "Wet earwax",
+          "outcome": "wet_cc"
+        },
+        {
+          "genotype": "CT",
+          "meaning": "One copy of the studied T allele; the remaining C copy is associated with the usual wet-type result.",
+          "effect": "Wet earwax",
+          "outcome": "wet_ct"
+        },
+        {
+          "genotype": "TT",
+          "meaning": "Two copies of the studied T allele; this genotype is associated with the recessive dry form of earwax.",
+          "effect": "Dry earwax",
+          "outcome": "dry_tt"
+        }
+      ],
+      "finding_ids": [
+        "f3",
+        "f4",
+        "f5",
+        "f6",
+        "f10",
+        "f15",
+        "f16"
+      ]
+    }
+  ],
+  "interpretation": {
+    "strategy": "decision_table",
+    "primary_marker": "rs17822931",
+    "rules": [
+      {
+        "genotype": "CC",
+        "outcome": "wet_cc"
+      },
+      {
+        "genotype": "CT",
+        "outcome": "wet_ct"
+      },
+      {
+        "genotype": "TT",
+        "outcome": "dry_tt"
+      }
+    ],
+    "outcomes": {
+      "wet_cc": {
+        "tone": "likely",
+        "label": "Wet earwax",
+        "headline": "You are likely to have wet earwax.",
+        "headline_tooltip": "Your genotype has two C copies in genomic forward-strand notation. This corresponds to the usual wet-associated genotype in the published research; rare variants can produce exceptions.",
+        "card_tooltip": "Your result is associated with wet earwax, commonly described as brownish and sticky.",
+        "outcome_summary": "Your DNA result contains no copy of the studied T allele and is associated with wet earwax. It describes the type; it does not measure buildup or determine cleaning needs.",
+        "finding_ids": [
+          "f2",
+          "f3",
+          "f6",
+          "f10",
+          "f14"
+        ]
+      },
+      "wet_ct": {
+        "tone": "likely",
+        "label": "Wet earwax",
+        "headline": "You are likely to have wet earwax.",
+        "headline_tooltip": "Your genotype has one C and one T copy. The wet-associated form is dominant in the published model, so this combination usually corresponds to wet earwax. Rare variants can produce exceptions.",
+        "card_tooltip": "A single C copy is associated with the usual wet-earwax result.",
+        "outcome_summary": "You carry one copy of the studied T allele. Your remaining C copy is associated with the usual wet-type result. This receives the same type label as CC, without predicting a different degree of wetness.",
+        "finding_ids": [
+          "f3",
+          "f4",
+          "f6",
+          "f10"
+        ]
+      },
+      "dry_tt": {
+        "tone": "likely",
+        "label": "Dry earwax",
+        "headline": "You are likely to have dry earwax.",
+        "headline_tooltip": "Your genotype has two T copies, corresponding to the recessive dry-associated genotype in the papers. Experiments link the altered transporter to differences in protein processing and degradation.",
+        "card_tooltip": "Two copies of the studied T allele are associated with dry earwax.",
+        "outcome_summary": "Your DNA result is associated with dry earwax. It describes an inherited secretion trait and does not assess total earwax production, blockage, hearing or personal odour.",
+        "finding_ids": [
+          "f2",
+          "f3",
+          "f4",
+          "f10",
+          "f11",
+          "f14"
+        ]
+      },
+      "unavailable": {
+        "tone": "uncertain",
+        "label": "Unavailable",
+        "headline": "This marker could not be read from your file.",
+        "headline_tooltip": "rs17822931 was missing, unreadable or outside the positions or genotypes supported by this report.",
+        "card_tooltip": "No usable rs17822931 genotype was available in your file.",
+        "outcome_summary": "No trait result was assigned. The research remains available for context.",
+        "finding_ids": []
+      }
+    }
+  },
+  "evidence": {
+    "sources": [
+      {
+        "id": "yoshiura_2006",
+        "name": "Yoshiura et al. 2006",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/16444273/",
+        "reference": "Nature Genetics 38(3):324–330",
+        "notes": "Reviewed content: PubMed abstract. Foundational genotype–phenotype mapping; full text not reviewed.",
+        "doi": "10.1038/ng1733",
+        "pmid": "16444273"
+      },
+      {
+        "id": "toyoda_2009",
+        "name": "Toyoda et al. 2009",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/19383836/",
+        "reference": "FASEB Journal 23(6):2001–2013",
+        "notes": "Reviewed content: PubMed abstract. Functional experiments and recessive dry-earwax mechanism; no individual activity percentage inferred.",
+        "doi": "10.1096/fj.09-129098",
+        "pmid": "19383836"
+      },
+      {
+        "id": "hori_2017",
+        "name": "Hori et al. 2017",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/30047321/",
+        "reference": "Human Biology 89(4):305–307; journal issue dated October 2017",
+        "notes": "Reviewed content: PubMed abstract and bibliographic record. Rare Δ27 deletion and a reported exception to the usual rs17822931 mapping; DOI not verified.",
+        "doi": null,
+        "pmid": "30047321"
+      },
+      {
+        "id": "ohashi_2011",
+        "name": "Ohashi et al. 2011",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/20937735/",
+        "reference": "Molecular Biology and Evolution 28(1):849–857",
+        "notes": "Reviewed content: PubMed abstract. Variant nomenclature and population differentiation; evolutionary estimates are not used.",
+        "doi": "10.1093/molbev/msq264",
+        "pmid": "20937735"
+      },
+      {
+        "id": "nakano_2009",
+        "name": "Nakano et al. 2009",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/19650936/",
+        "reference": "BMC Genetics 10:42",
+        "notes": "Reviewed content: PubMed abstract, including the study's case definition. The Japanese axillary-osmidrosis cases had deep anxiety regarding underarm odor and had undergone bilateral removal of axillary apocrine glands. This selected clinical group is not a representative sample of everyday odor variation; the association is not used to predict personal body odor.",
+        "doi": "10.1186/1471-2156-10-42",
+        "pmid": "19650936"
+      },
+      {
+        "id": "dbsnp_rs17822931",
+        "name": "NCBI dbSNP RefSNP rs17822931",
+        "url": "https://www.ncbi.nlm.nih.gov/snp/rs17822931",
+        "reference": "RefSNP report; Variant Details and Genomic regions, transcripts, and products",
+        "notes": "Viewed directly on 2026-11-22. Genomic placements, minus-strand ABCC11 annotation and transcript substitutions were inspected. On 2026-11-23, the application's resolver read the existing cached RefSNP record and confirmed C/T among the listed forward-strand alleles and both GRCh37/GRCh38 placements. Additional forward-strand G/A alleles are listed but are not interpreted by this C/T model; they must not be confused with the papers' complementary G/A notation.",
+        "doi": null,
+        "pmid": null
+      },
+      {
+        "id": "hanson_2023",
+        "name": "Hanson and Adams 2023",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/37517877/",
+        "reference": "Follow the Wax: The Natural Protection of the Ear Canal and Its Biome. Otolaryngologic Clinics of North America 56(5):863–867.",
+        "notes": "Reviewed PubMed abstract. Review article used for the outward migration of skin and earwax's protective role; not evidence for genotype prediction.",
+        "doi": "10.1016/j.otc.2023.06.005",
+        "pmid": "37517877"
+      },
+      {
+        "id": "martin_2010",
+        "name": "Martin et al. 2010",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/19710689/",
+        "reference": "A functional ABCC11 allele is essential in the biochemical formation of human axillary odor. Journal of Investigative Dermatology 130(2):529–540.",
+        "notes": "Reviewed PubMed abstract. Biochemical study of apocrine odor precursors; an association with this pathway is not a complete personal odor prediction.",
+        "doi": "10.1038/jid.2009.254",
+        "pmid": "19710689"
+      },
+      {
+        "id": "rodriguez_2013",
+        "name": "Rodriguez et al. 2013",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/23325016/",
+        "reference": "Dependence of deodorant usage on ABCC11 genotype: scope for personalized genetics in personal hygiene. Journal of Investigative Dermatology 133(7):1760–1767.",
+        "notes": "Reviewed PubMed abstract, bibliographic record, full-text Table 3a and Results subsection 'Percentage of deodorant usage: mothers versus partners' (https://pmc.ncbi.nlm.nih.gov/articles/PMC3674910/). The 77.8% figure concerns white European mothers with the AA genotype who reported using deodorant at least weekly. The approximately seventeen-thousand figure describes the ALSPAC cohort in the abstract, not a verified denominator for every subgroup analysis. The paper's genotypically nonodorous category is a genotype-based classification, not a guarantee that a person has no odor.",
+        "doi": "10.1038/jid.2012.480",
+        "pmid": "23325016"
+      },
+      {
+        "id": "schwartz_2017",
+        "name": "Schwartz et al. 2017",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/28045591/",
+        "reference": "Clinical Practice Guideline (Update): Earwax (Cerumen Impaction). Otolaryngology–Head and Neck Surgery 156(1_suppl):S1–S29.",
+        "notes": "Reviewed PubMed abstract. Used to distinguish earwax type from clinical impaction, not to prescribe personal treatment.",
+        "doi": "10.1177/0194599816671491",
+        "pmid": "28045591"
+      }
+    ],
+    "findings": [
+      {
+        "id": "f1",
+        "source_id": "nakano_2009",
+        "statement": "The abstract uses cerumen and earwax for the substance whose wet and dry types are described.",
+        "locator": "Abstract → Background, first sentence, beginning 'Two types of cerumen'.",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "earwax type",
+        "population": null,
+        "quote": "Two types of cerumen occur in humans"
+      },
+      {
+        "id": "f2",
+        "source_id": "nakano_2009",
+        "statement": "The wet type is described as brownish and sticky; the dry type as having absent or reduced ceruminous secretion.",
+        "locator": "Abstract → Background, first sentence, describing the wet and dry types.",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "earwax type",
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f3",
+        "source_id": "yoshiura_2006",
+        "statement": "In the paper's G/A notation, rs17822931 AA corresponds to dry earwax, while GA and GG correspond to wet earwax.",
+        "locator": "Abstract, fourth sentence, beginning 'The AA genotype'.",
+        "support": "supports",
+        "rsid": "rs17822931",
+        "allele": "A",
+        "phenotype": "earwax type",
+        "population": null,
+        "quote": "The AA genotype corresponds to dry earwax, and GA and GG to wet type."
+      },
+      {
+        "id": "f4",
+        "source_id": "toyoda_2009",
+        "statement": "The abstract describes the Arg180 protein as lacking N-linked glycosylation, being recognized as misfolded in the endoplasmic reticulum, and undergoing ubiquitination and proteasomal degradation. The authors connect this processing to the recessive dry-earwax phenotype.",
+        "locator": "Abstract, sentence beginning 'This SNP variant lacking N-linked glycosylation'.",
+        "support": "context",
+        "rsid": "rs17822931",
+        "allele": "A",
+        "phenotype": "ABCC11 protein processing and dry earwax",
+        "population": "Experimental cell and cerumen-gland tissue work; detailed sample counts not supplied in the abstract.",
+        "quote": "readily undergoes ubiquitination and proteasomal degradation"
+      },
+      {
+        "id": "f5",
+        "source_id": "ohashi_2011",
+        "statement": "The earwax-associated ABCC11 variant rs17822931 is described as 538G>A and Gly180Arg; it is a nonsynonymous SNP.",
+        "locator": "Abstract, first sentence, parenthetical variant description.",
+        "support": "context",
+        "rsid": "rs17822931",
+        "allele": null,
+        "phenotype": "variant identity",
+        "population": null,
+        "quote": "rs17822931-G/A (538G>A; Gly180Arg)"
+      },
+      {
+        "id": "f6",
+        "source_id": "hori_2017",
+        "statement": "The authors describe a rare downstream 27-bp ABCC11 deletion (Δ27) producing dry earwax, and recall an individual with a G allele but unexpectedly dry earwax.",
+        "locator": "Abstract, third and fourth sentences, beginning 'Another earwax determinant' and 'In a previous report'.",
+        "support": "context",
+        "rsid": "rs17822931",
+        "allele": null,
+        "phenotype": "dry earwax despite a G allele; rare deletion",
+        "population": null,
+        "quote": "an individual with the G allele who unexpectedly showed the dry type of earwax"
+      },
+      {
+        "id": "f7",
+        "source_id": "hori_2017",
+        "statement": "The reported Δ27 allele counts were 3/1,520 among Japanese individuals and 0/794 among Ukrainian individuals. These denominators count alleles, not participants. Zero observations in this sample do not establish absence from the entire Ukrainian population.",
+        "locator": "Abstract, seventh sentence, beginning 'The Δ27 allele frequency was'.",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "Δ27 deletion allele frequency",
+        "population": "Japanese and Ukrainian samples",
+        "quote": null
+      },
+      {
+        "id": "f8",
+        "source_id": "ohashi_2011",
+        "statement": "The authors describe rs17822931 as highly differentiated between East Asian and African populations.",
+        "locator": "Abstract, first sentence, final clause.",
+        "support": "context",
+        "rsid": "rs17822931",
+        "allele": null,
+        "phenotype": "population differentiation",
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f9",
+        "source_id": "nakano_2009",
+        "statement": "In the Japanese study, GG or GA was observed in 78/79 axillary-osmidrosis patients versus 57/161 general-population participants. The cases were defined by deep anxiety regarding axillary odor and prior bilateral removal of axillary apocrine glands. This selected clinical group is not a representative sample of everyday odor variation. The comparison supports an association, not an individual body-odor prediction.",
+        "locator": "Abstract → Background, sentences beginning 'In the present study' and 'AO was defined here'; Results, second sentence, beginning 'A total of 78'.",
+        "support": "context",
+        "rsid": "rs17822931",
+        "allele": null,
+        "phenotype": "axillary osmidrosis",
+        "population": "79 Japanese AO patients with deep anxiety regarding axillary odor who had undergone bilateral axillary apocrine-gland removal, compared with 161 Japanese general-population participants",
+        "quote": "78 (98.7%) of 79 AO patients had either the GG or GA genotype"
+      },
+      {
+        "id": "f10",
+        "source_id": "dbsnp_rs17822931",
+        "statement": "The C>T allele is listed at NC_000016.10:g.48224287C>T and NC_000016.9:g.48258198C>T. The placement selector identifies these sequences as GRCh38.p14 and GRCh37.p13. ABCC11 is annotated on the minus strand, with NM_001370497.1:c.538G>A and NP_001357426.1:p.Gly180Arg. Thus genomic C/T complements the published G/A notation; CC, CT and TT correspond to GG, GA and AA respectively. The complement conversion is a curator derivation from the reported strand and substitutions.",
+        "locator": "Report header: Position and forward-orientation notice; Variant Details → Genomic Placements, NC_000016.10:g.48224287C>T and NC_000016.9:g.48258198C>T rows; Gene: ABCC11 (minus strand), NM_001370497.1:c.538G>A and NP_001357426.1:p.Gly180Arg rows; Genomic regions, transcripts, and products → Choose placement selector.",
+        "support": "context",
+        "rsid": "rs17822931",
+        "allele": "T",
+        "phenotype": "variant placement and allele orientation",
+        "population": null,
+        "quote": "NC_000016.10:g.48224287C>T"
+      },
+      {
+        "id": "f11",
+        "source_id": "hanson_2023",
+        "statement": "Outward migration of the ear-canal lining carries shed skin toward the outer canal, where gland secretions and hairs help form earwax. The review describes earwax as protective.",
+        "locator": "PubMed Abstract, first through fifth sentences; third sentence beginning 'This migratory movement' and fourth beginning 'The ear wax'.",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "earwax formation and protective function",
+        "population": null,
+        "quote": "The ear wax has numerous protective properties and is essential to the health of the external ear."
+      },
+      {
+        "id": "f12",
+        "source_id": "martin_2010",
+        "statement": "Bacteria act on apocrine-gland precursors to form characteristic underarm odor. The study identifies ABCC11 as an efflux pump involved in their secretion; homozygous carriers of the studied 538G>A variant lacked secretion of certain amino-acid-conjugated odorants.",
+        "locator": "PubMed Abstract, first sentence; third sentence beginning 'In this study'; fourth beginning 'The secretion'; sixth beginning 'These data'.",
+        "support": "context",
+        "rsid": "rs17822931",
+        "allele": "A",
+        "phenotype": "underarm odor-precursor secretion",
+        "population": null,
+        "quote": "bacterial action on odor precursors that originate from apocrine sweat glands"
+      },
+      {
+        "id": "f13",
+        "source_id": "rodriguez_2013",
+        "statement": "In the ALSPAC analysis, AA homozygotes were overrepresented among infrequent or never deodorant users. Among white European mothers with the AA genotype, 77.8% reported using deodorant at least weekly. The study classified this genotype as nonodorous; this was not an individual odor measurement or a determination of product needs.",
+        "locator": "PubMed Abstract, second paragraph, final sentence beginning 'AA homozygotes'; third paragraph, first sentence beginning 'However'; Full text → Table 3a and Results → Percentage of deodorant usage: mothers versus partners.",
+        "support": "context",
+        "rsid": "rs17822931",
+        "allele": "A",
+        "phenotype": "deodorant use",
+        "population": "White European mothers in ALSPAC; the percentage concerns mothers with the AA genotype.",
+        "quote": "77.8% of white European genotypically nonodorous individuals still used deodorant"
+      },
+      {
+        "id": "f14",
+        "source_id": "schwartz_2017",
+        "statement": "The guideline defines cerumen impaction as accumulation causing symptoms, preventing examination of the ear, or both. Its definition concerns clinical consequences rather than the wet/dry genetic classification.",
+        "locator": "PubMed Abstract → Objective, second sentence, beginning 'Cerumen impaction is defined'.",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "cerumen impaction",
+        "population": null,
+        "quote": "an accumulation of cerumen that causes symptoms, prevents assessment of the ear, or both"
+      },
+      {
+        "id": "f15",
+        "source_id": "toyoda_2009",
+        "statement": "The authors report differences in glycosylation and cellular localization: the wild-type protein was observed in granules, vacuoles and the luminal membrane of cerumen-gland secretory cells; the Arg180 variant lacked the granular or vacuolar localization.",
+        "locator": "PubMed Abstract, fourth sentence beginning 'We herein'; fifth beginning 'Immunohistochemical studies'.",
+        "support": "context",
+        "rsid": "rs17822931",
+        "allele": "A",
+        "phenotype": "ABCC11 processing and localization",
+        "population": "Cerumen-gland tissue specimens; sample counts not provided in the abstract",
+        "quote": "granular or vacuolar localization was not detected"
+      },
+      {
+        "id": "f16",
+        "source_id": "yoshiura_2006",
+        "statement": "In the reported functional assay, cells with the A allele showed lower cGMP excretory activity than cells with G. This provides experimental support for a functional difference; it is not a measurement of an individual's total sweat or earwax production.",
+        "locator": "PubMed Abstract, sixth sentence, beginning 'A functional assay'.",
+        "support": "context",
+        "rsid": "rs17822931",
+        "allele": "A",
+        "phenotype": "cGMP excretory activity",
+        "population": "Cells in a functional assay",
+        "quote": "cells with allele A show a lower excretory activity for cGMP"
+      }
+    ]
+  },
+  "limitations": [
+    "Only rs17822931 is used to predict earwax type. The rare Δ27 deletion is not tested and can explain dry earwax despite a usually wet-associated genotype.",
+    "Positions are one-based: chromosome 16, GRCh37 48258198 and GRCh38 48224287. Interpretation requires genomic forward-strand C/T genotypes. The G/A notation in the papers describes the opposite strand; additional forward-strand G/A alleles listed by dbSNP are not interpreted. Missing, unreadable or unsupported genotypes remain unavailable.",
+    "The strong evidence grade describes support for the genotype–phenotype relationship. No individual probability or exact protein-activity percentage is calculated. Functional cell experiments do not measure an individual's total earwax production.",
+    "Allele frequencies differ between populations. This result uses the individual's genotype and does not infer ancestry from this marker or infer earwax type from a person's background.",
+    "Underarm odour chemistry and deodorant-use findings provide biological context. The Japanese axillary-osmidrosis comparison involved a selected surgical group, and the deodorant study measured reported habits. These findings do not determine an individual's odour or product needs.",
+    "Wet or dry type does not establish whether earwax has accumulated enough to cause symptoms or prevent examination. This result does not assess impaction, hearing or cleaning needs."
+  ],
+  "citations": {
+    "keywords": [
+      "f1",
+      "f2",
+      "f5",
+      "f6",
+      "f10"
+    ],
+    "evidence_level": [
+      "f3",
+      "f4",
+      "f6",
+      "f15",
+      "f16"
+    ],
+    "evidence_rationale": [
+      "f3",
+      "f4",
+      "f6",
+      "f15",
+      "f16"
+    ],
+    "texts.description": [
+      "f3",
+      "f4",
+      "f12",
+      "f16"
+    ],
+    "texts.simple_summary": [
+      "f3",
+      "f6",
+      "f10"
+    ],
+    "texts.technical_summary": [
+      "f3",
+      "f4",
+      "f10",
+      "f15"
+    ],
+    "texts.model_limit_summary": [
+      "f3",
+      "f6",
+      "f9",
+      "f12",
+      "f13",
+      "f14"
+    ],
+    "rules.CC": [
+      "f3",
+      "f10"
+    ],
+    "rules.CT": [
+      "f3",
+      "f10"
+    ],
+    "rules.TT": [
+      "f3",
+      "f10"
+    ],
+    "limitations[0]": [
+      "f3",
+      "f6"
+    ],
+    "limitations[1]": [
+      "f10"
+    ],
+    "limitations[2]": [
+      "f3",
+      "f4",
+      "f16"
+    ],
+    "limitations[3]": [
+      "f3",
+      "f8",
+      "f10"
+    ],
+    "limitations[4]": [
+      "f9",
+      "f12",
+      "f13"
+    ],
+    "limitations[5]": [
+      "f3",
+      "f11",
+      "f14"
+    ]
+  },
+  "provenance": {
+    "method": "manual",
+    "run_id": null,
+    "generator": "ChatGPT",
+    "prompt_version": null,
+    "drafted_at": null,
+    "notes": "AI-assisted manual research draft expanded 2026-11-22 and revised 2026-11-23 after source-fidelity and readability review. The three simple, four genetic, three technical, three practical and four research blocks are retained with shorter explanations and less repeated scope wording. Primary-paper review primarily used PubMed abstracts, with selected full-text Table 3a and Results verification for the deodorant-use claim; full-text methods, tables and supplements were not systematically reviewed across all papers. f9 and its source notes now record the selected Japanese surgical case definition. AA in the deodorant spotlight is explicitly converted to this report's TT using f10; genotypically nonodorous remains the study's classification, not a direct individual odor measurement. Structured citations link summaries, keywords, the evidence assessment, genotype rules and scientific limitations; sections, markers and interpreted outcomes retain finding_ids, and genotype meanings inherit marker evidence. Links on mixed scientific/scope fields support the scientific context; measurement exclusions, unavailable behavior, category, evidence grade and display tone are catalog choices. The title and unavailable-input fields remain uncited. Forward-strand CC/CT/TT conversion derives from f3 and f10; genotype rules, modeled alleles, coordinates and the strong evidence grade are unchanged. The application's resolver read the existing cached RefSNP record and confirmed the modeled C/T alleles and both placements. Additional forward G/A alleles are unsupported and must not be treated as complementary reports or assumed to have T's effect. The draft was validated against the actual TraitEntry schema and automated curator checks; these checks do not establish scientific accuracy. Workflow and review-scope records are kept here and in source notes. Human scientific approval remains pending. drafted_at remains null because the original drafting time was not recorded. Result wording standardized across manual and pipeline drafts on 2026-11-23: labels and marker effects agree; variant labels retain copy counts in the details, study/tendency labels describe group associations, and unavailable results use shared input-status wording. Earwax type retains likely tones; other decision-table outcomes use uncertain tones. These are editorial display choices, with genotype rules, evidence, alleles and placements unchanged. Within-group consistency review on 2026-11-23: evidence grades describe genetic-association strength, not personal predictive accuracy. Counted supporting studies are primary human association reports for the modeled marker, including the original discovery report for its locus. Functional experiments, reviews and secondary summaries, other-marker or other-phenotype results, and background are retained as context without adding to the association-study count. Counts represent distinct included sources, not necessarily independent replications. Context findings can still support cited explanations and scientific limitations. Reader-facing prose uses British English spelling within this group; quoted evidence, source titles and original publication wording are preserved."
+  },
+  "review": {
+    "status": "approved",
+    "reviewer": "Yuliia",
+    "approved_at": "2026-12-03T11:12:42.719163Z",
+    "approved_sha256": "36110e9d79fac4726e79746f27e541db37f6bc01580dfd1cf35e4caf06fce8de"
+  }
+}

@@ -749,7 +749,7 @@ function RunsPanel({
       !hasDraftFile ||
       (await ask({
         title: 'Use the draft of this run?',
-        message: `It replaces drafts/${traitId}.json; edits saved to that file are lost.`,
+        message: `It replaces the pipeline draft of this trait; edits saved to that draft are lost.`,
         confirmLabel: 'Use this draft',
         danger: true,
       }));

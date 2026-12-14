@@ -6,10 +6,19 @@ import {
   saveCuratorEntry,
   saveManualDraft,
 } from '../services/curatorApi';
-import type { EntryDetail, EntryLocation, TraitEntry } from '../types/api';
+import type {
+  CatalogName,
+  EntryDetail,
+  EntryLocation,
+  TraitEntry,
+} from '../types/api';
 import { type ManualDraft, normalizeDraft } from '../utils/manualDraft';
 
-export type EntryRef = { location: EntryLocation; traitId: string };
+export type EntryRef = {
+  location: EntryLocation;
+  traitId: string;
+  method?: CatalogName | null;
+};
 
 export type EntryUpdate = (entry: TraitEntry) => TraitEntry;
 export type ManualUpdate = (draft: ManualDraft) => ManualDraft;
@@ -28,8 +37,14 @@ function stableJson(value: unknown): string {
   );
 }
 
-function refKey(location: EntryLocation | null, traitId: string | null) {
-  return location && traitId ? `${location}/${traitId}` : null;
+function refKey(
+  location: EntryLocation | null,
+  traitId: string | null,
+  method?: CatalogName | null,
+) {
+  return location && traitId
+    ? `${location}/${location === 'drafts' ? (method ?? 'legacy') : ''}/${traitId}`
+    : null;
 }
 
 // Loads the selected entry and keeps a local copy of its `entry` for editing.
@@ -45,7 +60,8 @@ function refKey(location: EntryLocation | null, traitId: string | null) {
 function useCuratorEntry(selected: EntryRef | null) {
   const location = selected?.location ?? null;
   const traitId = selected?.traitId ?? null;
-  const selectedKey = refKey(location, traitId);
+  const method = selected?.method ?? null;
+  const selectedKey = refKey(location, traitId, method);
 
   const [detail, setDetail] = useState<EntryDetail | null>(null);
   const [draft, setDraft] = useState<TraitEntry | null>(null);
@@ -76,7 +92,7 @@ function useCuratorEntry(selected: EntryRef | null) {
 
   const loadEntry = useCallback(async () => {
     controllerRef.current?.abort();
-    const key = refKey(location, traitId);
+    const key = refKey(location, traitId, method);
 
     // A different entry: drop the previous one at once instead of showing
     // (and saving) it until the new answer arrives.
@@ -102,6 +118,7 @@ function useCuratorEntry(selected: EntryRef | null) {
       const data = await fetchCuratorEntry(
         location,
         traitId,
+        method,
         controller.signal,
       );
 
@@ -123,7 +140,7 @@ function useCuratorEntry(selected: EntryRef | null) {
         setIsLoading(false);
       }
     }
-  }, [location, traitId, replaceDetail]);
+  }, [location, traitId, method, replaceDetail]);
 
   useEffect(() => {
     void loadEntry();
@@ -137,7 +154,11 @@ function useCuratorEntry(selected: EntryRef | null) {
   // the previous entry; it only counts when it describes the selection.
   const current =
     detail &&
-    refKey(detail.summary.location, detail.summary.trait_id) === selectedKey
+    refKey(
+      detail.summary.location,
+      detail.summary.trait_id,
+      detail.summary.method,
+    ) === selectedKey
       ? detail
       : null;
 
@@ -177,7 +198,7 @@ function useCuratorEntry(selected: EntryRef | null) {
 
     // The location of the loaded detail, never just the current selection.
     const { location: savedLocation, trait_id: savedId } = current.summary;
-    const target = refKey(savedLocation, savedId);
+    const target = refKey(savedLocation, savedId, current.summary.method);
     const editsAtStart = editsRef.current;
     setIsSaving(true);
     setSaveErrors([]);
@@ -190,12 +211,14 @@ function useCuratorEntry(selected: EntryRef | null) {
             savedId,
             manual,
             current.content_sha256,
+            current.summary.method,
           )
         : await saveCuratorEntry(
             savedLocation,
             savedId,
             draft as TraitEntry,
             current.content_sha256,
+            current.summary.method,
           );
 
       // The curator may have picked another entry while the save was running.

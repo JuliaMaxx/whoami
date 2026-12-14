@@ -609,6 +609,26 @@
               "type": "string",
               "title": "Expected Sha256"
             }
+          },
+          {
+            "name": "method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "manual",
+                    "pipeline"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Method"
+            }
           }
         ],
         "responses": {
@@ -634,7 +654,7 @@
           "curator"
         ],
         "summary": "Take First Pass",
-        "description": "Copy a complete manual draft to curation/first-pass/manual, once.",
+        "description": "Copy a complete manual draft to thesis/first-pass/manual, once.",
         "operationId": "take_first_pass_curator_entries_drafts__trait_id__first_pass_post",
         "parameters": [
           {
@@ -743,6 +763,26 @@
               "type": "string",
               "title": "Trait Id"
             }
+          },
+          {
+            "name": "method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "manual",
+                    "pipeline"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Method"
+            }
           }
         ],
         "responses": {
@@ -796,6 +836,26 @@
             "schema": {
               "type": "string",
               "title": "Trait Id"
+            }
+          },
+          {
+            "name": "method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "manual",
+                    "pipeline"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Method"
             }
           }
         ],
@@ -862,6 +922,26 @@
             "schema": {
               "type": "string",
               "title": "Trait Id"
+            }
+          },
+          {
+            "name": "method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "manual",
+                    "pipeline"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Method"
             }
           }
         ],

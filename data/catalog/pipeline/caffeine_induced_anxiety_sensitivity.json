@@ -1,0 +1,629 @@
+{
+  "schema_version": "1.0",
+  "id": "caffeine_induced_anxiety_sensitivity",
+  "name": "Anxiety Response to Caffeine",
+  "category": "nutrition",
+  "keywords": [
+    "caffeine-induced",
+    "anxiety",
+    "sensitivity",
+    "caffeine",
+    "ADORA2A",
+    "adenosine receptor",
+    "caffeine-induced anxiety",
+    "caffeine anxiogenic response",
+    "anxiety after caffeine",
+    "rs5751876"
+  ],
+  "evidence_level": "moderate",
+  "evidence_rationale": "Moderate evidence for a candidate-gene association: Alsene, Childs and Rogers reported greater average caffeine-related anxiety in the rs5751876 TT group, but Baggott did not detect the association. Dose, habitual use and statistical qualifications limit interpretation. These studies do not establish a calibrated prediction of individual sensitivity or anxiety-disorder risk.",
+  "texts": {
+    "description": "Caffeine can temporarily increase feelings of anxiety or nervousness. This trait concerns differences in that response after caffeine, rather than a diagnosis of an anxiety disorder.",
+    "simple_summary": "Some studies found greater average anxiety after caffeine in people with the TT genotype at rs5751876 in ADORA2A. This report identifies your genotype at that marker; it cannot determine how anxious caffeine will make you feel.",
+    "technical_summary": "rs5751876 is a synonymous ADORA2A marker. Candidate-gene studies have compared caffeine-related anxiety in TT and CC/CT groups, with mixed replication. The marker may track nearby functional variation; a direct causal effect on receptor function is not established.",
+    "model_limit_summary": "The result reports a study-group comparison at rs5751876, with allele-copy counts in the details. It does not combine other genes, dose or usual caffeine use, and does not predict personal sensitivity, symptom severity or an anxiety disorder.",
+    "layers": {
+      "simple": [
+        {
+          "title": "What the research measured",
+          "body": "Researchers asked volunteers how anxious they felt after caffeine or placebo. An average difference between genotype groups does not tell us how any particular person will feel after a caffeinated drink.",
+          "finding_ids": [
+            "f2",
+            "f8",
+            "f23"
+          ]
+        },
+        {
+          "title": "Dose and usual caffeine use matter",
+          "body": "The amount of caffeine and how regularly someone consumes it can affect the response. The marker result does not account for either, so it cannot tell you which amount would make you anxious.",
+          "finding_ids": [
+            "f19",
+            "f20"
+          ]
+        },
+        {
+          "title": "Your response can differ from the study average",
+          "body": "A CC or CT result does not establish low sensitivity, and TT does not guarantee anxiety after caffeine. Read the letters as a genetic observation with limited evidence about everyday symptoms.",
+          "finding_ids": [
+            "f2",
+            "f19",
+            "f23"
+          ]
+        }
+      ],
+      "genetic": [
+        {
+          "title": "The marker and its letters",
+          "body": "At rs5751876, CC means no T copies, CT means one and TT means two. The lower and higher anxiety-response labels summarize the TT-versus-CC/CT comparison reported in some studies. Lower is relative to TT, not a prediction of low personal sensitivity or protection from anxiety. CC and CT share a label without implying identical responses or an intermediate CT response. These studies do not establish a steadily increasing response with each extra T copy.",
+          "finding_ids": [
+            "f1",
+            "f2"
+          ]
+        },
+        {
+          "title": "A marker with an unresolved causal role",
+          "body": "This is a synonymous variant: its DNA letters differ without changing the encoded amino acid. It may mark nearby functional variation. The association does not demonstrate that this variant directly changes the receptor.",
+          "finding_ids": [
+            "f18"
+          ]
+        },
+        {
+          "title": "What caffeine blocks",
+          "body": "ADORA2A encodes the adenosine A2A receptor, which receives signals from adenosine. Caffeine blocks adenosine receptors, including A2A. This explains a biological target of caffeine, without establishing how rs5751876 causes differences in anxiety.",
+          "finding_ids": [
+            "f24",
+            "f25",
+            "f18"
+          ]
+        }
+      ],
+      "technical": [
+        {
+          "title": "Receptor signaling and the causal gap",
+          "body": "A2A is a G protein-coupled receptor. Adenosine activation can increase intracellular cAMP, a signaling molecule. This general biology does not demonstrate a T-allele-specific change in signaling or establish a molecular pathway from rs5751876 to anxiety.",
+          "finding_ids": [
+            "f24",
+            "f18"
+          ]
+        },
+        {
+          "title": "Several linked variants have been studied",
+          "body": "Other ADORA2A variants were associated with caffeine-related anxiety, too. Linked variants can be inherited together, so an association at rs5751876 does not establish it as the unique or causal contributor. Childs also reported associations involving DRD2.",
+          "finding_ids": [
+            "f8",
+            "f11",
+            "f18"
+          ]
+        },
+        {
+          "title": "Statistical support has qualifications",
+          "body": "In Rogers, the initial caffeine-by-genotype interaction had P = 0.067. The pooled TT-versus-CC/CT interaction had P = 0.008, above the corrected threshold of 0.00625. The authors still interpreted the overall pattern as supportive.",
+          "finding_ids": [
+            "f21"
+          ]
+        }
+      ]
+    },
+    "practical_takeaway": [
+      {
+        "title": "Read the result as a study comparison",
+        "body": "The label compares genotype groups in the cited caffeine studies. It does not establish your personal sensitivity, and CT should not be read as an intermediate anxiety response between CC and TT.",
+        "finding_ids": [
+          "f1",
+          "f2",
+          "f23"
+        ]
+      },
+      {
+        "title": "Keep the amount in view",
+        "body": "A lower-response study group is not protected from caffeine-related anxiety. Childs found that the highest tested dose increased anxiety in most participants. This report cannot choose a suitable caffeine intake for you.",
+        "finding_ids": [
+          "f19"
+        ]
+      },
+      {
+        "title": "Keep the study populations in view",
+        "body": "The studies involved selected healthy volunteers, including light caffeine users and a largely European-descent sample. Their findings do not establish the same predictive value across ancestries or in people with anxiety disorders.",
+        "finding_ids": [
+          "f2",
+          "f8",
+          "f22"
+        ]
+      }
+    ],
+    "research_spotlight": [
+      {
+        "title": "Early controlled challenge studies",
+        "body": "Alsene studied 94 infrequent caffeine users with 150 mg caffeine or placebo and reported a larger anxiety increase in TT. Childs studied 102 light users across placebo, 50, 150 and 450 mg sessions; the marker association was found at 150 mg.",
+        "finding_ids": [
+          "f2",
+          "f8",
+          "f19"
+        ]
+      },
+      {
+        "title": "Habitual use changes the context",
+        "body": "Rogers studied 379 participants receiving caffeine or placebo. Habitual users had reduced anxiety responses; TT did not imply lower usual consumption. Higher coffee-derived intake in TT was not a significant difference in total caffeine intake.",
+        "finding_ids": [
+          "f5",
+          "f20",
+          "f22",
+          "f26"
+        ]
+      },
+      {
+        "title": "A study that did not replicate the association",
+        "body": "Baggott used 200 mg caffeine as an active control in a study of theobromine. The earlier rs5751876 anxiety association was not detected. The authors suggested sample size or participant characteristics as possible explanations, leaving replication mixed.",
+        "finding_ids": [
+          "f23"
+        ]
+      }
+    ]
+  },
+  "markers": [
+    {
+      "rsid": "rs5751876",
+      "gene": "ADORA2A",
+      "summary": "This report reads rs5751876 in ADORA2A. Some caffeine-challenge studies associated TT with greater average anxiety than CC/CT; the result labels summarize that group comparison and do not determine personal sensitivity.",
+      "alleles": [
+        "T",
+        "C"
+      ],
+      "placements": [
+        {
+          "genome_build": "GRCh37",
+          "chromosome": "22",
+          "position": 24837301
+        },
+        {
+          "genome_build": "GRCh38",
+          "chromosome": "22",
+          "position": 24441333
+        }
+      ],
+      "genotype_meanings": [
+        {
+          "genotype": "CC",
+          "meaning": "CC means no T copies at rs5751876. It is outside the TT group associated with greater average anxiety in some studies; it does not establish low personal sensitivity.",
+          "effect": "Lower anxiety response in studies",
+          "outcome": "no_copies"
+        },
+        {
+          "genotype": "CT",
+          "meaning": "CT means one T copy at rs5751876. It was compared with CC in the main TT-versus-CC/CT contrast; an intermediate response is not established.",
+          "effect": "Lower anxiety response in studies",
+          "outcome": "one_copy"
+        },
+        {
+          "genotype": "TT",
+          "meaning": "TT means two T copies at rs5751876. Some studies associated this group with greater average anxiety after caffeine, but your individual response remains uncertain.",
+          "effect": "Higher anxiety response in studies",
+          "outcome": "two_copies"
+        }
+      ],
+      "finding_ids": [
+        "f1",
+        "f2",
+        "f8",
+        "f18",
+        "f23"
+      ]
+    }
+  ],
+  "interpretation": {
+    "strategy": "decision_table",
+    "primary_marker": "rs5751876",
+    "rules": [
+      {
+        "genotype": "CC",
+        "outcome": "no_copies"
+      },
+      {
+        "genotype": "CT",
+        "outcome": "one_copy"
+      },
+      {
+        "genotype": "TT",
+        "outcome": "two_copies"
+      }
+    ],
+    "outcomes": {
+      "no_copies": {
+        "tone": "uncertain",
+        "label": "Lower anxiety response in studies",
+        "headline": "Your CC genotype was in the lower-response comparison group in the cited caffeine studies.",
+        "headline_tooltip": "CC means no T copies at rs5751876. It is outside the TT group associated with greater average anxiety in some studies; it does not establish low personal sensitivity.",
+        "card_tooltip": "A comparison between study groups, not a prediction of your own reaction.",
+        "outcome_summary": "Some studies found greater average anxiety in TT than in CC/CT. Your CC genotype does not establish low sensitivity or rule out anxiety after caffeine.",
+        "finding_ids": [
+          "f1",
+          "f2",
+          "f19",
+          "f23"
+        ]
+      },
+      "one_copy": {
+        "tone": "uncertain",
+        "label": "Lower anxiety response in studies",
+        "headline": "Your CT genotype was in the lower-response comparison group in the cited caffeine studies.",
+        "headline_tooltip": "CT means one T copy at rs5751876. It was compared with CC in the main TT-versus-CC/CT contrast; an intermediate response is not established.",
+        "card_tooltip": "A comparison between study groups, not a prediction of your own reaction.",
+        "outcome_summary": "The main reported contrast compared TT with CC/CT. Your CT genotype does not establish low sensitivity or an intermediate response.",
+        "finding_ids": [
+          "f1",
+          "f2",
+          "f19",
+          "f23"
+        ]
+      },
+      "two_copies": {
+        "tone": "uncertain",
+        "label": "Higher anxiety response in studies",
+        "headline": "Your TT genotype has been linked to a greater anxiety response after caffeine in some studies.",
+        "headline_tooltip": "TT means two T copies at rs5751876. Some studies associated this group with greater average anxiety after caffeine, but your individual response remains uncertain.",
+        "card_tooltip": "A study association, not a prediction of your own reaction.",
+        "outcome_summary": "Some studies found greater average anxiety in TT than in CC/CT, while another did not detect the association. Your TT genotype cannot determine how anxious caffeine will make you feel.",
+        "finding_ids": [
+          "f1",
+          "f2",
+          "f19",
+          "f23"
+        ]
+      },
+      "unavailable": {
+        "tone": "uncertain",
+        "label": "Unavailable",
+        "headline": "This marker could not be read from your file.",
+        "headline_tooltip": "rs5751876 was missing, unreadable or outside the positions or genotypes supported by this report.",
+        "card_tooltip": "No usable rs5751876 genotype was available in your file.",
+        "outcome_summary": "No trait result was assigned. The research remains available for context.",
+        "finding_ids": []
+      }
+    }
+  },
+  "evidence": {
+    "sources": [
+      {
+        "id": "dbsnp_rs5751876",
+        "name": "dbSNP rs5751876",
+        "url": "https://www.ncbi.nlm.nih.gov/snp/rs5751876",
+        "reference": "NCBI dbSNP, RefSNP rs5751876",
+        "notes": "Marker placements and alleles.",
+        "doi": null,
+        "pmid": null
+      },
+      {
+        "id": "pmid_12825092",
+        "name": "Alsene et al. 2003",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/12825092/",
+        "reference": "Neuropsychopharmacology : official publication of the American College of Neuropsychopharmacology 2003; 28:1694-1702",
+        "notes": "Association between A2a receptor gene polymorphisms and caffeine-induced anxiety.",
+        "doi": "10.1038/sj.npp.1300232",
+        "pmid": "12825092"
+      },
+      {
+        "id": "pmid_18305461",
+        "name": "Childs et al. 2008",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/18305461/",
+        "reference": "Neuropsychopharmacology : official publication of the American College of Neuropsychopharmacology 2008; 33:2791-2800",
+        "notes": "Association between ADORA2A and DRD2 polymorphisms and caffeine-induced anxiety.",
+        "doi": "10.1038/npp.2008.17",
+        "pmid": "18305461"
+      },
+      {
+        "id": "pmid_20520601",
+        "name": "Rogers et al. 2010",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3055635/",
+        "reference": "Neuropsychopharmacology : official publication of the American College of Neuropsychopharmacology 2010; 35:1973-1983",
+        "notes": "Association of the anxiogenic and alerting effects of caffeine with ADORA2A and ADORA1 polymorphisms and habitual level of caffeine consumption. Full text used for statistical qualifications, habitual-use results, population and synonymous-marker interpretation.",
+        "doi": "10.1038/npp.2010.71",
+        "pmid": "20520601"
+      },
+      {
+        "id": "pmid_23420115",
+        "name": "Baggott et al. 2013",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3672386/",
+        "reference": "Psychopharmacology 2013; 228(1):109-118",
+        "notes": "Psychopharmacology of theobromine in healthy volunteers. Includes a 200 mg caffeine active control and a failure to detect the earlier rs5751876 anxiety association; not proof of no effect.",
+        "doi": "10.1007/s00213-013-3021-0",
+        "pmid": "23420115"
+      },
+      {
+        "id": "ncbi_gene_135",
+        "name": "NCBI Gene: ADORA2A",
+        "url": "https://www.ncbi.nlm.nih.gov/gene/135",
+        "reference": "NCBI Gene 135, ADORA2A; RefSeq gene summary",
+        "notes": "General receptor biology, checked against the saved pipeline response background-002.json. Does not establish the functional effect of rs5751876.",
+        "doi": null,
+        "pmid": null
+      }
+    ],
+    "findings": [
+      {
+        "id": "f1",
+        "source_id": "dbsnp_rs5751876",
+        "statement": "RefSNP lists forward-strand T/C at rs5751876 in ADORA2A on chromosome 22: GRCh37 position 24837301 and GRCh38 position 24441333, one-based.",
+        "locator": "Saved RefSNP primary_snapshot_data.placements_with_allele; NC_000022.10 and NC_000022.11; zero-based SPDI positions converted to one-based",
+        "support": "context",
+        "rsid": "rs5751876",
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f2",
+        "source_id": "pmid_12825092",
+        "statement": "In 94 infrequent users, a double-blind 150 mg caffeine/placebo challenge found greater self-reported anxiety increases in 1976TT (rs5751876) than other genotype groups.",
+        "locator": "Abstract, methods and results",
+        "support": "supports",
+        "rsid": "rs5751876",
+        "allele": "T",
+        "phenotype": "Self-reported anxiety after caffeine",
+        "population": "94 healthy, infrequent caffeine users; ancestry not extracted from the abstract.",
+        "quote": null
+      },
+      {
+        "id": "f5",
+        "source_id": "pmid_20520601",
+        "statement": "Rogers reported greater caffeine-related anxiety in TT, with reduced responses in habitual users.",
+        "locator": "Abstract; Results, Consumer Status by ADORA2A Genotype by Caffeine Effects: Anxiety",
+        "support": "supports",
+        "rsid": "rs5751876",
+        "allele": "T",
+        "phenotype": "Self-rated anxiety after caffeine",
+        "population": "379 analyzed participants; European-descent sensitivity analysis n = 361; healthy adults recruited in Bristol, UK.",
+        "quote": null
+      },
+      {
+        "id": "f8",
+        "source_id": "pmid_18305461",
+        "statement": "In 102 light users, anxiety after 150 mg caffeine was associated with rs5751876, rs2298383, rs4822492 and DRD2 rs1110976; selected two-locus interactions were also reported.",
+        "locator": "Abstract, methods and results",
+        "support": "supports",
+        "rsid": "rs5751876",
+        "allele": null,
+        "phenotype": "Self-reported anxiety after caffeine",
+        "population": "102 healthy men and women consuming less than 300 mg caffeine per week; ancestry not extracted from the abstract.",
+        "quote": null
+      },
+      {
+        "id": "f11",
+        "source_id": "pmid_20520601",
+        "statement": "The nearly completely linked rs3761422 showed similar results.",
+        "locator": "Abstract; Discussion, opening paragraphs",
+        "support": "context",
+        "rsid": "rs5751876",
+        "allele": null,
+        "phenotype": null,
+        "population": "379 analyzed participants; European-descent sensitivity analysis n = 361; healthy adults recruited in Bristol, UK.",
+        "quote": null
+      },
+      {
+        "id": "f18",
+        "source_id": "pmid_20520601",
+        "statement": "rs5751876 is synonymous; linked rs2298383 and rs3761422 were proposed as potentially functional alternatives.",
+        "locator": "Discussion, opening paragraphs on linked variants and amino-acid exchange",
+        "support": "context",
+        "rsid": "rs5751876",
+        "allele": null,
+        "phenotype": null,
+        "population": "379 analyzed participants; European-descent sensitivity analysis n = 361; healthy adults recruited in Bristol, UK.",
+        "quote": null
+      },
+      {
+        "id": "f19",
+        "source_id": "pmid_18305461",
+        "statement": "Caffeine doses were 0, 50, 150 and 450 mg. The lowest did not increase anxiety ratings; the highest increased anxiety in most subjects.",
+        "locator": "Abstract, methods and final results sentences",
+        "support": "context",
+        "rsid": "rs5751876",
+        "allele": null,
+        "phenotype": "Dose-dependent subjective anxiety after caffeine",
+        "population": "102 healthy men and women consuming less than 300 mg caffeine per week; ancestry not extracted from the abstract.",
+        "quote": null
+      },
+      {
+        "id": "f20",
+        "source_id": "pmid_20520601",
+        "statement": "Habitual consumption reduced anxiety responses irrespective of genotype; low users in both TT and CC/CT groups showed increases.",
+        "locator": "Abstract; Results, Consumer Status by ADORA2A Genotype by Caffeine Effects: Anxiety; Figure 4",
+        "support": "context",
+        "rsid": "rs5751876",
+        "allele": null,
+        "phenotype": "Habitual use and acute anxiety response",
+        "population": "379 analyzed participants; European-descent sensitivity analysis n = 361; healthy adults recruited in Bristol, UK.",
+        "quote": null
+      },
+      {
+        "id": "f21",
+        "source_id": "pmid_20520601",
+        "statement": "Initial caffeine-by-genotype P = 0.067; pooled TT-versus-CC/CT interaction P = 0.008 exceeded corrected alpha = 0.00625. Authors interpreted the overall pattern as supportive.",
+        "locator": "Results, ADORA2A and ADORA1 Genotype by Caffeine Effects: Anxiety; Consumer Status by ADORA2A Genotype by Caffeine Effects: Anxiety",
+        "support": "context",
+        "rsid": "rs5751876",
+        "allele": null,
+        "phenotype": null,
+        "population": "379 analyzed participants; European-descent sensitivity analysis n = 361; healthy adults recruited in Bristol, UK.",
+        "quote": null
+      },
+      {
+        "id": "f22",
+        "source_id": "pmid_20520601",
+        "statement": "There were 379 analyzed participants; 361 were of European descent.",
+        "locator": "Abstract; Materials and Methods, Participants and Randomization; Results, European-descent sensitivity analysis",
+        "support": "context",
+        "rsid": "rs5751876",
+        "allele": null,
+        "phenotype": null,
+        "population": "379 analyzed participants; European-descent sensitivity analysis n = 361; healthy adults recruited in Bristol, UK.",
+        "quote": null
+      },
+      {
+        "id": "f23",
+        "source_id": "pmid_23420115",
+        "statement": "With a 200 mg caffeine active control, the earlier rs5751876 anxiety association was not detected. Authors suggested sample size or participant characteristics as possible explanations; this is not proof of no effect.",
+        "locator": "Results, Mood; Discussion, paragraph beginning We tested two polymorphisms",
+        "support": "contradicts",
+        "rsid": "rs5751876",
+        "allele": null,
+        "phenotype": "Self-reported anxiety after caffeine",
+        "population": "Selected healthy light methylxanthine users; 81 participants genotyped at rs5751876 in Results.",
+        "quote": null
+      },
+      {
+        "id": "f24",
+        "source_id": "ncbi_gene_135",
+        "statement": "ADORA2A encodes the adenosine A2A G protein-coupled receptor. Adenosine is its preferred endogenous agonist; G(s)/G(olf) coupling increases intracellular cAMP. The receptor contributes to sleep and other biological functions.",
+        "locator": "RefSeq Summary; saved run responses/background-002.json, result.135.summary",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f25",
+        "source_id": "pmid_18305461",
+        "statement": "Caffeine antagonizes adenosine A1 and A2A receptors; the study assessed subjective anxiety rather than diagnosing an anxiety disorder.",
+        "locator": "Abstract, opening sentences and description of anxiety measures",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": null,
+        "population": "102 healthy men and women consuming less than 300 mg caffeine per week; ancestry not extracted from the abstract.",
+        "quote": null
+      },
+      {
+        "id": "f26",
+        "source_id": "pmid_20520601",
+        "statement": "TT did not predict lower habitual intake. Coffee-derived intake was higher in frequent TT users; total intake did not differ significantly.",
+        "locator": "Results, ADORA2A Genotype and Habitual Caffeine Consumption; Figure 5",
+        "support": "context",
+        "rsid": "rs5751876",
+        "allele": null,
+        "phenotype": null,
+        "population": "379 analyzed participants; European-descent sensitivity analysis n = 361; healthy adults recruited in Bristol, UK.",
+        "quote": null
+      }
+    ]
+  },
+  "limitations": [
+    "This report reads rs5751876 only; it does not combine other variants, genes, caffeine dose or habitual use.",
+    "A group association does not determine personal sensitivity, symptom severity or anxiety-disorder risk. CC/CT does not exclude anxiety after caffeine, and TT does not guarantee it.",
+    "Evidence comes from selected healthy volunteers, including infrequent users and a largely European-descent sample. Applicability across ancestries or to people with anxiety disorders is not established here.",
+    "Replication is mixed: Baggott did not detect the earlier association, and some Rogers interaction tests did not meet the stated statistical thresholds.",
+    "rs5751876 does not change the encoded amino acid. Its causal role is unresolved, and linked variants may underlie the association.",
+    "Only forward-strand T/C genotypes at the listed GRCh37 or GRCh38 chromosome-22 positions are interpreted. Unreadable or unsupported input produces no genotype result."
+  ],
+  "citations": {
+    "name": [
+      "f2",
+      "f8"
+    ],
+    "keywords": [
+      "f1",
+      "f24",
+      "f25"
+    ],
+    "evidence_level": [
+      "f2",
+      "f5",
+      "f8",
+      "f21",
+      "f23"
+    ],
+    "evidence_rationale": [
+      "f2",
+      "f5",
+      "f8",
+      "f19",
+      "f20",
+      "f21",
+      "f23"
+    ],
+    "texts.description": [
+      "f25"
+    ],
+    "texts.simple_summary": [
+      "f1",
+      "f2",
+      "f8",
+      "f23"
+    ],
+    "texts.technical_summary": [
+      "f18",
+      "f2",
+      "f23"
+    ],
+    "texts.model_limit_summary": [
+      "f1",
+      "f19",
+      "f20",
+      "f23"
+    ],
+    "markers.rs5751876.gene": [
+      "f1",
+      "f24"
+    ],
+    "markers.rs5751876.alleles": [
+      "f1"
+    ],
+    "markers.rs5751876.placements.GRCh37": [
+      "f1"
+    ],
+    "markers.rs5751876.placements.GRCh38": [
+      "f1"
+    ],
+    "rules.CC": [
+      "f1"
+    ],
+    "rules.CT": [
+      "f1"
+    ],
+    "rules.TT": [
+      "f1"
+    ],
+    "limitations[0]": [
+      "f8",
+      "f19",
+      "f20"
+    ],
+    "limitations[1]": [
+      "f2",
+      "f19",
+      "f23",
+      "f25"
+    ],
+    "limitations[2]": [
+      "f2",
+      "f8",
+      "f22"
+    ],
+    "limitations[3]": [
+      "f21",
+      "f23"
+    ],
+    "limitations[4]": [
+      "f18"
+    ],
+    "limitations[5]": [
+      "f1"
+    ]
+  },
+  "provenance": {
+    "method": "pipeline",
+    "run_id": "caffeine_induced_anxiety_sensitivity-20261122T190039Z",
+    "generator": "whoami-research/3",
+    "prompt_version": "9006d5e4a30a",
+    "drafted_at": "2026-11-22T19:00:39.261367Z",
+    "notes": "Manually revised on 2026-11-23 after source review; pipeline origin identifiers retained. Results are editorial lower/higher anxiety-response labels for the study-group comparison, with T-allele copy counts retained in the details and uncertain tones. CC and CT share the lower-response label relative to TT; this is not a validated sensitivity classification, equal-response claim or published additive model. Removed curator declaration f6, title-only/duplicate findings and peripheral sleep/panic/exercise material. Added null replication, dose, habitual-use, population, statistical and general receptor findings with specific locators and claim-level citations. Coordinates checked against the saved RefSNP response; NCBI biology checked against background-002.json. Alsene and Childs findings use abstracts; Rogers and Baggott qualifications use full-text Results/Discussion reviewed in this conversation. Scientific text is paraphrased. Citations on report-policy fields support their biological context; no paper is claimed to implement this report. Review status remains draft. Result wording standardized across manual and pipeline drafts on 2026-11-23: labels and marker effects agree; variant labels retain copy counts in the details, study/tendency labels describe group associations, and unavailable results use shared input-status wording. Earwax type retains likely tones; other decision-table outcomes use uncertain tones. These are editorial display choices, with genotype rules, evidence, alleles and placements unchanged. Within-group consistency review on 2026-11-23: evidence grades describe genetic-association strength, not personal predictive accuracy. Counted supporting studies are primary human association reports for the modeled marker, including the original discovery report for its locus. Functional experiments, reviews and secondary summaries, other-marker or other-phenotype results, and background are retained as context without adding to the association-study count. Counts represent distinct included sources, not necessarily independent replications. Context findings can still support cited explanations and scientific limitations. Reader-facing prose uses American English spelling within this group; quoted evidence, source titles and original publication wording are preserved."
+  },
+  "review": {
+    "status": "approved",
+    "reviewer": "Yuliia",
+    "approved_at": "2026-12-03T11:12:56.466902Z",
+    "approved_sha256": "b6e423d3400e09d4dd7d9896747ee86205bc224ed3a44a13d391a6f5baf003c0"
+  }
+}

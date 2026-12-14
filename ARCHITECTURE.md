@@ -5,7 +5,7 @@ One flow, two catalogs, one schema.
 ```text
 trait name
   | research   -> curation/runs/<run_id>/        saved API responses, RefSNP records, timing
-  | draft      -> curation/drafts/<trait_id>.json complete entry, review.status = draft
+  | draft      -> curation/drafts/<method>/<trait_id>.json complete entry, review.status = draft
                   (a manual draft is written in the curator, field by field, and may be half-written)
   | review     -> curator page: edit slots, link fields to sources, then approve (writes review.approved_sha256)
   | approve    -> data/catalog/pipeline/<trait_id>.json
@@ -41,12 +41,12 @@ frontend/src/components/        shared UI; TraitDetailView and TraitAnalysisView
 data/catalog/{manual,pipeline}/ served entries
 curation/seeds.json             human starting points per trait
 curation/prompts/               system and user prompts, JSON schema, README
-curation/drafts/                working copies of drafts, pipeline or manual
-curation/first-pass/manual/     the untouched first complete version of each manual entry
+curation/drafts/{manual,pipeline}/ independent working drafts of each method
+thesis/first-pass/manual/     the untouched first complete version of each manual entry
 curation/runs/                  one folder per run (gitignored)
 curation/cache/refsnp/          cached RefSNP records (gitignored)
 curation/cache/llm/             cached model replies by request hash (gitignored)
-curation/EXPERIMENT.md          thesis protocol; effort.csv and readability.csv templates
+thesis/EXPERIMENT.md          thesis protocol; effort.csv and readability.csv templates
 ```
 
 ## The trait entry schema
@@ -354,8 +354,13 @@ as it grows; the curator page polls `/curator/runs/active` to show it. A
 cancel sets the run's event, checked before each step, before each request
 and on every streamed line of a model reply (closing the stream stops
 Ollama); the run is recorded as cancelled, writes no draft and keeps its
-saved research. Pipeline output never replaces a manual draft in
-`curation/drafts/`: the run keeps its draft in its own folder with a warning.
+saved research. Working drafts are separate:
+`curation/drafts/pipeline/<trait_id>.json` and
+`curation/drafts/manual/<trait_id>.json`. Existing flat drafts remain readable
+in place using their provenance method. Curator draft reads, saves, approvals
+and deletions carry a `method` query parameter, and the editor's selection and
+cache keys include that method. A run can replace only its pipeline working
+draft; the manual counterpart and its first-pass copy are preserved.
 
 ## Thesis experiment
 
@@ -376,7 +381,7 @@ per 100; the share copied from the sources; model time, tokens and the share
 of the model on the GPU). `comparison.py` writes blind rating sheets
 (`experiment blind <trait_id>`: each model's newest draft and the
 hand-written entry as "Version A, B, ..." with a separate key) and one table
-of the measures and the ratings of `curation/model-ratings.csv`
+of the measures and the ratings of `thesis/model-ratings.csv`
 (`experiment models`). Its "Problems" name a trait whose versions read
 different inputs: another research run, another declared effect, phenotype
 terms or allele names, another prompt version (model drafts only), a model

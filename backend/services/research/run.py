@@ -44,6 +44,7 @@ from backend.models.trait import (
     TraitEntry,
     entry_json,
 )
+from backend.services.draft_storage import draft_method, draft_path
 
 from . import acquire as acquire_module
 from . import background as background_module
@@ -153,17 +154,6 @@ def cancel_run(run_id: str) -> bool:
         return False
     active.cancel.set()
     return True
-
-
-def draft_method(path: Path) -> str | None:
-    """The provenance method of a draft file, read without validating it (a
-    manual draft may be half-written); None when unreadable."""
-    try:
-        data = json.loads(path.read_text(encoding="utf-8-sig"))
-        method = data["provenance"]["method"]
-    except (OSError, ValueError, KeyError, TypeError):
-        return None
-    return method if isinstance(method, str) else None
 
 
 # One local model drafts at a time in this process: Ollama would queue a
@@ -917,8 +907,8 @@ def snippet_findings(
 def _write_draft(run: Run, entry: TraitEntry, drafts_dir: Path, overwrite: bool) -> str:
     payload = json.dumps(entry_json(entry), indent=2, ensure_ascii=False) + "\n"
     (run.run_dir / "draft.json").write_text(payload, encoding="utf-8", newline="\n")
-    drafts_dir.mkdir(parents=True, exist_ok=True)
-    target = drafts_dir / f"{entry.id}.json"
+    target = draft_path(drafts_dir, entry.id, "pipeline")
+    target.parent.mkdir(parents=True, exist_ok=True)
     # Only a readable pipeline draft is replaced: never a manual one, and
     # never a file that cannot be read (it may be a manual draft too).
     if target.exists() and draft_method(target) != "pipeline":

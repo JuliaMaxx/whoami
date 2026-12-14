@@ -22,6 +22,8 @@ export function ActiveRunsProvider({ children }: WithChildren) {
   const [runs, setRuns] = useState<ActiveRunInfo[]>([]);
   const [ended, setEnded] = useState<EndedRun[]>([]);
   const [endedCount, setEndedCount] = useState(0);
+  // Cancelled run folders are removed before the final poll can read them.
+  const cancelRequested = useRef(new Set<string>());
   // Asks again at once; set by the polling effect below.
   const pollNow = useRef<() => void>(() => undefined);
 
@@ -60,13 +62,19 @@ export function ActiveRunsProvider({ children }: WithChildren) {
       setRuns(next);
       if (gone.length > 0) {
         setEndedCount((count) => count + gone.length);
-        const records = await Promise.all(
+        const fetched = await Promise.all(
           gone.map((info) =>
             fetchRun(info.run_id)
               .then((record) => ({ info, record }))
               .catch(() => ({ info, record: null })),
           ),
         );
+        const records = fetched.map(({ info, record }) => {
+          const cancelling =
+            info.cancelling || cancelRequested.current.has(info.run_id);
+          cancelRequested.current.delete(info.run_id);
+          return { info: { ...info, cancelling }, record };
+        });
         setEnded((current) => [...records.reverse(), ...current].slice(0, 3));
       }
       again();
@@ -110,9 +118,18 @@ export function ActiveRunsProvider({ children }: WithChildren) {
         return;
       }
       await cancelRun(runId);
+      cancelRequested.current.add(runId);
       setRuns((current) =>
         current.map((item) =>
           item.run_id === runId ? { ...item, cancelling: true } : item,
+        ),
+      );
+      // The run may have disappeared during the cancellation request.
+      setEnded((current) =>
+        current.map((item) =>
+          item.info.run_id === runId
+            ? { ...item, info: { ...item.info, cancelling: true } }
+            : item,
         ),
       );
     },
@@ -120,6 +137,7 @@ export function ActiveRunsProvider({ children }: WithChildren) {
   );
 
   const dismiss = useCallback((runId: string) => {
+    cancelRequested.current.delete(runId);
     setEnded((current) => current.filter((run) => run.info.run_id !== runId));
   }, []);
 

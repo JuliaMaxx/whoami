@@ -553,7 +553,7 @@ def test_the_orchestrator_drives_both_real_drafters(
         "fetch": lambda url: (200, b"{}"),
         "overwrite": True,
     }
-    target = tmp_path / "drafts" / "alcohol_flush.json"
+    target = tmp_path / "drafts" / "pipeline" / "alcohol_flush.json"
     record = run_module.research(
         "Alcohol flushing",
         seed=fakes.seed(),

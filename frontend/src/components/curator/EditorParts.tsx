@@ -182,7 +182,9 @@ export function FoldGroup({
               ) : null}
             </span>
             {!open && summary ? (
-              <span className="ui-detail-note block truncate">{summary}</span>
+              <span className="ui-detail-note block wrap-anywhere">
+                {summary}
+              </span>
             ) : null}
           </span>
         </button>

@@ -30,9 +30,8 @@ start http://127.0.0.1:5173
 
 Upload a DNA file on the landing page. The header switch chooses the catalog
 (`Pipeline` by default, `Manual` for the hand-written entries); the choice is
-sent as `?catalog=` on every request and remembered in the browser. A catalog
-serves only approved entries, so the pipeline catalog stays empty until a
-curator approves a draft; switch to `Manual` to see the hand-written ones.
+sent as `?catalog=` on every request and remembered in the browser. Both catalogs include approved entries. A catalog serves only approved entries;
+new drafts appear after a curator approves them.
 
 ## Curator mode
 
@@ -76,7 +75,7 @@ there; no file needs a text editor:
   genotype), results and rules, texts, limitations and findings. It can be
   saved half-written; a list of what is still missing jumps to each field, and
   approval waits until nothing is. "Finish first pass" copies the complete
-  draft to `curation/first-pass/manual/` once, for the experiment.
+  draft to `thesis/first-pass/manual/` once, for the experiment.
 - **The running indicator** at the bottom of the screen (on every page, also
   after a reload) shows each run with its time and step and a Cancel button,
   which asks first; a message says when a draft is ready. A cancelled run
@@ -134,10 +133,16 @@ every marker to forward-strand alleles and GRCh37/GRCh38 positions, builds
 findings, drafts the entry and runs the automatic checks. Every run leaves
 `curation/runs/<run_id>/` with the saved responses, the timing, the model
 exchanges and the first-pass draft; the working copy lands in
-`curation/drafts/<trait_id>.json` (an existing draft is kept unless you pass
+`curation/drafts/pipeline/<trait_id>.json` (an existing pipeline draft is kept unless you pass
 `--overwrite`). `py -3.12 -m backend.services.research replay
 curation/runs/<run_id>` verifies the saved responses by hash and reproduces the
 non-model steps offline.
+
+Manual working drafts use `curation/drafts/manual/<trait_id>.json`, so both
+methods can have an editable draft of the same trait. Existing flat draft
+files remain readable in place. Draft API requests use `?method=manual` or
+`?method=pipeline`; CLI `check` and `approve` accept `--method` to select a
+counterpart when both exist.
 
 A run has no time limit: a slow local model is slow, not broken. A call
 fails only when the model sends nothing for `WHOAMI_LLM_FIRST_TOKEN_TIMEOUT`
@@ -228,8 +233,8 @@ speed, the share of the model on the GPU) and its slot tally (`tally`).
 # blind versions of a trait for rating (each model's newest draft and the
 # hand-written entry), with the key in a separate file
 py -3.12 -m backend.services.experiment blind alcohol_flush
-# fill curation/model-ratings.csv by version letter, then:
-py -3.12 -m backend.services.experiment models --out curation/model-comparison.md --csv curation/model-comparison.csv
+# fill thesis/model-ratings.csv by version letter, then:
+py -3.12 -m backend.services.experiment models --out thesis/model-comparison.md --csv thesis/model-comparison.csv
 ```
 
 The table's "Problems" name any trait whose versions read different inputs
@@ -244,7 +249,7 @@ Redraft resumes it. A cancel takes effect at the next step, request or line of
 the model's reply; while a local model is still loading or reading the prompt
 it waits for its first output ("Stopping…").
 
-The run-day protocol is in `curation/EXPERIMENT.md` ("Model comparison").
+The run-day protocol is in `thesis/EXPERIMENT.md` ("Model comparison").
 Readability scores reward short plain sentences, not interesting ones (the
 hand-written alcohol entry scores harder than a short model draft), so the
 blind human ratings are the main quality evidence.
@@ -266,9 +271,13 @@ commands.
 
 ## Thesis experiment
 
-`curation/EXPERIMENT.md` describes the protocol for comparing the hand-written
-and the pipeline catalog: effort per phase in `curation/effort.csv`, blind
-readability scores in `curation/readability.csv`, and the diff and report
+The application and its catalogs are independent of the recorded thesis
+experiments. See [thesis/README.md](thesis/README.md) for the evidence inventory,
+archive location and historical-layout export instructions.
+
+`thesis/EXPERIMENT.md` describes the protocol for comparing the hand-written
+and the pipeline catalog: effort per phase in `thesis/effort.csv`, blind
+readability scores in `thesis/readability.csv`, and the diff and report
 commands under `backend/services/experiment`.
 
 ## Layout
@@ -281,5 +290,6 @@ backend/        FastAPI app: models, routes, services (catalog, ingest, evaluato
                 parsers, research pipeline, curator, experiment), tests
 frontend/       React app: pages, components, hooks, generated API types
 data/catalog/   manual/ and pipeline/ trait entries (approved ones are served)
-curation/       seeds, prompts, drafts, runs (gitignored), experiment files
+curation/       application seeds, models, prompts, local drafts, runs and caches
+thesis/         protocols, measurements, first-pass snapshots and experiment evidence
 ```

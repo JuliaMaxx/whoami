@@ -155,7 +155,11 @@ function SuggestionsPanel({
                         content={
                           isEffect
                             ? 'Fill in the effect above with this marker, allele and paper; you write the results.'
-                            : 'Add this suggestion to the seed when you save.'
+                            : ['marker', 'paper', 'gwas_term'].includes(
+                                  suggestion.kind,
+                                )
+                              ? 'Add this suggestion to its field above. Untick to remove it; save to keep the changes.'
+                              : 'Add this suggestion to the seed when you save.'
                         }
                       />
                     </div>

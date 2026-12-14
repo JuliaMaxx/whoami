@@ -132,7 +132,7 @@ function EntryList({
   // An entry picked from elsewhere (a link, a finished run) folds the list
   // on a phone too, as a pick from the list does.
   const selectedKey = selected
-    ? `${selected.location}/${selected.traitId}`
+    ? `${selected.location}/${selected.method ?? ''}/${selected.traitId}`
     : '';
   const [seenKey, setSeenKey] = useState(selectedKey);
   if (selectedKey !== seenKey) {
@@ -144,7 +144,8 @@ function EntryList({
   const current = entries.find(
     (entry) =>
       selected?.location === entry.location &&
-      selected.traitId === entry.trait_id,
+      selected.traitId === entry.trait_id &&
+      (entry.location !== 'drafts' || selected.method === entry.method),
   );
   const shown = entries.filter(
     (entry) =>
@@ -243,11 +244,13 @@ function EntryList({
                 <ul className="mt-2xs grid gap-2xs">
                   {group.items.map((entry) => (
                     <Item
-                      key={`${entry.location}/${entry.trait_id}`}
+                      key={`${entry.location}/${entry.method ?? ''}/${entry.trait_id}`}
                       entry={entry}
                       isSelected={
                         selected?.location === entry.location &&
-                        selected.traitId === entry.trait_id
+                        selected.traitId === entry.trait_id &&
+                        (entry.location !== 'drafts' ||
+                          selected.method === entry.method)
                       }
                       onSelect={() => {
                         void onSelect(entry).then((picked) => {

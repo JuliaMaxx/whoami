@@ -174,20 +174,25 @@ def test_the_stream_is_closed_on_the_first_line_after_a_cancel(
     assert status == 200 and whole.read_lines == 5
 
 
+@pytest.mark.parametrize("manual_folder", ["", "manual"])
 def test_a_pipeline_run_never_replaces_a_manual_draft(
     folders: dict[str, Path],  # noqa: F811
+    manual_folder: str,
 ) -> None:
-    """Even with overwrite on, the manual draft stays and the run keeps its
-    draft in its own folder, with a warning that says why."""
+    """Even with overwrite on, a legacy manual draft stays and the pipeline
+    gets its own working draft."""
     folders["drafts"].mkdir(parents=True)
-    manual = folders["drafts"] / "alcohol_flush.json"
+    manual = folders["drafts"] / manual_folder / "alcohol_flush.json"
+    manual.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps({"id": "alcohol_flush", "provenance": {"method": "manual"}})
     manual.write_text(text, encoding="utf-8")
     record = research(folders, use_llm=False, overwrite=True)
     assert record.error is None
     assert manual.read_text(encoding="utf-8") == text, "untouched"
-    assert record.draft_path == str(folders["runs"] / record.run_id / "draft.json")
-    assert any("manual draft" in warning for warning in record.warnings)
+    assert record.draft_path == str(
+        folders["drafts"] / "pipeline" / "alcohol_flush.json"
+    )
+    assert Path(record.draft_path).is_file()
 
 
 def test_a_pipeline_run_never_replaces_a_draft_it_cannot_read(
@@ -200,8 +205,26 @@ def test_a_pipeline_run_never_replaces_a_draft_it_cannot_read(
     broken.write_text("{ half a file", encoding="utf-8")
     record = research(folders, use_llm=False, overwrite=True)
     assert broken.read_text(encoding="utf-8") == "{ half a file", "untouched"
+    assert record.draft_path == str(
+        folders["drafts"] / "pipeline" / "alcohol_flush.json"
+    )
+    assert Path(record.draft_path).is_file()
+
+
+@pytest.mark.parametrize(
+    "content", ["{ broken", '{"provenance": {"method": "manual"}}']
+)
+def test_an_unusable_pipeline_working_file_is_preserved(
+    folders: dict[str, Path],
+    content: str,  # noqa: F811
+) -> None:
+    target = folders["drafts"] / "pipeline" / "alcohol_flush.json"
+    target.parent.mkdir(parents=True)
+    target.write_text(content, encoding="utf-8")
+    record = research(folders, use_llm=False, overwrite=True)
+    assert record.error is None
+    assert target.read_text(encoding="utf-8") == content
     assert record.draft_path == str(folders["runs"] / record.run_id / "draft.json")
-    assert any("cannot be read" in warning for warning in record.warnings)
 
 
 def test_a_cancelled_request_is_not_listed_as_made(

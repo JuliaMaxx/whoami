@@ -923,12 +923,12 @@ function ManualEditor({ draft, onChange, missing, firstPass }: Props) {
             <p className="ui-detail-note w-full wrap-anywhere" role="status">
               {firstPass.message ||
                 (firstPass.taken
-                  ? 'The first pass of this draft is in curation/first-pass/manual; it is taken once and never replaced.'
+                  ? 'The first pass of this draft is in thesis/first-pass/manual; it is taken once and never replaced.'
                   : '') ||
                 (firstPass.blocked
                   ? `Finish first pass waits: ${firstPass.blocked}.`
                   : '') ||
-                'Copies this draft to curation/first-pass/manual once, as the experiment asks; it is never replaced.'}
+                'Copies this draft to thesis/first-pass/manual once, as the experiment asks; it is never replaced.'}
             </p>
           </div>
         ) : null}

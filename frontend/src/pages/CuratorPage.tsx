@@ -213,7 +213,9 @@ function CuratorWorkbench({
     shownTab === 'preview' || (shownTab === 'edit' && besides);
   const live = useLivePreview(
     isManual || previewShown ? previewRequest : null,
-    detail ? `${detail.summary.location}/${detail.summary.trait_id}` : '',
+    detail
+      ? `${detail.summary.location}/${detail.summary.method}/${detail.summary.trait_id}`
+      : '',
   );
   const missing = isManual
     ? (live.preview?.missing ?? detail?.missing ?? [])
@@ -331,7 +333,11 @@ function CuratorWorkbench({
     if (!(await leaveEntry())) {
       return false;
     }
-    open({ location: summary.location, traitId: summary.trait_id });
+    open({
+      location: summary.location,
+      traitId: summary.trait_id,
+      method: summary.method,
+    });
     return true;
   }
 
@@ -375,25 +381,38 @@ function CuratorWorkbench({
     latest.current = { isDirty: hasUnsaved, open, refreshLists, ask };
   });
 
-  // "Open" from the running indicator: ?open=<trait id> selects that trait's
-  // draft, as a pick from the list would; &tab=runs shows its runs.
+  // Run notifications target the pipeline counterpart, even when the trait
+  // also has a manual draft. Other entry links keep their default selection.
   const openId = searchParams.get('open');
+  const openMethod = searchParams.get('method');
   const openTab = searchParams.get('tab') === 'runs' ? 'runs' : undefined;
   useEffect(() => {
     if (!openId || entries.isLoading) {
       return;
     }
+    const matches = entries.entries.filter(
+      (item) =>
+        item.trait_id === openId &&
+        (openMethod !== 'pipeline' ||
+          item.location === 'pipeline' ||
+          (item.location === 'drafts' && item.method === 'pipeline')),
+    );
     const found =
-      entries.entries.find(
-        (item) => item.trait_id === openId && item.location === 'drafts',
-      ) ?? entries.entries.find((item) => item.trait_id === openId);
+      matches.find((item) => item.location === 'drafts') ?? matches[0];
     setSearchParams({}, { replace: true });
     if (!found) {
+      if (openMethod === 'pipeline') {
+        setNotice('No pipeline entry exists yet for this trait.');
+      }
       return;
     }
     const go = () =>
       latest.current.open(
-        { location: found.location, traitId: found.trait_id },
+        {
+          location: found.location,
+          traitId: found.trait_id,
+          method: found.method,
+        },
         openTab,
       );
     if (!latest.current.isDirty) {
@@ -408,7 +427,14 @@ function CuratorWorkbench({
         })
         .then((yes) => yes && go());
     }
-  }, [openId, openTab, entries.isLoading, entries.entries, setSearchParams]);
+  }, [
+    openId,
+    openMethod,
+    openTab,
+    entries.isLoading,
+    entries.entries,
+    setSearchParams,
+  ]);
 
   // A run ended somewhere: its draft may be new or replaced.
   const { endedCount } = activeRuns;
@@ -481,6 +507,7 @@ function CuratorWorkbench({
           overwrite: replaces,
           expected_sha256: detail.content_sha256,
         },
+        source.method,
       );
       refreshLists();
       // A draft moves into the catalog folder on approval, so follow it there;
@@ -494,6 +521,7 @@ function CuratorWorkbench({
         setSelected({
           location: result.summary.location,
           traitId: result.summary.trait_id,
+          method: result.summary.method,
         });
       }
       setApproval({ ...idleApproval, result });
@@ -514,7 +542,7 @@ function CuratorWorkbench({
     const broken = !detail;
     const yes = await ask({
       title: `Delete the draft of “${name}”?`,
-      message: `drafts/${id}.json is removed for good; there is no trash folder.${
+      message: `The ${target.method ?? ''} draft is removed for good; there is no trash folder.${
         entry.isDirty ? ' Your unsaved edits go with it.' : ''
       }`,
       confirmLabel: 'Delete draft',
@@ -524,7 +552,7 @@ function CuratorWorkbench({
       return;
     }
     try {
-      await deleteDraft(id, sha256);
+      await deleteDraft(id, sha256, target.method);
       setSelected(null);
       setNotice(`The draft of ${name} was deleted.`);
       refreshLists();
@@ -575,7 +603,7 @@ function CuratorWorkbench({
       refreshLists();
       setCreating({ formId: form, isBusy: false, error: '' });
       if (formRef.current === form) {
-        open({ location: 'drafts', traitId: id }, 'edit');
+        open({ location: 'drafts', traitId: id, method: 'manual' }, 'edit');
       }
     } catch (error) {
       setCreating({
@@ -610,6 +638,7 @@ function CuratorWorkbench({
           latest.current.open({
             location: 'drafts',
             traitId: result.draft.trait_id,
+            method: 'pipeline',
           });
         }
       } else {
@@ -667,7 +696,9 @@ function CuratorWorkbench({
     selected?.location === 'drafts' && entry.errorMessage
       ? entries.entries.find(
           (item) =>
-            item.location === 'drafts' && item.trait_id === selected.traitId,
+            item.location === 'drafts' &&
+            item.trait_id === selected.traitId &&
+            item.method === selected.method,
         )
       : undefined;
   // The Evidence tab lists what is written: a half-written source shows with
@@ -706,7 +737,9 @@ function CuratorWorkbench({
     )?.run_id ?? null;
   const hasDraftFile = entries.entries.some(
     (item) =>
-      item.location === 'drafts' && item.trait_id === detail?.summary.trait_id,
+      item.location === 'drafts' &&
+      item.trait_id === detail?.summary.trait_id &&
+      item.method === 'pipeline',
   );
   // The run whose draft is the trait's draft file, also when the open entry
   // is the catalog's copy.
@@ -716,6 +749,7 @@ function CuratorWorkbench({
       : entries.entries.find(
           (item) =>
             item.location === 'drafts' &&
+            item.method === 'pipeline' &&
             item.trait_id === detail?.summary.trait_id,
         )?.run_id;
   const stillMissing =
@@ -737,14 +771,15 @@ function CuratorWorkbench({
         ? ' •'
         : ''),
   }));
-  // Every trait that has a draft or a catalog entry: a new pipeline trait
-  // cannot take one of these ids.
-  const entryIds = entries.entries.map((item) => item.trait_id);
+  // Manual entries can have a pipeline counterpart with the same trait id.
+  const entryIds = entries.entries
+    .filter((item) => catalogOf(item) === 'pipeline')
+    .map((item) => item.trait_id);
 
   // Keyed by the load, not the hash: a save keeps the editor (its folds, the
   // focus); a reload from disk starts it afresh.
   const editorKey = detail
-    ? `${detail.summary.location}/${detail.summary.trait_id}/${entry.version}`
+    ? `${detail.summary.location}/${detail.summary.method}/${detail.summary.trait_id}/${entry.version}`
     : '';
   const editorBody =
     entry.manual && detail ? (
@@ -880,7 +915,10 @@ function CuratorWorkbench({
             <NewManualDraft
               key={formId}
               takenIds={entries.entries
-                .filter((item) => item.location === 'drafts')
+                .filter(
+                  (item) =>
+                    item.location === 'drafts' && item.method === 'manual',
+                )
                 .map((item) => item.trait_id)}
               isCreating={creating.formId === formId && creating.isBusy}
               errorMessage={creating.formId === formId ? creating.error : ''}
@@ -1154,7 +1192,10 @@ function CuratorWorkbench({
                       onAdopted={() => {
                         // The open file is the trait's draft only in drafts/;
                         // reloadEntry asks before it drops unsaved edits.
-                        if (detail.summary.location === 'drafts') {
+                        if (
+                          detail.summary.location === 'drafts' &&
+                          detail.summary.method === 'pipeline'
+                        ) {
                           reloadEntry();
                         } else {
                           refreshLists();

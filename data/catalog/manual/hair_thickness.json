@@ -1,0 +1,667 @@
+{
+  "schema_version": "1.0",
+  "id": "hair_thickness",
+  "name": "Hair Thickness",
+  "category": "appearance",
+  "keywords": [
+    "hair thickness",
+    "hair-shaft diameter",
+    "hair fiber thickness",
+    "hair cross-sectional area",
+    "EDAR",
+    "rs3827760",
+    "V370A",
+    "p.Val370Ala",
+    "EDAR370A",
+    "1540T/C",
+    "FGFR2",
+    "rs4752566"
+  ],
+  "evidence_level": "strong",
+  "evidence_rationale": "Curator assessment based on human association and Japanese replication, signalling experiments and mouse models. Strong refers to the genetic association, not personal predictive accuracy or equal prediction across populations. Additional-gene evidence and population context limit this single-marker result.",
+  "texts": {
+    "description": "This trait explores the thickness of individual hair fibres and a receptor variant associated with a larger hair-shaft cross-section in the studied populations.",
+    "simple_summary": "Your DNA can reveal a marker associated with thicker individual hair fibres. This is a clue about strand calibre, rather than a count of how many hairs you have.",
+    "technical_summary": "The studied G allele encodes the alanine form of a developmental receptor and corresponds to the C allele in coding-strand notation. Human studies associate this variant with greater fibre cross-sectional area, supported by experimental signalling and mouse evidence.",
+    "model_limit_summary": "This result reports whether a single thickness-associated variant was detected, with copy counts in the details. It does not classify every person as having fine or coarse hair, estimate a strand's diameter, or predict hair density, hair loss or response to products.",
+    "layers": {
+      "simple": [
+        {
+          "title": "What thickness means here",
+          "body": "Think of looking at one hair in cross-section. Researchers can measure the area it occupies and its small and large diameters. Those measurements describe the fibre itself. That is the meaning of thickness used here, rather than how many hairs are growing across the scalp.",
+          "finding_ids": [
+            "f14",
+            "f10"
+          ]
+        },
+        {
+          "title": "A difference can start inside the follicle",
+          "body": "In mouse experiments, increased receptor activity produced larger hair follicles and thicker fibres. That offers a developmental explanation for the association: a change in signalling can affect the structures that make hair. These experiments help explain biology; they do not measure your own follicles.",
+          "finding_ids": [
+            "f5"
+          ]
+        },
+        {
+          "title": "Why this is a clue rather than a complete verdict",
+          "body": "Human studies linked the EDAR variant to thicker fibres, but another study reported an association with a marker in FGFR2 even after accounting for EDAR. The draft therefore reports an associated allele rather than treating one marker as a complete account of everyone's hair thickness.",
+          "finding_ids": [
+            "f2",
+            "f3",
+            "f8"
+          ]
+        }
+      ],
+      "genetic": [
+        {
+          "title": "The EDAR marker",
+          "body": "We start with rs3827760 in EDAR on chromosome two. In genomic forward-strand notation the studied change is A to G. Because EDAR is on the minus strand, the same change is described as T to C in its coding sequence. The catalog uses genomic A and G calls.",
+          "finding_ids": [
+            "f1"
+          ]
+        },
+        {
+          "title": "From a DNA letter to receptor activity",
+          "body": "The variant changes a protein building block from valine to alanine. The alanine form is often called EDAR370A. Cell experiments found stronger signalling from this form, connecting the genetic association to a change in receptor behaviour rather than merely a nearby DNA marker.",
+          "finding_ids": [
+            "f1",
+            "f4",
+            "f12"
+          ]
+        },
+        {
+          "title": "A pathway used by several structures",
+          "body": "EDAR participates in development of hair follicles, teeth and sweat glands. That shared developmental role helps explain why researchers follow several traits around this gene. This entry concentrates on the hair-thickness association; it does not turn your marker call into predictions about your teeth or sweating.",
+          "finding_ids": [
+            "f4",
+            "f7"
+          ]
+        },
+        {
+          "title": "How your marker call is described",
+          "body": "The decision table distinguishes no G copies, one G copy and two G copies. AG and GG share the thickness-associated variant detected label, while their headlines show the copy count. This grouping is a display choice; it does not imply equal effects, dominant inheritance or twice the effect with two copies. The marker does not determine your actual strand thickness.",
+          "finding_ids": [
+            "f1",
+            "f2",
+            "f3"
+          ]
+        }
+      ],
+      "technical": [
+        {
+          "title": "Human association and replication",
+          "body": "The initial association was followed by a Japanese study, extending evidence beyond the earlier Thai-Mai and Indonesian samples. Hair cross-sectional area was again associated with the variant. Replication adds support to the finding, while the populations studied remain part of its interpretation rather than a guarantee of equal performance everywhere.",
+          "finding_ids": [
+            "f3"
+          ]
+        },
+        {
+          "title": "Two experimental routes into the mechanism",
+          "body": "Mou and colleagues increased Edar activity in transgenic mice; Kamberov and colleagues later tested the selected variant in a knockin model. Both approaches supported increased hair thickness. They address related mechanistic questions, but neither substitutes for a calibrated human prediction table.",
+          "finding_ids": [
+            "f5",
+            "f6"
+          ]
+        },
+        {
+          "title": "Other genes can enter through expression",
+          "body": "The FGFR2 study reported associations with fibre dimensions after adjusting for EDAR, but only the large-diameter association remained significant after correction for multiple testing. Its thickness-associated allele was also linked to higher FGFR2 expression in blood-derived cell lines. The authors cautioned that this expression result required confirmation in larger samples. The proposed expression mechanism remains a research interpretation, and this entry does not combine the two loci into a prediction score.",
+          "finding_ids": [
+            "f8",
+            "f9"
+          ]
+        }
+      ]
+    },
+    "practical_takeaway": [
+      {
+        "title": "Keep strand calibre and hair density separate",
+        "body": "Density and diameter were measured separately in a study of healthy Thai adults. The age-group comparison found lower density in older groups, while no statistically significant difference in mean diameter was detected. That illustrates why a thickness-associated marker should not be read as a prediction of a fuller head of hair.",
+        "finding_ids": [
+          "f10",
+          "f11"
+        ]
+      },
+      {
+        "title": "Read absence as absence of this marker",
+        "body": "If your call contains no G allele, this particular associated variant was not found. That does not establish fine hair: the literature includes contributors outside EDAR. The useful comparison is between the marker result and the specific biological feature it describes, rather than an absolute judgment about your hair.",
+        "finding_ids": [
+          "f1",
+          "f8"
+        ]
+      },
+      {
+        "title": "Keep the population context visible",
+        "body": "The derived EDAR allele is common in some East Asian and Native American populations, and the foundational thickness studies examined Asian samples. This catalog does not infer your ancestry from the call or use a group average to assign your individual hair type.",
+        "finding_ids": [
+          "f3",
+          "f12"
+        ]
+      }
+    ],
+    "research_spotlight": [
+      {
+        "title": "A scan that led to a developmental receptor",
+        "body": "Fujimoto and colleagues screened hair-related genes for population differentiation before testing EDAR against hair measurements. The association pointed to a change in a receptor already relevant to follicle development, making the trait a way to connect population genetics with developmental biology.",
+        "finding_ids": [
+          "f2",
+          "f4"
+        ]
+      },
+      {
+        "title": "Testing a human evolutionary candidate in mice",
+        "body": "Kamberov and colleagues introduced the EDAR370A variant into a knockin mouse model and observed thicker hairs. The work also investigated gland phenotypes and found an active-sweat-gland association in Han Chinese participants. A single variant became a way to examine several developmental outcomes.",
+        "finding_ids": [
+          "f6",
+          "f7"
+        ]
+      },
+      {
+        "title": "A second receptor variant keeps the story open",
+        "body": "Riddell and colleagues characterised another EDAR change that increased signalling in cultured cells despite arising on a separate genetic background. It shows that the familiar marker is not the only route to altered receptor activity. The same assay result is not enough to assign that second variant an identical hair-thickness effect.",
+        "finding_ids": [
+          "f13"
+        ]
+      },
+      {
+        "title": "A different gene suggests another mechanism",
+        "body": "The FGFR2 work reported a thickness association after accounting for EDAR, with the large-diameter result surviving correction for multiple testing. It also linked the associated allele to more FGFR2 messenger RNA in blood-derived cell lines. The authors warned that this expression correlation might reflect the single participant with the GG genotype and needed confirmation in larger samples. The findings suggest a possible expression mechanism, rather than establishing it or validating a combined prediction.",
+        "finding_ids": [
+          "f8",
+          "f9"
+        ]
+      }
+    ]
+  },
+  "markers": [
+    {
+      "rsid": "rs3827760",
+      "gene": "EDAR",
+      "summary": "Protein-changing receptor variant associated with increased hair-fibre thickness in the studied Asian populations.",
+      "alleles": [
+        "A",
+        "G"
+      ],
+      "placements": [
+        {
+          "genome_build": "GRCh37",
+          "chromosome": "2",
+          "position": 109513601
+        },
+        {
+          "genome_build": "GRCh38",
+          "chromosome": "2",
+          "position": 108897145
+        }
+      ],
+      "genotype_meanings": [
+        {
+          "genotype": "AA",
+          "meaning": "No copy of the studied G allele; this marker alone does not establish that your hair is fine.",
+          "effect": "Thickness-associated variant not detected",
+          "outcome": "no_copies"
+        },
+        {
+          "genotype": "AG",
+          "meaning": "One copy of the G allele associated with thicker hair fibres in the studied populations.",
+          "effect": "Thickness-associated variant detected",
+          "outcome": "one_copy"
+        },
+        {
+          "genotype": "GG",
+          "meaning": "Two copies of the G allele associated with thicker hair fibres; no precise diameter or doubled effect is assigned.",
+          "effect": "Thickness-associated variant detected",
+          "outcome": "two_copies"
+        }
+      ],
+      "finding_ids": [
+        "f1",
+        "f2",
+        "f3",
+        "f4",
+        "f8",
+        "f12"
+      ]
+    }
+  ],
+  "interpretation": {
+    "strategy": "decision_table",
+    "primary_marker": "rs3827760",
+    "rules": [
+      {
+        "genotype": "AA",
+        "outcome": "no_copies"
+      },
+      {
+        "genotype": "AG",
+        "outcome": "one_copy"
+      },
+      {
+        "genotype": "GG",
+        "outcome": "two_copies"
+      }
+    ],
+    "outcomes": {
+      "no_copies": {
+        "tone": "uncertain",
+        "label": "Thickness-associated variant not detected",
+        "headline": "You have no copies of this thickness-associated variant.",
+        "headline_tooltip": "Your AA call has no copy of the studied G allele. Its absence is not a prediction of fine hair, because this entry does not model all contributors to hair thickness.",
+        "card_tooltip": "No copy of the studied thickness-associated allele; overall hair thickness remains undetermined.",
+        "outcome_summary": "This marker supplies no G-associated thickness signal in your result. Other genetic contributors remain relevant, so the catalog does not turn this call into an absolute fine-hair label.",
+        "finding_ids": [
+          "f1",
+          "f2",
+          "f8"
+        ]
+      },
+      "one_copy": {
+        "tone": "uncertain",
+        "label": "Thickness-associated variant detected",
+        "headline": "You have one copy of this thickness-associated variant.",
+        "headline_tooltip": "The genomic G allele corresponds to the alanine receptor form studied in the papers. This is a research association, not a calibrated probability of coarse hair.",
+        "card_tooltip": "One copy of the allele linked to increased fibre thickness in the studied populations.",
+        "outcome_summary": "Your call contains the studied thickness-associated allele. The result describes a genetic tendency observed in the research; it does not determine the diameter of your strands or their density.",
+        "finding_ids": [
+          "f1",
+          "f2",
+          "f3",
+          "f10"
+        ]
+      },
+      "two_copies": {
+        "tone": "uncertain",
+        "label": "Thickness-associated variant detected",
+        "headline": "You have two copies of this thickness-associated variant.",
+        "headline_tooltip": "Your GG call carries the studied thickness-associated allele. This catalog reports that association without assigning an individual effect size or estimating your strand diameter.",
+        "card_tooltip": "Two copies of the thickness-associated allele; the result does not quantify an individual effect.",
+        "outcome_summary": "Both copies at this marker carry the studied G allele. The literature supports a thickness association, but this draft does not rank your exact strand diameter against people with one copy.",
+        "finding_ids": [
+          "f1",
+          "f2",
+          "f3",
+          "f12"
+        ]
+      },
+      "unavailable": {
+        "tone": "uncertain",
+        "label": "Unavailable",
+        "headline": "This marker could not be read from your file.",
+        "headline_tooltip": "rs3827760 was missing, unreadable or outside the positions or genotypes supported by this report.",
+        "card_tooltip": "No usable rs3827760 genotype was available in your file.",
+        "outcome_summary": "No trait result was assigned. The research remains available for context.",
+        "finding_ids": []
+      }
+    }
+  },
+  "evidence": {
+    "sources": [
+      {
+        "id": "dbsnp_rs3827760",
+        "name": "NCBI dbSNP RefSNP rs3827760",
+        "url": "https://www.ncbi.nlm.nih.gov/snp/rs3827760",
+        "reference": "RefSNP report: rs3827760; Variant Details; genomic placement selector.",
+        "notes": "Viewed directly in the browser on 2026-11-22. Forward genomic A/G alleles and minus-strand EDAR transcript mapping were inspected. A>C is also listed but is not interpreted by this A/G model. Browser verification does not populate the application's RefSNP cache.",
+        "doi": null,
+        "pmid": null
+      },
+      {
+        "id": "fujimoto_scan_2008",
+        "name": "Fujimoto et al. 2008: association scan",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/18065779/",
+        "reference": "A scan for genetic determinants of human hair morphology: EDAR is associated with Asian hair thickness. Human Molecular Genetics 17(6):835–843.",
+        "notes": "PubMed abstract reviewed. The study uses historical EDAR 1540T/C notation. No genotype-specific personal probability or diameter is extracted.",
+        "doi": "10.1093/hmg/ddm355",
+        "pmid": "18065779"
+      },
+      {
+        "id": "fujimoto_replication_2008",
+        "name": "Fujimoto et al. 2008: Japanese replication",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/18704500/",
+        "reference": "A replication study confirmed the EDAR gene to be a major contributor to population differentiation regarding head hair thickness in Asia. Human Genetics 124(2):179–185.",
+        "notes": "PubMed abstract reviewed. Japanese replication and combined Thai-Mai, Indonesian and Japanese analyses. Sample counts were not supplied in the abstract.",
+        "doi": "10.1007/s00439-008-0537-1",
+        "pmid": "18704500"
+      },
+      {
+        "id": "mou_2008",
+        "name": "Mou et al. 2008",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/18561327/",
+        "reference": "Enhanced ectodysplasin-A receptor (EDAR) signaling alters multiple fiber characteristics to produce the East Asian hair form. Human Mutation 29(12):1405–1411.",
+        "notes": "PubMed abstract reviewed. Cell signaling and transgenic mouse experiments are distinguished from human phenotype predictions.",
+        "doi": "10.1002/humu.20795",
+        "pmid": "18561327"
+      },
+      {
+        "id": "kamberov_2013",
+        "name": "Kamberov et al. 2013",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/23415220/",
+        "reference": "Modeling recent human evolution in mice by expression of a selected EDAR variant. Cell 152(4):691–702.",
+        "notes": "PubMed abstract and selected full-text sections reviewed, including '370A increases hair thickness in mice' and '370A is associated with more eccrine glands and other pleiotropic effects in humans' (https://pmc.ncbi.nlm.nih.gov/articles/PMC3575602/). Knockin-mouse evidence is distinguished from the human active-eccrine-gland association; the human gland measurements were taken from digit pads.",
+        "doi": "10.1016/j.cell.2013.01.016",
+        "pmid": "23415220"
+      },
+      {
+        "id": "fujimoto_fgfr2_2009",
+        "name": "Fujimoto et al. 2009: FGFR2",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/19590514/",
+        "reference": "FGFR2 is associated with hair thickness in Asian populations. Journal of Human Genetics 54(8):461–465.",
+        "notes": "PubMed abstract and selected full-text Methods, Results, Figure 1 and Discussion reviewed using a copy of the original paper (https://www.academia.edu/117044975/FGFR2_is_associated_with_hair_thickness_in_Asian_populations). The candidate-gene association adjusted for EDAR, age, sex and population. The reported hair-dimension P-values are one-sided values before multiple-testing correction; only large diameter remained significant after the paper's Bonferroni correction. The expression analysis used EBV-transformed lymphoblastoid cell lines, and the authors cautioned that the correlation might reflect the single GG sample and required confirmation. FGFR2 is research context only, not an additional runtime marker.",
+        "doi": "10.1038/jhg.2009.61",
+        "pmid": "19590514"
+      },
+      {
+        "id": "leerunyakul_2020",
+        "name": "Leerunyakul and Suchonwanit 2020",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/32104683/",
+        "reference": "Evaluation of Hair Density and Hair Diameter in the Adult Thai Population Using Quantitative Trichoscopic Analysis. BioMed Research International 2020:2476890.",
+        "notes": "PubMed abstract and selected full-text Methods, Results, Table 3 and Discussion reviewed (https://pmc.ncbi.nlm.nih.gov/articles/PMC7035527/). Cross-sectional observations in healthy Thai participants; age-group comparisons do not establish within-person trajectories. No statistically significant difference in mean diameter was detected across age groups; this does not establish equality or an absence of age-related changes in other populations.",
+        "doi": "10.1155/2020/2476890",
+        "pmid": "32104683"
+      },
+      {
+        "id": "riddell_2020",
+        "name": "Riddell et al. 2020",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/32499598/",
+        "reference": "Characterisation of a second gain of function EDAR variant, encoding EDAR380R, in East Asia. European Journal of Human Genetics, 2020.",
+        "notes": "PubMed abstract reviewed. The second variant is used to explain why this entry's single-marker scope is incomplete; its signaling assay does not establish its personal hair-thickness effect.",
+        "doi": "10.1038/s41431-020-0660-6",
+        "pmid": "32499598"
+      }
+    ],
+    "findings": [
+      {
+        "id": "f1",
+        "source_id": "dbsnp_rs3827760",
+        "statement": "The studied genomic A>G substitution is listed at NC_000002.11:g.109513601A>G (GRCh37.p13) and NC_000002.12:g.108897145A>G (GRCh38.p14). EDAR is on the minus strand, with NM_022336.4:c.1109T>C and NP_071731.1:p.Val370Ala. Therefore genomic G corresponds to coding-strand C and the Ala370 protein form; the complement conversion is a curator derivation.",
+        "locator": "Report header: forward-orientation notice and Position. Variant Details → Genomic Placements, NC_000002.11 and NC_000002.12 A>G rows; EDAR (minus strand), NM_022336.4:c.1109T>C and NP_071731.1:p.Val370Ala rows. Genomic regions, transcripts, and products → Choose placement selector identifies the assembly/accession pairs.",
+        "support": "context",
+        "rsid": "rs3827760",
+        "allele": "G",
+        "phenotype": "variant identity, placement and orientation",
+        "population": null,
+        "quote": "NC_000002.12:g.108897145A>G"
+      },
+      {
+        "id": "f2",
+        "source_id": "fujimoto_scan_2008",
+        "statement": "The study identified EDAR 1540T/C (370Val/Ala) and associated its 1540C allele with increased hair thickness. This is an association with a measured trait, not a complete fine/coarse classifier.",
+        "locator": "PubMed Abstract, sentences beginning 'Among highly differentiated genes' and 'Association studies between genotypes'.",
+        "support": "supports",
+        "rsid": "rs3827760",
+        "allele": "C",
+        "phenotype": "hair thickness",
+        "population": "Asian populations in the original association study",
+        "quote": "1540C allele is associated with increase in hair thickness"
+      },
+      {
+        "id": "f3",
+        "source_id": "fujimoto_replication_2008",
+        "statement": "The abstract describes earlier Thai-Mai and Indonesian findings and a Japanese replication: hair cross-sectional area P=2.7e-6 in Japanese; P=3.8e-10 in the combined populations. These are association-test P-values, not personal probabilities.",
+        "locator": "PubMed Abstract, first paragraph, second sentence; second paragraph, sentences beginning 'In this study', 'As observed' and 'When all populations'.",
+        "support": "supports",
+        "rsid": "rs3827760",
+        "allele": null,
+        "phenotype": "hair cross-sectional area",
+        "population": "Japanese replication; combined Thai-Mai, Indonesian and Japanese analysis",
+        "quote": "1540T/C showed a significant association with hair cross-sectional area"
+      },
+      {
+        "id": "f4",
+        "source_id": "mou_2008",
+        "statement": "EDAR is described as a TNF-receptor-family cell-surface receptor involved in hair-follicle, tooth and sweat-gland development. The derived Ala370 receptor produced stronger signaling than Val370 in vitro.",
+        "locator": "PubMed Abstract, second sentence beginning 'Ectodysplasin-A receptor'; fifth sentence beginning 'Here we demonstrate'.",
+        "support": "context",
+        "rsid": "rs3827760",
+        "allele": null,
+        "phenotype": "EDAR development pathway and signaling",
+        "population": "In vitro functional comparison",
+        "quote": "a more potent signaling output"
+      },
+      {
+        "id": "f5",
+        "source_id": "mou_2008",
+        "statement": "In transgenic mice with elevated Edar activity, individual hairs became thicker and straighter with a more circular cross-section. The thicker fibers were produced by enlarged follicles developing from enlarged embryonic primordia.",
+        "locator": "PubMed Abstract, sentences beginning 'We show that elevation', 'The coat texture' and 'These thick hair fibers'.",
+        "support": "context",
+        "rsid": "rs3827760",
+        "allele": null,
+        "phenotype": "mouse fiber morphology and follicle development",
+        "population": "Transgenic mice; elevation of Edar activity",
+        "quote": "These thick hair fibers are produced by enlarged hair follicles"
+      },
+      {
+        "id": "f6",
+        "source_id": "kamberov_2013",
+        "statement": "A knockin mouse model expressing EDAR370A had increased hair thickness. This is direct variant-model evidence in mice, not a genotype-specific estimate of human diameter.",
+        "locator": "PubMed Abstract, sentence beginning 'We generated a knockin mouse model'.",
+        "support": "context",
+        "rsid": "rs3827760",
+        "allele": null,
+        "phenotype": "mouse hair thickness",
+        "population": "EDAR370A knockin mice",
+        "quote": "hair thickness is increased in EDAR370A mice"
+      },
+      {
+        "id": "f7",
+        "source_id": "kamberov_2013",
+        "statement": "The authors identified mammary and eccrine glands as additional targets in their experimental work and reported an association of EDAR370A with more active eccrine glands in Han Chinese participants.",
+        "locator": "PubMed Abstract, sentences beginning 'We identify new biological targets' and 'Building on these results'.",
+        "support": "context",
+        "rsid": "rs3827760",
+        "allele": null,
+        "phenotype": "additional gland phenotypes",
+        "population": "Mouse experimental work and a Han Chinese human association",
+        "quote": "increased number of active eccrine glands in the Han Chinese"
+      },
+      {
+        "id": "f8",
+        "source_id": "fujimoto_fgfr2_2009",
+        "statement": "After adjustment for age, sex, population and EDAR, intronic FGFR2 rs4752566 was associated with hair cross-sectional area (P=0.0052), small diameter (P=0.029) and large diameter (P=0.0015). These are one-sided P-values before multiple-testing correction. Only large diameter remained significant after the paper's Bonferroni correction (P=0.018); cross-sectional area was marginal (P=0.062). The authors called for replication. This is evidence of an association beyond EDAR, not an established causal variant or a validated combined prediction model.",
+        "locator": "PubMed Abstract, sentence beginning 'A multiple regression analysis adjusted'; full text, Materials and Methods → Association of candidate SNPs with hair morphology; Results → Table 2 and paragraph beginning 'As the association of rs4752566 with large diameter'; Discussion, paragraph beginning 'As no significant correlations'.",
+        "support": "context",
+        "rsid": "rs4752566",
+        "allele": null,
+        "phenotype": "hair-shaft dimensions",
+        "population": "Combined Japanese, Indonesian and Thai-Mai samples",
+        "quote": "rs4752566, to be significantly associated with hair thickness"
+      },
+      {
+        "id": "f9",
+        "source_id": "fujimoto_fgfr2_2009",
+        "statement": "The rs4752566 T allele, associated with thicker hair, was also associated with higher FGFR2 mRNA levels (P=0.0270) in EBV-transformed lymphoblastoid cell lines from Japanese and Han Chinese HapMap donors. Expression was not measured in hair follicles. The authors cautioned that the apparent correlation might reflect the single GG sample and needed confirmation in larger samples. Altered expression is a proposed mechanism, not an established causal chain.",
+        "locator": "PubMed Abstract, penultimate sentence beginning 'The rs4752566-T allele'; final sentence beginning 'These results suggest'; full text, Materials and Methods → Association of FGFR2 genotype with mRNA expression level; Results, expression analysis and Figure 1d, including the caution beginning 'As no significant difference in the mRNA expression level'.",
+        "support": "context",
+        "rsid": "rs4752566",
+        "allele": "T",
+        "phenotype": "FGFR2 expression and hair thickness",
+        "population": "EBV-transformed lymphoblastoid cell lines from 44 Japanese (JPT) and 45 Han Chinese (CHB) HapMap donors; one GG sample",
+        "quote": "associated with higher mRNA level of FGFR2"
+      },
+      {
+        "id": "f10",
+        "source_id": "leerunyakul_2020",
+        "statement": "The study analyzed density and diameter as separate measurements at four scalp sites in 239 healthy Thai adults. This supports distinguishing shaft caliber from density in the explanatory text.",
+        "locator": "PubMed Abstract, sentences beginning 'Healthy Thais', 'Two hundred and thirty-nine subjects' and 'Hair density and hair diameter'.",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "hair density versus diameter",
+        "population": "239 healthy Thai adults",
+        "quote": "Hair density and hair diameter were analyzed at four different scalp sites"
+      },
+      {
+        "id": "f11",
+        "source_id": "leerunyakul_2020",
+        "statement": "In that cross-sectional Thai sample, mean density differed between younger and older age groups, while no statistically significant difference in mean hair diameter was detected across age groups. This is a sample-specific observation, not proof of equal mean diameters or a claim that hair diameter never changes with age.",
+        "locator": "PubMed Abstract, sentence beginning 'We observed decreased mean hair density'; full text, Results → Table 3 and sentence beginning 'In contrast, no statistical difference in hair diameter'; Discussion, sentence beginning 'We observed no statistical difference'.",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "age-group comparisons of density and diameter",
+        "population": "Healthy Thai participants compared across age groups",
+        "quote": "while hair diameter remained consistent"
+      },
+      {
+        "id": "f12",
+        "source_id": "riddell_2020",
+        "statement": "The abstract identifies rs3827760 as p.Val370Ala with enhanced signaling and reports high derived-allele frequency in modern East Asian and Native American populations. It also describes associations with thicker and straighter fibers.",
+        "locator": "PubMed Abstract, second sentence beginning 'A derived allele of EDAR'; third sentence beginning 'This allele of rs3827760'.",
+        "support": "context",
+        "rsid": "rs3827760",
+        "allele": null,
+        "phenotype": "variant identity, geographic frequency and hair associations",
+        "population": null,
+        "quote": "at very high frequency in modern East Asian and Native American populations"
+      },
+      {
+        "id": "f13",
+        "source_id": "riddell_2020",
+        "statement": "A separate EDAR variant, rs146567337 (p.Ser380Arg), arose on a distinct haplotype and increased signaling in cultured cells. Its similar in vitro activity alone does not establish the same measured hair-thickness effect.",
+        "locator": "PubMed Abstract, sentences beginning 'Here we report', 'Using haplotype analyses' and 'From functional studies'.",
+        "support": "context",
+        "rsid": "rs146567337",
+        "allele": null,
+        "phenotype": "second gain-of-function EDAR variant",
+        "population": "Cultured-cell functional assays",
+        "quote": "the same in vitro functional effect"
+      },
+      {
+        "id": "f14",
+        "source_id": "fujimoto_fgfr2_2009",
+        "statement": "The reported hair-thickness endpoints are cross-sectional area and the small and large diameters of the fiber. This entry defines thickness using those shaft measurements rather than hair count.",
+        "locator": "PubMed Abstract, sentence beginning 'A multiple regression analysis adjusted', parenthetical list of cross-sectional area, small diameter and large diameter.",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "operational definition of hair-shaft thickness",
+        "population": "Study endpoints",
+        "quote": null
+      }
+    ]
+  },
+  "limitations": [
+    "This single-marker model reports rs3827760 G-allele copies, not a categorical diagnosis of fine or coarse hair.",
+    "Genomic A/G notation is used. Coding-strand T/C and the protein label Val370Ala describe the same studied change; historical 1540T/C is literature nomenclature, not the genomic position.",
+    "GRCh37 chromosome two position 109513601 and GRCh38 position 108897145 are one-based. The genotype must use the matching genome build and forward strand. Only A/G genotypes are interpreted; the additional RefSNP A>C substitution is outside this model. Missing, unreadable or unsupported input receives no trait result.",
+    "Primary human evidence reviewed here concerns Thai-Mai, Indonesian and Japanese samples. Equivalent individual prediction across populations is not established by these abstracts.",
+    "Thickness refers to shaft dimensions. This catalog does not predict density, hair loss, curl pattern, growth rate or treatment response.",
+    "Mouse and cultured-cell results supply functional context; they are not numerical human effect estimates.",
+    "FGFR2 rs4752566 and EDAR rs146567337 are discussed as research context but not interpreted or combined into a score.",
+    "AG and GG share the variant-detected label while their headlines distinguish one and two copies. This simplified grouping does not imply equal effects, dominant inheritance or twice the effect with two copies."
+  ],
+  "citations": {
+    "keywords": [
+      "f1",
+      "f2",
+      "f3",
+      "f8",
+      "f14"
+    ],
+    "evidence_level": [
+      "f2",
+      "f3",
+      "f4",
+      "f5",
+      "f6"
+    ],
+    "evidence_rationale": [
+      "f2",
+      "f3",
+      "f4",
+      "f5",
+      "f6",
+      "f8",
+      "f12"
+    ],
+    "texts.description": [
+      "f2",
+      "f3",
+      "f14"
+    ],
+    "texts.simple_summary": [
+      "f2",
+      "f3",
+      "f10",
+      "f14"
+    ],
+    "texts.technical_summary": [
+      "f1",
+      "f2",
+      "f3",
+      "f4",
+      "f6"
+    ],
+    "texts.model_limit_summary": [
+      "f2",
+      "f3",
+      "f8",
+      "f10",
+      "f14"
+    ],
+    "rules.AA": [
+      "f1",
+      "f2",
+      "f3"
+    ],
+    "rules.AG": [
+      "f1",
+      "f2",
+      "f3"
+    ],
+    "rules.GG": [
+      "f1",
+      "f2",
+      "f3"
+    ],
+    "limitations[0]": [
+      "f2",
+      "f3",
+      "f8"
+    ],
+    "limitations[1]": [
+      "f1",
+      "f2"
+    ],
+    "limitations[2]": [
+      "f1"
+    ],
+    "limitations[3]": [
+      "f2",
+      "f3"
+    ],
+    "limitations[4]": [
+      "f10",
+      "f14"
+    ],
+    "limitations[5]": [
+      "f4",
+      "f5",
+      "f6",
+      "f13"
+    ],
+    "limitations[6]": [
+      "f8",
+      "f9",
+      "f13"
+    ],
+    "limitations[7]": [
+      "f1",
+      "f2",
+      "f3"
+    ]
+  },
+  "provenance": {
+    "method": "manual",
+    "run_id": null,
+    "generator": "ChatGPT",
+    "prompt_version": null,
+    "drafted_at": null,
+    "notes": "AI-assisted manual research draft created 2026-11-22 using PubMed and NCBI dbSNP sources, with selected full-text verification during review. Review clarified the FGFR2 multiple-testing correction and cell-line expression limitations, the Thai age-group comparison and schema validation status. One file with the same supported TraitEntry structure as Earwax Type: three simple, four genetic, three technical, three practical and four research blocks. Every explanation block, marker and evidence-bearing outcome has resolving finding_ids. Genotype meanings inherit marker-level evidence because they cannot carry finding_ids in the supplied schema. Structured citations now link keywords, the evidence assessment, all description/summary fields, genotype rules and all eight scientific limitations to existing findings. Literal finding IDs were removed from reader-facing prose. All quote fields contain short exact source excerpts; null means no extra quotation was included. Findings distinguish observations, functional models and curator interpretations. G/C strand conversion derives from RefSNP, not from consumer-genetics sources. No claim of a validated binary classifier, calibrated probability, dominance model or dose-response size. Source-review procedures and validation status are recorded here and in source notes; reader-facing limitations describe the scientific model and its scope. Evidence grading, display labels and unavailable behavior are catalog decisions. No human approval is asserted. Result wording standardized across manual and pipeline drafts on 2026-11-23: labels and marker effects agree; variant labels retain copy counts in the details, study/tendency labels describe group associations, and unavailable results use shared input-status wording. Earwax type retains likely tones; other decision-table outcomes use uncertain tones. These are editorial display choices, with genotype rules, evidence, alleles and placements unchanged. The following workflow records were moved from reader-facing limitations without changing their review scope: Primary-paper review used PubMed abstracts plus selected full-text verification for the FGFR2, knockin-mouse and Thai density/diameter studies. Methods, tables and supplements were not systematically reviewed across all papers, and personal prediction calibration was not assessed. Human scientific review is pending. The JSON was validated against the application's TraitEntry class; schema validation does not establish scientific accuracy. Field citations support scientific context; report grouping and input handling are editorial choices. No source or finding was added and no new source review was performed. Within-group consistency review on 2026-11-23: evidence grades describe genetic-association strength, not personal predictive accuracy. Counted supporting studies are primary human association reports for the modeled marker, including the original discovery report for its locus. Functional experiments, reviews and secondary summaries, other-marker or other-phenotype results, and background are retained as context without adding to the association-study count. Counts represent distinct included sources, not necessarily independent replications. Context findings can still support cited explanations and scientific limitations. Reader-facing prose uses British English spelling within this group; quoted evidence, source titles and original publication wording are preserved."
+  },
+  "review": {
+    "status": "approved",
+    "reviewer": "Yuliia",
+    "approved_at": "2026-12-03T11:12:47.873972Z",
+    "approved_sha256": "c3708268aa5cb887a0c24842900295bd6e8dfe3bf33e911acee2a06ef26ed3ce"
+  }
+}

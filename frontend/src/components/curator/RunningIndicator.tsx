@@ -7,6 +7,7 @@ import {
   elapsed,
   endedMessage,
   endedWithDraft,
+  endedWithSavedRun,
   stepLabel,
 } from '../../utils/runs';
 
@@ -101,14 +102,14 @@ function RunningIndicator() {
               <p className="min-w-0 flex-1 wrap-anywhere">
                 {endedMessage(run)}
               </p>
-              {run.info.kind !== 'discover' ? (
+              {endedWithSavedRun(run) ? (
                 <button
                   type="button"
                   className="ui-link text-sm font-semibold"
                   onClick={() => {
                     dismiss(run.info.run_id);
                     navigate(
-                      `/curator?open=${encodeURIComponent(run.info.trait_id)}${
+                      `/curator?open=${encodeURIComponent(run.info.trait_id)}&method=pipeline${
                         toDraft ? '' : '&tab=runs'
                       }`,
                     );

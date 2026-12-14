@@ -38,6 +38,7 @@ from backend.models.api import (
 from backend.models.trait import TraitEntry, all_genotypes
 from backend.services import curator
 from backend.services.catalog import Catalog, load_catalog
+from backend.services.draft_storage import draft_files, draft_method
 from backend.services.preview import preview
 from backend.services.research import models as models_module
 from backend.services.research import refsnp
@@ -50,7 +51,6 @@ from backend.services.research.run import (
     LocalModelBusy,
     cancel_run,
     default_fetch,
-    draft_method,
     holding_local_model,
     is_local,
     local_model_busy,
@@ -86,9 +86,7 @@ async def read_status(request: Request) -> CuratorStatus:
         base_url, model = profile.base_url, profile.model
     except (OSError, ValueError, KeyError):  # a broken models.json: the defaults
         base_url, model = LLMConfig.base_url, LLMConfig.model
-    drafts = (
-        len(list(paths.drafts_dir.glob("*.json"))) if paths.drafts_dir.is_dir() else 0
-    )
+    drafts = len(draft_files(paths.drafts_dir))
     return CuratorStatus(
         catalogs=[
             CatalogStatus(
@@ -139,12 +137,14 @@ async def create_draft(body: NewDraftRequest) -> EntryDetail:
 
 
 @router.delete("/entries/drafts/{trait_id}", status_code=204)
-async def delete_draft(trait_id: str, expected_sha256: str) -> None:
+async def delete_draft(
+    trait_id: str, expected_sha256: str, method: CatalogName | None = None
+) -> None:
     """Delete a draft for good (no trash folder). ``expected_sha256`` is the
     hash the page showed; 409 when the file changed since."""
     try:
         await run_in_threadpool(
-            curator.delete_draft, _paths(), trait_id, expected_sha256
+            curator.delete_draft, _paths(), trait_id, expected_sha256, method
         )
     except curator.CuratorError as error:
         raise _http_error(error) from error
@@ -152,7 +152,7 @@ async def delete_draft(trait_id: str, expected_sha256: str) -> None:
 
 @router.post("/entries/drafts/{trait_id}/first-pass", response_model=FirstPassResponse)
 async def take_first_pass(trait_id: str) -> FirstPassResponse:
-    """Copy a complete manual draft to curation/first-pass/manual, once."""
+    """Copy a complete manual draft to thesis/first-pass/manual, once."""
     try:
         path = await run_in_threadpool(curator.take_first_pass, _paths(), trait_id)
     except curator.CuratorError as error:
@@ -173,16 +173,24 @@ async def preview_entry(body: PreviewRequest, request: Request) -> PreviewRespon
 
 
 @router.get("/entries/{location}/{trait_id}", response_model=EntryDetail)
-async def read_entry(location: EntryLocation, trait_id: str) -> EntryDetail:
+async def read_entry(
+    location: EntryLocation, trait_id: str, method: CatalogName | None = None
+) -> EntryDetail:
     try:
-        return await run_in_threadpool(curator.get_entry, _paths(), location, trait_id)
+        return await run_in_threadpool(
+            curator.get_entry, _paths(), location, trait_id, method
+        )
     except curator.CuratorError as error:
         raise _http_error(error) from error
 
 
 @router.put("/entries/{location}/{trait_id}", response_model=EntryDetail)
 async def save_entry(
-    location: EntryLocation, trait_id: str, body: SaveEntryRequest, request: Request
+    location: EntryLocation,
+    trait_id: str,
+    body: SaveEntryRequest,
+    request: Request,
+    method: CatalogName | None = None,
 ) -> EntryDetail:
     paths = _paths()
     try:
@@ -194,6 +202,7 @@ async def save_entry(
             body.entry,
             body.expected_sha256,
             body.draft,
+            method,
         )
     except curator.CuratorError as error:
         raise _http_error(error) from error
@@ -205,7 +214,11 @@ async def save_entry(
 
 @router.post("/entries/{location}/{trait_id}/approve", response_model=ApproveResponse)
 async def approve_entry(
-    location: EntryLocation, trait_id: str, body: ApproveRequest, request: Request
+    location: EntryLocation,
+    trait_id: str,
+    body: ApproveRequest,
+    request: Request,
+    method: CatalogName | None = None,
 ) -> ApproveResponse:
     paths = _paths()
     try:
@@ -219,6 +232,7 @@ async def approve_entry(
             body.force,
             body.overwrite,
             body.expected_sha256,
+            method,
         )
     except curator.CuratorError as error:
         raise _http_error(error) from error
@@ -226,10 +240,6 @@ async def approve_entry(
     if catalog != "drafts":  # always a catalog; the check narrows the type
         _reload_catalog(request, catalog, paths.catalog_root)
     return ApproveResponse(summary=summary, path=str(path), approved_sha256=digest)
-
-
-def _inside(path: Path, folder: Path) -> bool:
-    return path.resolve().parent == folder.resolve()
 
 
 @router.post("/research", response_model=ResearchResponse)
@@ -277,10 +287,9 @@ def _response(record: RunRecord, paths: curator.CuratorPaths) -> ResearchRespons
     if record.error or not record.draft_path:
         return ResearchResponse(run=record, draft=None, message="No draft was written.")
     written = Path(record.draft_path)
-    if not _inside(written, paths.drafts_dir):
-        # The drafts folder already had this trait and overwrite was off, or
-        # it is a manual draft: the new draft only exists in the run folder.
-        kept = paths.drafts_dir / f"{record.trait_id}.json"
+    kept = paths.path("drafts", record.trait_id, "pipeline")
+    if written.resolve() != kept.resolve():
+        # The pipeline draft already existed and overwrite was off.
         method = draft_method(kept)
         why = (
             "is a manual draft, which pipeline output never replaces"
@@ -297,7 +306,7 @@ def _response(record: RunRecord, paths: curator.CuratorPaths) -> ResearchRespons
             message=f"drafts/{record.trait_id}.json {why}; the new draft is {written}",
         )
     try:
-        draft = curator.get_entry(paths, "drafts", record.trait_id).summary
+        draft = curator.get_entry(paths, "drafts", record.trait_id, "pipeline").summary
     except curator.CuratorError as error:
         return ResearchResponse(run=record, draft=None, message=str(error))
     return ResearchResponse(run=record, draft=draft)

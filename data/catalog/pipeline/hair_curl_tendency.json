@@ -1,0 +1,546 @@
+{
+  "schema_version": "1.0",
+  "id": "hair_curl_tendency",
+  "name": "Hair Curl Tendency",
+  "category": "appearance",
+  "keywords": [
+    "hair",
+    "curl",
+    "tendency",
+    "hair curl",
+    "straight hair",
+    "wavy hair",
+    "curly hair",
+    "trichohyalin",
+    "TCHH",
+    "TCHHL1",
+    "hair curliness",
+    "hair curvature",
+    "hair shape",
+    "hair morphology",
+    "rs17646946"
+  ],
+  "evidence_level": "strong",
+  "evidence_rationale": "Strong evidence for the genetic association: Medland et al. 2009, Eriksson et al. 2010 and Liu et al. 2018 report genome-wide significant associations at rs17646946. The A allele is associated with straighter hair on average. This grade describes association strength, not personal predictive accuracy. The report uses only this marker, its genotype groups overlap substantially in observed hair type, and the relative tendency labels are not calibrated predictions.",
+  "texts": {
+    "description": "Hair curl tendency describes the natural shape of head hair, from straight through wavy to curly.",
+    "simple_summary": "Your result describes a genetic tendency toward curlier or straighter hair. At rs17646946, the A allele is linked to straighter hair on average, but this marker cannot determine your hair type by itself.",
+    "technical_summary": "rs17646946 lies near TCHHL1 in the TCHH/TCHHL1 region. Its A allele is associated with lower average hair curliness, but the association does not establish which variant or gene causes the difference.",
+    "model_limit_summary": "This report uses one marker. Higher, intermediate and lower describe relative tendencies across its genotype groups, not a prediction that your hair must be curly, wavy or straight.",
+    "layers": {
+      "simple": [
+        {
+          "title": "A tendency toward curlier or straighter hair",
+          "body": "Hair shape has a genetic component involving many genes. This report looks at a marker associated with average curliness; it captures part of that variation, so your natural hair may look different from the tendency shown.",
+          "finding_ids": [
+            "f28",
+            "f29"
+          ]
+        },
+        {
+          "title": "What the labels mean",
+          "body": "Higher curl tendency means GG is linked to curlier hair on average than the A-carrying groups. Lower curl tendency means AA is linked to straighter hair on average. Intermediate means AG falls between those groups in an additive model, where each A copy shifts the average toward straighter hair; it does not mean your hair must be wavy.",
+          "finding_ids": [
+            "f5",
+            "f29",
+            "f30"
+          ]
+        },
+        {
+          "title": "Your hair can differ from the result",
+          "body": "People with the same genotype reported different hair types. In Eriksson et al., even the GG group included many people with straight or slightly wavy hair. The label describes a group tendency, not a fixed outcome for you.",
+          "finding_ids": [
+            "f29"
+          ]
+        }
+      ],
+      "genetic": [
+        {
+          "title": "The marker and its letters",
+          "body": "rs17646946 is a DNA marker near TCHHL1, in a region that also contains TCHH. The letters G and A describe versions of this marker, called alleles. Each A copy was associated with straighter hair on average; it is not a switch that turns curls off.",
+          "finding_ids": [
+            "f1",
+            "f5",
+            "f30"
+          ]
+        },
+        {
+          "title": "Two nearby genes, different evidence",
+          "body": "TCHH makes trichohyalin, a protein involved in the structure of the hair follicle. TCHHL1 is a neighboring gene, not another name for TCHH. Locating an associated marker near TCHHL1 does not by itself show that the marker changes that gene or its protein.",
+          "finding_ids": [
+            "f1",
+            "f34",
+            "f35"
+          ]
+        }
+      ],
+      "technical": [
+        {
+          "title": "Association does not identify the cause",
+          "body": "Several strongly correlated variants in the TCHH/TCHHL1 region are associated with hair shape. Such variants are often inherited together, making it difficult to identify the causal change from association alone. Medland et al. highlighted a protein-altering TCHH variant as a candidate, but stated that its causal role still needed confirmation.",
+          "finding_ids": [
+            "f35"
+          ]
+        },
+        {
+          "title": "What the protein experiments show",
+          "body": "Experiments in mouse hair follicles found that trichohyalin links keratin filaments to each other and to the surrounding cell envelope, helping reinforce the inner root sheath around the growing hair. This is evidence about TCHH protein biology, not proof that rs17646946 changes TCHHL1 function or determines a person's curl pattern.",
+          "finding_ids": [
+            "f34",
+            "f35"
+          ]
+        },
+        {
+          "title": "Strong association, limited prediction",
+          "body": "A very small association p-value does not mean that a marker can accurately classify an individual's hair. Liu et al. reported an AUC of 0.64 in an independent European validation sample for a model using 14 markers plus sex and age. AUC measures how well a model separates straight from non-straight hair; it is not a percentage of users correctly classified. That model is not implemented in this report.",
+          "finding_ids": [
+            "f31"
+          ]
+        },
+        {
+          "title": "Population scope matters",
+          "body": "The direct evidence here is strongest in participants of European ancestry. Liu et al. found the straight-hair-associated A allele to be nearly absent in East Asians and emphasized the need to evaluate generalizability in additional non-European cohorts. The report does not adjust its result for ancestry or assume that GG implies curly hair across populations.",
+          "finding_ids": [
+            "f5",
+            "f32",
+            "f35"
+          ]
+        }
+      ]
+    },
+    "practical_takeaway": [
+      {
+        "title": "Read the label as a broad clue",
+        "body": "Use this result as a clue about one genetic contribution to hair shape. Higher, intermediate and lower are simplified comparisons at this marker; your observed hair is a better guide to whether it is straight, wavy or curly.",
+        "finding_ids": [
+          "f5",
+          "f29"
+        ]
+      },
+      {
+        "title": "Hair care depends on your hair",
+        "body": "This result does not assess how well your hair holds a styled curl or which products suit it. Choose a routine based on how your hair actually behaves; the association studies cited here do not establish a genotype-specific styling recommendation.",
+        "finding_ids": [
+          "f29",
+          "f31"
+        ]
+      }
+    ],
+    "research_spotlight": [
+      {
+        "title": "An early genome-wide finding",
+        "body": "Medland et al. (2009) studied hair morphology in 4,845 participants from Australian families of European ancestry. rs17646946 showed a genome-wide significant association. The larger 16,140-person genotyping dataset described in the paper was not the hair-morphology analysis sample.",
+        "finding_ids": [
+          "f35"
+        ]
+      },
+      {
+        "title": "The original genotype comparison",
+        "body": "Eriksson et al. (2010) found each A allele associated with about 0.29 points less curliness on a scale from 0 to 5. Their genotype table also shows substantial overlap: 27.3% of GG participants reported straight hair and 48.1% slightly wavy hair; 44.9% of AG participants reported straight hair. These are observations in that cohort, not personal probabilities.",
+        "finding_ids": [
+          "f5",
+          "f29"
+        ]
+      },
+      {
+        "title": "A confirmed region, plus new discoveries",
+        "body": "Liu et al. (2018) analyzed 16,763 participants in a European discovery meta-analysis. rs17646946 was the strongest association, with p = 1.78e-84. The TCHH/TCHHL1/LCE3E region was already known and was confirmed; it was not one of the eight newly identified loci.",
+        "finding_ids": [
+          "f28",
+          "f30"
+        ]
+      }
+    ]
+  },
+  "markers": [
+    {
+      "rsid": "rs17646946",
+      "gene": "TCHHL1",
+      "summary": "rs17646946 is near TCHHL1 in the TCHH/TCHHL1 region. More A copies are associated with straighter hair on average; fewer A copies with relatively curlier hair. These are group tendencies, not fixed hair types.",
+      "alleles": [
+        "G",
+        "A"
+      ],
+      "placements": [
+        {
+          "genome_build": "GRCh37",
+          "chromosome": "1",
+          "position": 152062767
+        },
+        {
+          "genome_build": "GRCh38",
+          "chromosome": "1",
+          "position": 152090291
+        }
+      ],
+      "genotype_meanings": [
+        {
+          "genotype": "GG",
+          "meaning": "No copy of the A allele: higher curl tendency at this marker, relative to A-carrying groups. Your hair can still be straight or wavy.",
+          "effect": "Higher curl tendency",
+          "outcome": "no_copies"
+        },
+        {
+          "genotype": "AG",
+          "meaning": "One copy of the A allele: intermediate curl tendency at this marker. This describes a position between the genotype groups, not a prediction of wavy hair.",
+          "effect": "Intermediate curl tendency",
+          "outcome": "one_copy"
+        },
+        {
+          "genotype": "AA",
+          "meaning": "Two copies of the A allele: lower curl tendency at this marker, relative to the other genotype groups. Your hair can still be wavy or curly.",
+          "effect": "Lower curl tendency",
+          "outcome": "two_copies"
+        }
+      ],
+      "finding_ids": [
+        "f1",
+        "f5",
+        "f29",
+        "f30"
+      ]
+    }
+  ],
+  "interpretation": {
+    "strategy": "decision_table",
+    "primary_marker": "rs17646946",
+    "rules": [
+      {
+        "genotype": "GG",
+        "outcome": "no_copies"
+      },
+      {
+        "genotype": "AG",
+        "outcome": "one_copy"
+      },
+      {
+        "genotype": "AA",
+        "outcome": "two_copies"
+      }
+    ],
+    "outcomes": {
+      "no_copies": {
+        "tone": "uncertain",
+        "label": "Higher curl tendency",
+        "headline": "Your result suggests higher curl tendency.",
+        "headline_tooltip": "GG is associated with higher curl tendency at rs17646946. This compares genotype groups, not your overall hair type.",
+        "card_tooltip": "Your rs17646946 genotype is GG, with no copies of A. This is a relative tendency from one marker.",
+        "outcome_summary": "This marker points toward curlier hair relative to A-carrying groups, but straight or wavy hair is still possible.",
+        "finding_ids": [
+          "f5",
+          "f29",
+          "f30"
+        ]
+      },
+      "one_copy": {
+        "tone": "uncertain",
+        "label": "Intermediate curl tendency",
+        "headline": "Your result suggests intermediate curl tendency.",
+        "headline_tooltip": "AG is associated with intermediate curl tendency at rs17646946. This compares genotype groups, not your overall hair type.",
+        "card_tooltip": "Your rs17646946 genotype is AG, with one copy of A. Intermediate does not mean your hair must be wavy.",
+        "outcome_summary": "Your result falls between the GG and AA groups in the study model. It does not mean your hair must be wavy.",
+        "finding_ids": [
+          "f5",
+          "f29",
+          "f30"
+        ]
+      },
+      "two_copies": {
+        "tone": "uncertain",
+        "label": "Lower curl tendency",
+        "headline": "Your result suggests lower curl tendency.",
+        "headline_tooltip": "AA is associated with lower curl tendency at rs17646946. This compares genotype groups, not your overall hair type.",
+        "card_tooltip": "Your rs17646946 genotype is AA, with two copies of A. This is a relative tendency from one marker.",
+        "outcome_summary": "This marker points toward straighter hair relative to the other genotype groups, but wavy or curly hair is still possible.",
+        "finding_ids": [
+          "f5",
+          "f29",
+          "f30"
+        ]
+      },
+      "unavailable": {
+        "tone": "uncertain",
+        "label": "Unavailable",
+        "headline": "This marker could not be read from your file.",
+        "headline_tooltip": "rs17646946 was missing, unreadable or outside the positions or genotypes supported by this report.",
+        "card_tooltip": "No usable rs17646946 genotype was available in your file.",
+        "outcome_summary": "No trait result was assigned. The research remains available for context.",
+        "finding_ids": []
+      }
+    }
+  },
+  "evidence": {
+    "sources": [
+      {
+        "id": "dbsnp_rs17646946",
+        "name": "dbSNP rs17646946",
+        "url": "https://www.ncbi.nlm.nih.gov/snp/rs17646946",
+        "reference": "NCBI dbSNP, RefSNP rs17646946",
+        "notes": "G/A forward-strand alleles, GRCh37 and GRCh38 placements, and 2KB_upstream_variant annotation for TCHHL1 checked against the saved RefSNP response in the original run.",
+        "doi": null,
+        "pmid": null
+      },
+      {
+        "id": "pmid_19896111",
+        "name": "Medland et al. 2009",
+        "url": "https://genepi.qimr.edu.au/contents/publications/staff/Medland_AJHG750-755_Nov09.pdf",
+        "reference": "American journal of human genetics 2009; 85:750-755",
+        "notes": "Full-text review: analysis sample and genotyping cohort distinguished; Table 3 directly reports rs17646946. The 6.11% value is explained variance, not an allele effect. Correlated variants and uncertain causal status discussed.",
+        "doi": "10.1016/j.ajhg.2009.10.009",
+        "pmid": "19896111"
+      },
+      {
+        "id": "pmid_20585627",
+        "name": "Eriksson et al. 2010",
+        "url": "https://journals.plos.org/plosgenetics/article?id=10.1371/journal.pgen.1000993",
+        "reference": "PLoS genetics 2010; 6:e1000993",
+        "notes": "Full-text review: Hair curl results establish the A-allele direction and ordinal effect; Table 6 shows genotype overlap. The overall cohort size is not used as a hair-specific sample count.",
+        "doi": "10.1371/journal.pgen.1000993",
+        "pmid": "20585627"
+      },
+      {
+        "id": "pmid_29220522",
+        "name": "Liu et al. 2018",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5886212/",
+        "reference": "Human molecular genetics 2018; 27:559-575",
+        "notes": "Full-text review: discovery results and Table 1 establish the rs17646946 association; Abstract distinguishes new and confirmed loci; prediction results and Discussion establish performance and population limitations. The multivariable model is not implemented here.",
+        "doi": "10.1093/hmg/ddx416",
+        "pmid": "29220522"
+      },
+      {
+        "id": "pmid_12853460",
+        "name": "Steinert et al. 2003",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/12853460/",
+        "reference": "Journal of Biological Chemistry 2003; 278:41409-41419",
+        "notes": "Trichohyalin mechanically strengthens the hair follicle: multiple cross-bridging roles in the inner root sheath. Abstract reviewed; biochemical experiments in mouse hair follicles concern trichohyalin (TCHH), not TCHHL1 or an rs17646946-specific mechanism.",
+        "doi": "10.1074/jbc.M302037200",
+        "pmid": "12853460"
+      }
+    ],
+    "findings": [
+      {
+        "id": "f1",
+        "source_id": "dbsnp_rs17646946",
+        "statement": "rs17646946 has forward-strand G/A alleles at chromosome 1:152062767 on GRCh37 and 1:152090291 on GRCh38 (one-based positions). RefSNP annotates it as 2KB_upstream_variant relative to the reverse-strand TCHHL1 gene, not a variant within its transcribed sequence.",
+        "locator": "Saved RefSNP response: primary_snapshot_data.placements_with_allele and allele_annotations.assembly_annotation.genes.sequence_ontology",
+        "support": "context",
+        "rsid": "rs17646946",
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f5",
+        "source_id": "pmid_20585627",
+        "statement": "Each A allele at rs17646946 was associated with about 0.29 points less curliness on a scale from 0 (straight) to 5 (very tight curls). The reported association score was 41.8, the negative base-10 logarithm of the p-value.",
+        "locator": "Results: Hair curl; Table 6; Results definition of association score",
+        "support": "supports",
+        "rsid": "rs17646946",
+        "allele": "A",
+        "phenotype": "Hair curliness",
+        "population": "Participants assessed as having northern European ancestry; the overall 9,126-person cohort spans multiple traits and is not the hair-specific sample count.",
+        "quote": null
+      },
+      {
+        "id": "f28",
+        "source_id": "pmid_29220522",
+        "statement": "The European discovery meta-analysis identified eight new loci and confirmed four previously known regions, including TCHH/TCHHL1/LCE3E at 1q21.3. Hair shape was harmonized as straight, wavy or curly.",
+        "locator": "Abstract; Results: discovery meta-analysis and phenotype harmonization",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "Head hair shape",
+        "population": "16,763 participants in the European-ancestry discovery meta-analysis.",
+        "quote": null
+      },
+      {
+        "id": "f29",
+        "source_id": "pmid_20585627",
+        "statement": "Table 6 reports straight and slightly wavy hair in 27.3% and 48.1% of GG participants, respectively; 44.9% of GA participants and 49.8% of AA participants reported straight hair. Wavy or curly categories occurred in every genotype group. These observed cohort distributions overlap substantially and are not calibrated individual predictions.",
+        "locator": "Table 6: Counts for hair curl versus genotype at rs17646946",
+        "support": "context",
+        "rsid": "rs17646946",
+        "allele": null,
+        "phenotype": "Self-reported hair curl category",
+        "population": "Northern-European-ancestry participants with hair-curl and genotype data in Table 6.",
+        "quote": null
+      },
+      {
+        "id": "f30",
+        "source_id": "pmid_29220522",
+        "statement": "rs17646946 was the strongest discovery association: A was the effect allele, beta = -0.22 on the harmonized straight/wavy/curly scale, p = 1.78e-84, N = 16,763. The negative effect indicates lower curliness with A.",
+        "locator": "Results: Discovery Meta-analysis of Three GWASs in Europeans; Table 1, rs17646946 row",
+        "support": "supports",
+        "rsid": "rs17646946",
+        "allele": "A",
+        "phenotype": "Head hair shape",
+        "population": "16,763 European-ancestry discovery participants from QIMR, Rotterdam Study and TwinsUK.",
+        "quote": null
+      },
+      {
+        "id": "f31",
+        "source_id": "pmid_29220522",
+        "statement": "The prediction analysis used 14 SNPs together with sex and age to distinguish straight from non-straight hair. The model reached AUC 0.66 by cross-validation in QIMR and 0.64 in the independent ERF cohort. AUC measures discrimination across thresholds, not the proportion of people correctly classified. This is not a single-marker prediction model.",
+        "locator": "Results: prediction analysis, Table 2 and Figure 4; Methods: prediction analysis and definition of AUC",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "Straight versus non-straight head hair",
+        "population": "6,068 unrelated QIMR participants for model analysis and 977 ERF participants for independent validation; European ancestry.",
+        "quote": null
+      },
+      {
+        "id": "f32",
+        "source_id": "pmid_29220522",
+        "statement": "The straight-hair-associated A allele at rs17646946 was nearly absent in East Asians in the 1000 Genomes panel (less than 0.2%). The authors discussed limited prediction in East Asians and stated that generalizability required evaluation in additional sizable non-European cohorts.",
+        "locator": "Discussion: population allele frequencies and generalizability",
+        "support": "context",
+        "rsid": "rs17646946",
+        "allele": "A",
+        "phenotype": "Hair shape and model generalizability",
+        "population": "1000 Genomes population panel and the study's European and non-European cohorts; this does not establish ancestry-specific prediction accuracy for this report.",
+        "quote": null
+      },
+      {
+        "id": "f34",
+        "source_id": "pmid_12853460",
+        "statement": "In mouse hair-follicle inner root sheath, trichohyalin (the TCHH protein) was crosslinked to keratin intermediate filaments and cell-envelope proteins, supporting mechanical reinforcement. The experiment did not test rs17646946 or establish a TCHHL1 mechanism.",
+        "locator": "Abstract: in-vivo crosslinking in mouse hair-follicle inner root sheath",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "Hair-follicle structural protein function",
+        "population": "Mouse hair-follicle inner root sheath; biochemical context, not a human genotype-prediction cohort.",
+        "quote": null
+      },
+      {
+        "id": "f35",
+        "source_id": "pmid_19896111",
+        "statement": "The hair-morphology analysis included 4,845 participants across three Australian family samples of European descent; 16,140 was the larger genotyping dataset. Table 3 reports rs17646946 A/G with meta-analysis p = 1.50e-31 and 6.11% explained variance averaged across samples, not a per-allele effect of 6.11. Four associated variants were highly correlated. The authors highlighted the protein-altering TCHH variant rs11803731 as a candidate but stated that causality required confirmation.",
+        "locator": "Study sample description; Results on correlated SNPs; Table 3; discussion of rs11803731",
+        "support": "supports",
+        "rsid": "rs17646946",
+        "allele": null,
+        "phenotype": "Hair morphology",
+        "population": "4,845 participants from Australian families of European ancestry: adolescent sample 1,649, adult S1 1,945 and adult S2 1,251.",
+        "quote": null
+      }
+    ]
+  },
+  "limitations": [
+    "The result uses rs17646946 alone, without combining other variants that contribute to hair shape. It does not predict an exact curl pattern or a personal probability.",
+    "Higher, intermediate and lower are simplified relative labels for GG, AG and AA. The groups overlap in observed hair type, and AG does not specifically predict wavy hair.",
+    "The most direct association evidence comes from participants of European ancestry. This report does not establish prediction accuracy across ancestries; in particular, the absence of A should not be treated as evidence of curly hair in East Asians.",
+    "Association at this region does not prove that rs17646946 changes TCHHL1 expression or function. TCHH protein experiments provide biological context, not a demonstrated mechanism for this marker.",
+    "This report does not assess styling response or recommend hair-care products. Only forward-strand G/A genotypes at the listed GRCh37 or GRCh38 positions are interpreted."
+  ],
+  "citations": {
+    "name": [
+      "f28"
+    ],
+    "keywords": [
+      "f1",
+      "f28",
+      "f34"
+    ],
+    "evidence_level": [
+      "f29",
+      "f30",
+      "f31",
+      "f35"
+    ],
+    "evidence_rationale": [
+      "f5",
+      "f29",
+      "f30",
+      "f31",
+      "f35"
+    ],
+    "texts.description": [
+      "f28"
+    ],
+    "texts.simple_summary": [
+      "f5",
+      "f29",
+      "f30"
+    ],
+    "texts.technical_summary": [
+      "f1",
+      "f30",
+      "f35"
+    ],
+    "texts.model_limit_summary": [
+      "f5",
+      "f29",
+      "f31"
+    ],
+    "markers.rs17646946.gene": [
+      "f1"
+    ],
+    "markers.rs17646946.alleles": [
+      "f1"
+    ],
+    "markers.rs17646946.placements.GRCh37": [
+      "f1"
+    ],
+    "markers.rs17646946.placements.GRCh38": [
+      "f1"
+    ],
+    "rules.GG": [
+      "f1",
+      "f5",
+      "f29",
+      "f30"
+    ],
+    "rules.AG": [
+      "f1",
+      "f5",
+      "f29",
+      "f30"
+    ],
+    "rules.AA": [
+      "f1",
+      "f5",
+      "f29",
+      "f30"
+    ],
+    "limitations[0]": [
+      "f28",
+      "f31"
+    ],
+    "limitations[1]": [
+      "f5",
+      "f29",
+      "f30"
+    ],
+    "limitations[2]": [
+      "f5",
+      "f32",
+      "f35"
+    ],
+    "limitations[3]": [
+      "f34",
+      "f35"
+    ],
+    "limitations[4]": [
+      "f1",
+      "f29",
+      "f31"
+    ]
+  },
+  "provenance": {
+    "method": "pipeline",
+    "run_id": "hair_curl_tendency-20261122T175058Z",
+    "generator": "whoami-research/3",
+    "prompt_version": "9006d5e4a30a",
+    "drafted_at": "2026-11-22T17:52:34.128701Z",
+    "notes": "Manually revised on 2026-11-23 following source review. Original pipeline origin metadata retained. Kept user-friendly higher/intermediate/lower labels, explicitly defined as relative genotype-group tendencies; outcome tones are uncertain and no categorical hair type or calibrated probability is predicted. Replaced curator-declared f26 and generic/title-only/peripheral-marker findings with source-specific paraphrases (quote fields null); removed hair-whorl evidence. Rebuilt f5 from Eriksson full text and f28 from Liu, removed ambiguous rs11803731 catalog finding f6, and added direct Medland rs17646946 evidence with explained-variance units and analysis sample distinguished from the genotyping cohort. Verified alleles, positions and upstream annotation against the saved RefSNP response. Reviewed Medland, Eriksson and Liu full text and the Steinert abstract; distinguished TCHH protein biology from TCHHL1 and avoided a causal mechanism claim. The within-group review grades association evidence as strong; the single-marker tendency labels remain unvalidated as personal predictions. Scientific citations accompanying application-scope limits give research context, not evidence that the papers validate this application. Original run, first-pass copies and catalog were not edited; review remains draft. Result wording standardized across manual and pipeline drafts on 2026-11-23: labels and marker effects agree; variant labels retain copy counts in the details, study/tendency labels describe group associations, and unavailable results use shared input-status wording. Earwax type retains likely tones; other decision-table outcomes use uncertain tones. These are editorial display choices, with genotype rules, evidence, alleles and placements unchanged. Within-group consistency review on 2026-11-23: evidence grades describe genetic-association strength, not personal predictive accuracy. Counted supporting studies are primary human association reports for the modeled marker, including the original discovery report for its locus. Functional experiments, reviews and secondary summaries, other-marker or other-phenotype results, and background are retained as context without adding to the association-study count. Counts represent distinct included sources, not necessarily independent replications. Context findings can still support cited explanations and scientific limitations. Reader-facing prose uses American English spelling within this group; quoted evidence, source titles and original publication wording are preserved."
+  },
+  "review": {
+    "status": "approved",
+    "reviewer": "Yuliia",
+    "approved_at": "2026-12-03T11:12:59.987577Z",
+    "approved_sha256": "4f5c91d3c9466e007a6975174bd133fcc624dfc7c9bbcf692eb18ff57a6ba7b0"
+  }
+}

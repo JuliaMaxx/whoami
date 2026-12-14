@@ -3,6 +3,7 @@ import type {
   ActiveRunInfo,
   ApproveRequest,
   ApproveResponse,
+  CatalogName,
   CuratorStatus,
   DiscoverRequest,
   DiscoverResponse,
@@ -116,6 +117,10 @@ function entryPath(location: EntryLocation, traitId: string) {
   return `/entries/${location}/${encodeURIComponent(traitId)}`;
 }
 
+function entryQuery(location: EntryLocation, method?: CatalogName | null) {
+  return location === 'drafts' && method ? `?method=${method}` : '';
+}
+
 export function fetchCuratorStatus(signal?: AbortSignal) {
   return request<CuratorStatus>('/status', {}, signal);
 }
@@ -127,9 +132,14 @@ export function fetchCuratorEntries(signal?: AbortSignal) {
 export function fetchCuratorEntry(
   location: EntryLocation,
   traitId: string,
+  method?: CatalogName | null,
   signal?: AbortSignal,
 ) {
-  return request<EntryDetail>(entryPath(location, traitId), {}, signal);
+  return request<EntryDetail>(
+    entryPath(location, traitId) + entryQuery(location, method),
+    {},
+    signal,
+  );
 }
 
 export function saveCuratorEntry(
@@ -139,11 +149,12 @@ export function saveCuratorEntry(
   // The content_sha256 of the version the page opened; the backend refuses
   // the save (409) when the file on disk has changed since.
   expectedSha256: string,
+  method?: CatalogName | null,
   signal?: AbortSignal,
 ) {
   const body: SaveEntryRequest = { entry, expected_sha256: expectedSha256 };
   return request<EntryDetail>(
-    entryPath(location, traitId),
+    entryPath(location, traitId) + entryQuery(location, method),
     jsonInit('PUT', body),
     signal,
   );
@@ -153,10 +164,11 @@ export function approveCuratorEntry(
   location: EntryLocation,
   traitId: string,
   body: ApproveRequest,
+  method?: CatalogName | null,
   signal?: AbortSignal,
 ) {
   return request<ApproveResponse>(
-    `${entryPath(location, traitId)}/approve`,
+    `${entryPath(location, traitId)}/approve${entryQuery(location, method)}`,
     jsonInit('POST', body),
     signal,
   );
@@ -275,11 +287,12 @@ export function saveManualDraft(
   traitId: string,
   draft: DraftEntry,
   expectedSha256: string,
+  method?: CatalogName | null,
   signal?: AbortSignal,
 ) {
   const body: SaveEntryRequest = { draft, expected_sha256: expectedSha256 };
   return request<EntryDetail>(
-    entryPath(location, traitId),
+    entryPath(location, traitId) + entryQuery(location, method),
     jsonInit('PUT', body),
     signal,
   );
@@ -289,9 +302,10 @@ export function saveManualDraft(
 export async function deleteDraft(
   traitId: string,
   expectedSha256: string,
+  method?: CatalogName | null,
   signal?: AbortSignal,
 ) {
-  const query = `expected_sha256=${encodeURIComponent(expectedSha256)}`;
+  const query = `expected_sha256=${encodeURIComponent(expectedSha256)}${method ? `&method=${method}` : ''}`;
   const response = await fetch(
     `${CURATOR_URL}${entryPath('drafts', traitId)}?${query}`,
     { method: 'DELETE', signal },
@@ -309,7 +323,7 @@ export async function deleteDraft(
   }
 }
 
-// Copies a complete manual draft to curation/first-pass/manual, once.
+// Copies a complete manual draft to thesis/first-pass/manual, once.
 export function takeFirstPass(traitId: string, signal?: AbortSignal) {
   return request<FirstPassResponse>(
     `${entryPath('drafts', traitId)}/first-pass`,

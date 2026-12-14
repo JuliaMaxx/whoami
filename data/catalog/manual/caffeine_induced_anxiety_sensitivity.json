@@ -1,0 +1,665 @@
+{
+  "schema_version": "1.0",
+  "id": "caffeine_induced_anxiety_sensitivity",
+  "name": "Anxiety Response to Caffeine",
+  "category": "nutrition",
+  "keywords": [
+    "caffeine-induced anxiety sensitivity",
+    "caffeine-induced anxiety",
+    "caffeine anxiogenic response",
+    "acute caffeine response",
+    "subjective anxiety after caffeine",
+    "adenosine receptor",
+    "ADORA2A",
+    "rs5751876",
+    "1976C>T",
+    "1976C/T",
+    "rs3761422",
+    "rs2298383",
+    "rs4822492",
+    "DRD2",
+    "rs1110976"
+  ],
+  "evidence_level": "moderate",
+  "evidence_rationale": "Curator assessment: repeated candidate-gene caffeine-challenge studies support a TT-associated increase in reported anxiety. Relatively small samples, subgroup significance, baseline adjustment, dose, habitual intake and mixed subjective results in the startle study limit confidence. Moderate describes the association evidence; individual predictive accuracy and clinical usefulness have not been established for this interpretation.",
+  "texts": {
+    "description": "This trait describes a genetic marker associated with differences in anxiety shortly after caffeine in controlled studies.",
+    "simple_summary": "In some caffeine studies, people with the TT genotype reported a greater increase in anxiety than people with CC or CT. The dose and usual caffeine intake also mattered.",
+    "technical_summary": "The TT genotype at rs5751876 in ADORA2A has been associated with greater anxiety after caffeine in challenge studies. CC and CT form the comparison group here. Subjective anxiety results vary across experiments and analyses.",
+    "model_limit_summary": "The evidence comes largely from relatively small studies of healthy adults, and its applicability across populations is uncertain. Dose, usual intake and the outcome measured matter. This marker cannot reliably predict your own reaction, establish a safe intake, measure caffeine clearance or diagnose an anxiety disorder.",
+    "layers": {
+      "simple": [
+        {
+          "title": "The feeling researchers measured",
+          "body": "Researchers asked healthy volunteers how anxious they felt after caffeine or placebo. This measures a short-term response to caffeine.",
+          "finding_ids": [
+            "f3"
+          ]
+        },
+        {
+          "title": "Why an adenosine receptor is involved",
+          "body": "Caffeine blocks adenosine receptors, proteins through which adenosine sends signals to cells. Researchers tested whether differences in receptor genes help explain why people respond differently to caffeine.",
+          "finding_ids": [
+            "f2"
+          ]
+        },
+        {
+          "title": "Sensitivity and metabolism answer different questions",
+          "body": "Metabolism concerns how your body breaks down caffeine. Receptor-related responses concern its effects. This marker is studied for anxiety after caffeine, a different question from how quickly caffeine leaves your body.",
+          "finding_ids": [
+            "f10"
+          ]
+        }
+      ],
+      "genetic": [
+        {
+          "title": "The marker used in this entry",
+          "body": "The marker is rs5751876 in ADORA2A, a gene for an adenosine receptor. Its DNA letters are C and T on the forward genomic strand. The change is synonymous: it leaves the reported amino acid in the receptor protein unchanged. This alone does not explain the anxiety association.",
+          "finding_ids": [
+            "f1"
+          ]
+        },
+        {
+          "title": "What the genotype association supports",
+          "body": "An early placebo-controlled study found greater increases in anxiety in the TT group. Later studies also reported this direction, although the results depended on dose and statistical analysis.",
+          "finding_ids": [
+            "f3",
+            "f4",
+            "f6"
+          ]
+        },
+        {
+          "title": "Why CC and CT share a result",
+          "body": "Rogers and colleagues compared the greater response in TT participants with CC and CT. Your result uses that comparison. A CT result is not assigned a response halfway between CC and TT; sharing a label does not establish identical responses in CC and CT.",
+          "finding_ids": [
+            "f6"
+          ]
+        },
+        {
+          "title": "Linked markers are research context",
+          "body": "Rogers and colleagues also found an association at rs3761422, which was almost completely linked to rs5751876: these DNA variants were usually inherited together. Their associations therefore do not count as independent evidence for a combined score. Your result uses rs5751876 alone.",
+          "finding_ids": [
+            "f13"
+          ]
+        }
+      ],
+      "technical": [
+        {
+          "title": "The exposure was part of the experiment",
+          "body": "Childs and colleagues tested different caffeine doses in separate blinded sessions. They found the genotype association at 150 mg. The lowest dose did not increase anxiety ratings, while the highest increased anxiety in most participants. The result therefore depends on the exposure being studied.",
+          "finding_ids": [
+            "f4",
+            "f8"
+          ]
+        },
+        {
+          "title": "A subgroup result adds uncertainty",
+          "body": "In the Childs study, the overall marker association was not statistically significant when the analysis was restricted to European-American participants. This adds uncertainty about the finding; it does not establish a difference in effects between ancestry groups.",
+          "finding_ids": [
+            "f5"
+          ]
+        },
+        {
+          "title": "Startle and feeling anxious are different outcomes",
+          "body": "Domschke and colleagues measured startle while participants viewed emotional pictures, as well as how anxious they felt. The genotype-related startle finding was particularly apparent in women. Subjective results were mixed: the VAS anxiety scale showed no genotype-by-caffeine interaction, while the POMS depression-anxiety scale showed an interaction. Startle cannot replace a rating of how anxious someone feels.",
+          "finding_ids": [
+            "f9",
+            "f12"
+          ]
+        }
+      ]
+    },
+    "practical_takeaway": [
+      {
+        "title": "Your usual caffeine intake matters",
+        "body": "Rogers and colleagues observed a clear anxiety increase only in participants who usually consumed little or no caffeine, with larger responses in the TT group. Regular medium/high consumers had a reduced response regardless of genotype. This study observation is not advice to increase intake or develop tolerance.",
+        "finding_ids": [
+          "f7"
+        ]
+      },
+      {
+        "title": "Study settings affect the findings",
+        "body": "A broad review of caffeine trials found substantial differences between settings and very uncertain evidence about anxiety symptoms. It did not test this genetic marker, so it cannot validate your genotype result or establish a universal caffeine limit.",
+        "finding_ids": [
+          "f11"
+        ]
+      },
+      {
+        "title": "A lower response in studies is not immunity",
+        "body": "The dose-ranging study found increased anxiety in most participants at its highest dose. Belonging to the lower-response comparison group does not mean caffeine cannot make you anxious.",
+        "finding_ids": [
+          "f8"
+        ]
+      }
+    ],
+    "research_spotlight": [
+      {
+        "title": "A receptor hypothesis became a challenge experiment",
+        "body": "Alsene and colleagues compared caffeine with placebo in infrequent users. The TT group reported greater increases in anxiety than the other genotype groups, connecting a receptor-gene hypothesis to a measured response.",
+        "finding_ids": [
+          "f3"
+        ]
+      },
+      {
+        "title": "Repeating the experiment added useful complications",
+        "body": "Childs and colleagues tested several doses and additional receptor markers. The result was not a uniform genotype separation at every exposure, illustrating why dose and analysis population belong alongside a positive genetic finding.",
+        "finding_ids": [
+          "f4",
+          "f5",
+          "f8"
+        ]
+      },
+      {
+        "title": "A startle finding came with mixed anxiety ratings",
+        "body": "Domschke and colleagues used 300 mg caffeine citrate, equivalent to 150 mg caffeine freebase, or placebo. Startle responses depended on genotype, caffeine and picture category, particularly in women. The VAS anxiety ratings showed no genotype-related caffeine effect; the POMS depression-anxiety ratings showed an interaction. The subjective results therefore qualify the startle finding.",
+        "finding_ids": [
+          "f9",
+          "f12"
+        ]
+      },
+      {
+        "title": "The review still called for more research",
+        "body": "A systematic review brought together genetic studies of anxiety, sleep and cognition. It called for more research on specific variants, sex differences and the influence of usual caffeine intake on responses to a dose.",
+        "finding_ids": [
+          "f10"
+        ]
+      }
+    ]
+  },
+  "markers": [
+    {
+      "rsid": "rs5751876",
+      "gene": "ADORA2A",
+      "summary": "ADORA2A marker associated with differences in anxiety after caffeine in some challenge studies. The TT group showed greater responses; findings vary with study conditions. The DNA change leaves the reported protein amino acid unchanged.",
+      "alleles": [
+        "C",
+        "T"
+      ],
+      "placements": [
+        {
+          "genome_build": "GRCh37",
+          "chromosome": "22",
+          "position": 24837301
+        },
+        {
+          "genome_build": "GRCh38",
+          "chromosome": "22",
+          "position": 24441333
+        }
+      ],
+      "genotype_meanings": [
+        {
+          "genotype": "CC",
+          "meaning": "No copies of the T allele; CC was in the lower-response comparison group relative to TT in the cited caffeine studies. This does not establish protection from anxiety after caffeine.",
+          "effect": "Lower anxiety response in studies",
+          "outcome": "lower_cc"
+        },
+        {
+          "genotype": "CT",
+          "meaning": "One copy of the T allele; CT shares the lower-response study label with CC. This does not imply a response halfway between CC and TT or protection from anxiety after caffeine.",
+          "effect": "Lower anxiety response in studies",
+          "outcome": "lower_ct"
+        },
+        {
+          "genotype": "TT",
+          "meaning": "Two copies of the T allele; TT has been linked to a greater increase in anxiety after caffeine in some challenge studies. This does not reliably predict an individual's reaction.",
+          "effect": "Higher anxiety response in studies",
+          "outcome": "higher_tt"
+        }
+      ],
+      "finding_ids": [
+        "f1",
+        "f3",
+        "f4",
+        "f5",
+        "f6",
+        "f7",
+        "f8",
+        "f12"
+      ]
+    }
+  ],
+  "interpretation": {
+    "strategy": "decision_table",
+    "primary_marker": "rs5751876",
+    "rules": [
+      {
+        "genotype": "CC",
+        "outcome": "lower_cc"
+      },
+      {
+        "genotype": "CT",
+        "outcome": "lower_ct"
+      },
+      {
+        "genotype": "TT",
+        "outcome": "higher_tt"
+      }
+    ],
+    "outcomes": {
+      "lower_cc": {
+        "tone": "uncertain",
+        "label": "Lower anxiety response in studies",
+        "headline": "Your CC genotype was in the lower-response comparison group in the cited caffeine studies.",
+        "headline_tooltip": "Lower is relative to the TT group in the cited experiments. It does not mean caffeine cannot make you anxious.",
+        "card_tooltip": "A comparison between study groups, not a prediction of your own reaction.",
+        "outcome_summary": "Dose and usual caffeine intake affected the findings. Regular consumers had a reduced anxiety response regardless of genotype in the habitual-intake study. Your genotype does not capture that exposure history.",
+        "finding_ids": [
+          "f6",
+          "f7",
+          "f8"
+        ]
+      },
+      "lower_ct": {
+        "tone": "uncertain",
+        "label": "Lower anxiety response in studies",
+        "headline": "Your CT genotype was in the lower-response comparison group in the cited caffeine studies.",
+        "headline_tooltip": "Lower is relative to the TT group in the cited experiments. It does not imply a response halfway between CC and TT or protection from anxiety.",
+        "card_tooltip": "A comparison between study groups, not a prediction of your own reaction.",
+        "outcome_summary": "Dose and usual caffeine intake affected the findings. Regular consumers had a reduced anxiety response regardless of genotype in the habitual-intake study. Your genotype does not capture that exposure history.",
+        "finding_ids": [
+          "f6",
+          "f7",
+          "f8"
+        ]
+      },
+      "higher_tt": {
+        "tone": "uncertain",
+        "label": "Higher anxiety response in studies",
+        "headline": "Your TT genotype has been linked to a greater anxiety response after caffeine in some studies.",
+        "headline_tooltip": "The association comes from controlled caffeine studies with mixed results. It does not guarantee anxiety or predict its severity.",
+        "card_tooltip": "A study association, not a prediction of your own reaction.",
+        "outcome_summary": "Dose and usual caffeine intake affected the findings. Regular consumers had a reduced anxiety response regardless of genotype in the habitual-intake study. Your genotype does not capture that exposure history.",
+        "finding_ids": [
+          "f3",
+          "f4",
+          "f5",
+          "f6",
+          "f7",
+          "f8",
+          "f12"
+        ]
+      },
+      "unavailable": {
+        "tone": "uncertain",
+        "label": "Unavailable",
+        "headline": "This marker could not be read from your file.",
+        "headline_tooltip": "rs5751876 was missing, unreadable or outside the positions or genotypes supported by this report.",
+        "card_tooltip": "No usable rs5751876 genotype was available in your file.",
+        "outcome_summary": "No trait result was assigned. The research remains available for context.",
+        "finding_ids": []
+      }
+    }
+  },
+  "evidence": {
+    "sources": [
+      {
+        "id": "dbsnp_rs5751876",
+        "name": "NCBI RefSNP rs5751876",
+        "url": "https://www.ncbi.nlm.nih.gov/snp/rs5751876",
+        "reference": "RefSNP rs5751876; report header and Variant Details.",
+        "notes": "Browser inspected 2026-11-22. Forward T>C placements and synonymous ADORA2A annotation were directly visible. Build mapping was displayed in the placement selector. The application's RefSNP resolver subsequently fetched and cached the NCBI record on 2026-11-22; forward T/C alleles and both build-specific placements match this entry.",
+        "doi": null,
+        "pmid": null
+      },
+      {
+        "id": "alsene_2003",
+        "name": "Alsene et al. 2003",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/12825092/",
+        "reference": "Association between A2a receptor gene polymorphisms and caffeine-induced anxiety. Neuropsychopharmacology 28(9):1694-1702.",
+        "notes": "Retrieved PubMed abstract reviewed. Historical 1976C>T notation is retained as a publication alias; not used as a genome coordinate.",
+        "doi": "10.1038/sj.npp.1300232",
+        "pmid": "12825092"
+      },
+      {
+        "id": "childs_2008",
+        "name": "Childs et al. 2008",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/18305461/",
+        "reference": "Association between ADORA2A and DRD2 polymorphisms and caffeine-induced anxiety. Neuropsychopharmacology 33(12):2791-2800.",
+        "notes": "PubMed abstract and retrieved indexed passages from the linked NCBI full-text copy (PMC2745641), particularly Results > Association between ADORA2A Polymorphisms and Anxiety. The subgroup qualification is retained; supplements were not comprehensively reviewed.",
+        "doi": "10.1038/npp.2008.17",
+        "pmid": "18305461"
+      },
+      {
+        "id": "rogers_2010",
+        "name": "Rogers et al. 2010",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/20520601/",
+        "reference": "Association of the anxiogenic and alerting effects of caffeine with ADORA2A and ADORA1 polymorphisms and habitual level of caffeine consumption. Neuropsychopharmacology 35:1973-1983.",
+        "notes": "PubMed abstract and retrieved indexed passages from the linked NCBI full-text copy (PMC3055635), including the baseline-adjusted Table 3 analysis, the Results comparison with the analysis without baseline adjustment, and the Discussion TT-versus-CC/CT and habitual-consumption comparisons. Tolerance is descriptive study context, not a recommendation.",
+        "doi": "10.1038/npp.2010.71",
+        "pmid": "20520601"
+      },
+      {
+        "id": "domschke_2012",
+        "name": "Domschke et al. 2012",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/22012471/",
+        "reference": "ADORA2A Gene variation, caffeine, and emotional processing: a multi-level interaction on startle reflex. Neuropsychopharmacology 37(3):759-769.",
+        "notes": "PubMed abstract and linked full-text passages (PMC3260968) reviewed, including Materials and Methods > Caffeine Intervention and Subjective Outcome Measures, Results > Subjective Measures of Anxiety, and Discussion. The 2026-11-23 revision adds mixed subjective results alongside the startle finding. Methods explicitly equate 300 mg caffeine citrate with 150 mg caffeine freebase. Startle remains a separate endpoint. Journal issue in 2012, online in 2011; supplements were not comprehensively reviewed.",
+        "doi": "10.1038/npp.2011.253",
+        "pmid": "22012471"
+      },
+      {
+        "id": "genetics_review",
+        "name": "Kapellou et al. 2023",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/37029915/",
+        "reference": "Genetics of caffeine and brain-related outcomes - a systematic review of observational studies and randomized trials. Nutr Rev 81(12):1571-1598.",
+        "notes": "Retrieved PubMed abstract reviewed. Used to describe scope and unresolved questions; it is a synthesis of partly overlapping evidence, not an independent replication.",
+        "doi": "10.1093/nutrit/nuad029",
+        "pmid": "37029915"
+      },
+      {
+        "id": "trial_meta_2026",
+        "name": "Zhang et al. 2026",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/43022033/",
+        "reference": "Effects of caffeine intake on depressive and anxiety symptoms: a systematic review and meta-analysis of randomized controlled trials. Front Nutr 13:1950050.",
+        "notes": "Retrieved PubMed abstract, indexed passages from the linked NCBI full-text copy (PMC13755324), and the Frontiers published full text reviewed. General caffeine evidence, not a genotype-specific validation. Exploratory dose categories are not used as clinical thresholds.",
+        "doi": "10.3389/fnut.2026.1950050",
+        "pmid": "43022033"
+      }
+    ],
+    "findings": [
+      {
+        "id": "f1",
+        "source_id": "dbsnp_rs5751876",
+        "statement": "RefSNP reports forward T>C: NC_000022.10:g.24837301T>C (GRCh37) and NC_000022.11:g.24441333T>C (GRCh38). ADORA2A is annotated synonymous, including NP_000666.2:p.Tyr361=. This annotation does not establish functional causality.",
+        "locator": "Header > Forward orientation, Position, Alleles and Gene : Consequence; Variant Details > Genomic Placements and ADORA2A protein table; Choose placement selector.",
+        "support": "context",
+        "rsid": "rs5751876",
+        "allele": null,
+        "phenotype": "variant identity and consequence",
+        "population": null,
+        "quote": "NC_000022.11:g.24441333T>C"
+      },
+      {
+        "id": "f2",
+        "source_id": "childs_2008",
+        "statement": "The abstract describes caffeine antagonism at adenosine A1 and A2A receptors and receptor interactions as the rationale for testing adenosine and dopamine receptor variants.",
+        "locator": "PubMed Abstract, opening three sentences.",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "pharmacological study rationale",
+        "population": null,
+        "quote": "antagonizing adenosine"
+      },
+      {
+        "id": "f3",
+        "source_id": "alsene_2003",
+        "statement": "Healthy infrequent users (N=94) received 150 mg caffeine freebase or placebo in a double-blind study. Historical 1976TT and a linked insertion genotype showed greater increases in self-reported anxiety. This was an acute response study, not a diagnostic test.",
+        "locator": "PubMed Abstract, sentences beginning Healthy, We found, and Individuals with.",
+        "support": "supports",
+        "rsid": null,
+        "allele": "T",
+        "phenotype": "anxiety response after caffeine",
+        "population": "Healthy infrequent caffeine users",
+        "quote": "reported greater increases in anxiety after caffeine administration"
+      },
+      {
+        "id": "f4",
+        "source_id": "childs_2008",
+        "statement": "A double-blind dose-ranging study enrolled 102 low caffeine consumers. At 150 mg, rs5751876 TT showed the highest anxiety response; the overall genotype effect was F(2,98)=3.5, P<0.05.",
+        "locator": "PubMed Abstract > participant/exposure description; linked full text Results > Association between ADORA2A Polymorphisms and Anxiety, opening paragraph.",
+        "support": "supports",
+        "rsid": "rs5751876",
+        "allele": "T",
+        "phenotype": "anxiety response after caffeine",
+        "population": "Mixed-ancestry healthy low caffeine consumers",
+        "quote": "Individuals with the T/T genotype reported the highest anxiety"
+      },
+      {
+        "id": "f5",
+        "source_id": "childs_2008",
+        "statement": "Restricting the rs5751876 analysis to European-American participants removed statistical significance: F(2,59)=2.1, P=0.1. This subgroup result qualifies the overall association and does not demonstrate ancestry-equivalent prediction.",
+        "locator": "Linked full text Results > Association between ADORA2A Polymorphisms and Anxiety, sentence beginning When data for European-American participants were considered.",
+        "support": "context",
+        "rsid": "rs5751876",
+        "allele": null,
+        "phenotype": "anxiety response after caffeine",
+        "population": "European-American subgroup",
+        "quote": null
+      },
+      {
+        "id": "f6",
+        "source_id": "rogers_2010",
+        "statement": "The study found greater caffeine-induced anxiety susceptibility in rs5751876 TT; Discussion compares TT with CC and CT. After adjustment for baseline anxiety, the genotype-by-treatment interaction following 100 mg caffeine was significant (Table 3: P=0.002; corrected alpha=0.00625). Without baseline adjustment, the interaction was not significant (P=0.067). Grouping CC and CT is a catalog simplification, not a calibrated risk model.",
+        "locator": "PubMed Abstract > Results showed; linked full text Results paragraph beginning For the ADORA2A rs5751876 SNP; Table 3, rs5751876 row and footnote a; Discussion opening paragraph.",
+        "support": "supports",
+        "rsid": "rs5751876",
+        "allele": "T",
+        "phenotype": "anxiety response after caffeine",
+        "population": "Healthy adult non/low and medium/high consumers",
+        "quote": "greater susceptibility to caffeine-induced anxiety"
+      },
+      {
+        "id": "f7",
+        "source_id": "rogers_2010",
+        "statement": "Participants included 162 non/low and 217 medium/high consumers. They received 100 mg then 150 mg or placebo, after 16 hours abstinence. A clear anxiogenic effect, larger in the rs5751876 TT group, was observed only in non/low consumers. Medium/high consumers had a reduced anxiety response irrespective of genotype; authors interpreted habitual use as tolerance.",
+        "locator": "PubMed Abstract > Participants, design and Results showed sentences; final tolerance sentence; linked full text Discussion paragraph beginning Another key finding of this study.",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "anxiety response after caffeine",
+        "population": "Habitual-intake groups",
+        "quote": null
+      },
+      {
+        "id": "f8",
+        "source_id": "childs_2008",
+        "statement": "The abstract reports that 50 mg did not increase anxiety ratings, while 450 mg increased anxiety in most subjects. Dose dependence precludes interpreting a lower marker label as immunity or a personal safe-intake threshold.",
+        "locator": "PubMed Abstract, sentence beginning The lowest dose of caffeine.",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "anxiety response after caffeine",
+        "population": "Healthy low caffeine consumers",
+        "quote": null
+      },
+      {
+        "id": "f9",
+        "source_id": "domschke_2012",
+        "statement": "In 110 healthy participants, 300 mg caffeine citrate (equivalent to 150 mg caffeine freebase) or placebo and emotional pictures were used in a startle experiment. A genotype-by-intervention-by-picture-category interaction was observed; TT carriers had highest startle responses to unpleasant pictures after caffeine, particularly in the female subgroup. Startle is distinct from the subjective anxiety measures also collected in this study.",
+        "locator": "PubMed Abstract, design and results; linked full text Materials and Methods > Caffeine Intervention; Results > Genotype x Intervention Effects on Startle Modulation and Explorative Analysis of Gender and AS Effects on Startle Modulation.",
+        "support": "context",
+        "rsid": "rs5751876",
+        "allele": "T",
+        "phenotype": "emotion-potentiated startle",
+        "population": "Healthy adults; sex-stratified analyses",
+        "quote": "with this effect arising particularly from the female subgroup"
+      },
+      {
+        "id": "f10",
+        "source_id": "genetics_review",
+        "statement": "The review separates caffeine-metabolism and receptor-related effects, and calls for further work on specific variants, sex differences and habitual intake. It does not provide a validated individual test for this catalog.",
+        "locator": "PubMed Abstract > Context, Data analysis, and Conclusion, especially Future studies are warranted.",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "genetic review scope and research gaps",
+        "population": null,
+        "quote": "Future studies are warranted"
+      },
+      {
+        "id": "f11",
+        "source_id": "trial_meta_2026",
+        "statement": "A synthesis of 15 trials (668 participants) found heterogeneous anxiety results with very-low-certainty evidence; its prediction interval crossed the null. Exploratory dose categories did not establish a clinical threshold. This is general caffeine evidence, not rs5751876 validation.",
+        "locator": "PubMed Abstract > Results and Discussion; linked full text Discussion > Interpretation of the anxiety findings and Implications for clinical practice.",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "general caffeine effects on anxiety symptoms",
+        "population": null,
+        "quote": "very low for both outcomes"
+      },
+      {
+        "id": "f12",
+        "source_id": "domschke_2012",
+        "statement": "The startle study also collected VAS anxiety and POMS Depression-Anxiety ratings. VAS showed no significant genotype, intervention or genotype-by-intervention effects (all P>0.28). POMS showed no significant genotype or intervention main effects (both P>0.27), but a genotype-by-intervention interaction (P=0.02); TT participants had a significant increase from before to after the startle task under caffeine but not placebo. These mixed subjective findings qualify the startle association and are not a uniform replication of an increased subjective anxiety response.",
+        "locator": "Linked full text Results > Subjective Measures of Anxiety, VAS and POMS paragraphs; Discussion paragraph beginning We did not discern a significant influence of caffeine.",
+        "support": "context",
+        "rsid": "rs5751876",
+        "allele": "T",
+        "phenotype": "subjective anxiety and depression-anxiety ratings after caffeine and an emotional-picture startle task",
+        "population": "Healthy adults in the startle experiment",
+        "quote": null
+      },
+      {
+        "id": "f13",
+        "source_id": "rogers_2010",
+        "statement": "The abstract identifies rs3761422 as almost completely linked to rs5751876. No combined score is inferred from this correlated association.",
+        "locator": "PubMed Abstract, sentence beginning Apart from the almost completely linked ADORA2A SNP.",
+        "support": "context",
+        "rsid": "rs3761422",
+        "allele": null,
+        "phenotype": "linked receptor marker",
+        "population": null,
+        "quote": null
+      }
+    ]
+  },
+  "limitations": [
+    "TT-associated anxiety differences are group findings from challenge experiments. This interpretation has no established individual predictive accuracy and does not diagnose an anxiety disorder.",
+    "CC and CT share a study-comparison label relative to TT. This does not establish identical responses, an additive effect per T copy or protection from anxiety after caffeine.",
+    "Dose, abstinence and usual consumption affect the study context. Rogers observed a clear anxiety increase, larger in TT participants, only among non/low consumers. Your result does not incorporate your exposure history or recommend developing tolerance.",
+    "The significant Rogers genotype-by-treatment interaction was adjusted for baseline anxiety; the interaction without that adjustment was not significant.",
+    "The Childs association was not significant in its European-American subgroup. This does not establish an ancestry difference, and applicability across populations remains uncertain.",
+    "The startle study found a genotype-related interaction particularly in women. Subjective findings were mixed: VAS showed no genotype-by-caffeine interaction, while POMS Depression-Anxiety showed an interaction. Startle cannot substitute for subjective anxiety.",
+    "The synonymous annotation and linked-marker associations do not establish that this variant causes a change in receptor function. Linked markers are not interpreted separately.",
+    "Caffeine metabolism, sleep and cognition are separate outcomes. This result provides no estimate of caffeine clearance, insomnia or general mental health.",
+    "These studies establish no personal safe dose, cup count, symptom severity or dietary treatment. General trial evidence is heterogeneous and does not establish a universal clinical threshold.",
+    "Coordinates are one-based, specific to the genome build and expressed on the forward genomic strand as C/T. Historical 1976C>T is a publication alias, not a genome position.",
+    "Reviews synthesise partly overlapping primary research and are not counted as independent replications of the genetic association. The general caffeine-trial meta-analysis does not validate this marker."
+  ],
+  "citations": {
+    "keywords": [
+      "f1",
+      "f2",
+      "f3",
+      "f4",
+      "f13",
+      "childs_2008"
+    ],
+    "evidence_level": [
+      "f3",
+      "f4",
+      "f5",
+      "f6",
+      "f7",
+      "f8",
+      "f9",
+      "f12"
+    ],
+    "evidence_rationale": [
+      "f3",
+      "f4",
+      "f5",
+      "f6",
+      "f7",
+      "f8",
+      "f9",
+      "f12"
+    ],
+    "texts.description": [
+      "f3",
+      "f4",
+      "f6"
+    ],
+    "texts.simple_summary": [
+      "f3",
+      "f4",
+      "f6",
+      "f7",
+      "f8"
+    ],
+    "texts.technical_summary": [
+      "f1",
+      "f3",
+      "f4",
+      "f5",
+      "f6",
+      "f12"
+    ],
+    "texts.model_limit_summary": [
+      "f3",
+      "f5",
+      "f6",
+      "f7",
+      "f8",
+      "f9",
+      "f10",
+      "f11",
+      "f12"
+    ],
+    "rules.CC": [
+      "f6"
+    ],
+    "rules.CT": [
+      "f6"
+    ],
+    "rules.TT": [
+      "f3",
+      "f4",
+      "f6"
+    ],
+    "limitations[0]": [
+      "f3",
+      "f4",
+      "f6"
+    ],
+    "limitations[1]": [
+      "f6",
+      "f8"
+    ],
+    "limitations[2]": [
+      "f7",
+      "f8"
+    ],
+    "limitations[3]": [
+      "f6"
+    ],
+    "limitations[4]": [
+      "f5"
+    ],
+    "limitations[5]": [
+      "f9",
+      "f12"
+    ],
+    "limitations[6]": [
+      "f1",
+      "f13"
+    ],
+    "limitations[7]": [
+      "f10"
+    ],
+    "limitations[8]": [
+      "f8",
+      "f11"
+    ],
+    "limitations[9]": [
+      "f1",
+      "f3",
+      "f4"
+    ],
+    "limitations[10]": [
+      "f10",
+      "f11",
+      "alsene_2003",
+      "childs_2008",
+      "rogers_2010",
+      "genetics_review"
+    ]
+  },
+  "provenance": {
+    "method": "manual",
+    "run_id": null,
+    "generator": "ChatGPT",
+    "prompt_version": null,
+    "drafted_at": null,
+    "notes": "AI-assisted manual draft created 2026-11-22 and revised 2026-11-23 following source and readability review. The revision adds the Domschke full-text subjective results as f12, records the methods' caffeine citrate/freebase equivalence, makes result labels explicitly describe study comparisons, and brings habitual intake into outcome summaries. Structured citations now link summaries, evidence assessment, genotype rules, keywords and scientific limitations; sections, markers and outcomes retain finding_ids, and genotype meanings inherit marker evidence. The display name and unavailable-input messages are editorial choices. The moderate grade is a curator assessment of association evidence, not a formal clinical rating or a measure of individual predictive accuracy. The source/readability revision retained genotype rules, outcome keys, tones, alleles and placements; the subsequent wording-consistency revision changes interpreted-result tones to uncertain. Source notes disclose the abstracts and full-text passages reviewed; supplements were not comprehensively reviewed. Review scope, validation and approval records are kept here and in source notes rather than presented as scientific limitations. TraitEntry and automated curator validation passed; the cached RefSNP record confirms forward C/T alleles, both placements and the synonymous annotation. The live RefSNP page could not be reopened during the review. Schema and cache checks do not establish scientific accuracy. Scientific approval remains pending; no human approval, clinical diagnosis or personalized caffeine advice is asserted. Result wording standardized across manual and pipeline drafts on 2026-11-23: labels and marker effects agree; variant labels retain copy counts in the details, study/tendency labels describe group associations, and unavailable results use shared input-status wording. Earwax type retains likely tones; other decision-table outcomes use uncertain tones. These are editorial display choices, with genotype rules, evidence, alleles and placements unchanged. Within-group consistency review on 2026-11-23: evidence grades describe genetic-association strength, not personal predictive accuracy. Counted supporting studies are primary human association reports for the modeled marker, including the original discovery report for its locus. Functional experiments, reviews and secondary summaries, other-marker or other-phenotype results, and background are retained as context without adding to the association-study count. Counts represent distinct included sources, not necessarily independent replications. Context findings can still support cited explanations and scientific limitations. Reader-facing prose uses British English spelling within this group; quoted evidence, source titles and original publication wording are preserved."
+  },
+  "review": {
+    "status": "approved",
+    "reviewer": "Yuliia",
+    "approved_at": "2026-12-03T11:12:40.628458Z",
+    "approved_sha256": "d2166690450066c5953c9a2a57b722f692d899a775df254f14e676ba441e6f9a"
+  }
+}

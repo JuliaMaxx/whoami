@@ -4,7 +4,6 @@ multipart uploads, plus the catalog switch and the committed OpenAPI contract.""
 import json
 import shutil
 import subprocess
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -47,12 +46,6 @@ def post(client: TestClient, route: str, data: bytes, catalog: str = "manual") -
         params={"catalog": catalog},
         files={"file": ("fixture.txt", data, "text/plain")},
     )
-
-
-@pytest.fixture(scope="module")
-def client() -> Iterator[TestClient]:
-    with TestClient(app, raise_server_exceptions=False) as active:
-        yield active
 
 
 @pytest.fixture
@@ -304,6 +297,8 @@ def test_committed_openapi_and_generated_types_match_the_app(
     generator = ROOT / "frontend/node_modules/openapi-typescript/bin/cli.js"
     if node is None or not generator.is_file():
         pytest.skip("Type generation needs Node and frontend npm ci")
+    # The mypy hook has no pytest stubs to mark skip() as non-returning.
+    assert node is not None
     exported = tmp_path / "openapi.json"
     monkeypatch.setattr(export_openapi, "OPENAPI_PATH", exported)
     monkeypatch.setattr(export_openapi, "PROJECT_ROOT", tmp_path)

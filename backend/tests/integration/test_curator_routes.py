@@ -237,10 +237,8 @@ def test_research_route_runs_the_pipeline_and_points_at_the_draft(
     def fake_research(trait: str, **kwargs: Any) -> RunRecord:
         from datetime import datetime, timezone
 
-        target = kwargs["drafts_dir"] / "lactose_intolerance.json"
-        draft = load_manual().model_copy(
-            update={"id": "lactose_intolerance", "review": Review()}
-        )
+        target = kwargs["drafts_dir"] / "pipeline" / "lactose_intolerance.json"
+        draft = pipeline_draft("lactose_intolerance")
         curator.write_entry(target, draft)
         return RunRecord(
             run_id="lactose_intolerance-test",
@@ -271,10 +269,23 @@ def test_discover_suggests_and_saves_nothing_then_the_ticked_items_are_saved(
     from datetime import datetime, timezone
 
     import backend.routes.curator as curator_routes
-    from backend.services.research.seeds import SEEDS_PATH
 
     seeds = tmp_path / "seeds.json"
-    shutil.copy(SEEDS_PATH, seeds)
+    seeds.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "traits": [
+                    {
+                        "trait_id": "alcohol_flush",
+                        "name": "Alcohol Flush Reaction",
+                        "category": "health",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
     monkeypatch.setenv("WHOAMI_SEEDS_PATH", str(seeds))
     before = seeds.read_text(encoding="utf-8")
     calls: list[dict[str, Any]] = []
@@ -381,7 +392,19 @@ def test_cli_lists_checks_and_approves(
     assert "manual   approved alcohol_flush" in out
     assert curator.main(["check", "drafts", "alcohol_flush"]) == 0
     assert "state=draft" in capsys.readouterr().out
-    assert curator.main(["approve", "alcohol_flush", "--reviewer", "CLI Test"]) == 0
+    assert (
+        curator.main(
+            [
+                "approve",
+                "alcohol_flush",
+                "--reviewer",
+                "CLI Test",
+                "--method",
+                "pipeline",
+            ]
+        )
+        == 0
+    )
     assert "approved alcohol_flush ->" in capsys.readouterr().out
     approved = curator.read_entry(workspace["root"] / "pipeline" / "alcohol_flush.json")
     assert (
@@ -626,14 +649,29 @@ def test_cli_diff_compares_the_draft_or_the_run_first_pass_with_the_catalog(
     curator.write_entry(run_draft, first_pass)
     curator.write_entry(workspace["drafts"] / "alcohol_flush.json", edited)
 
-    # Draft present: draft versus the manual catalog entry.
+    # A manual draft is compared with the manual catalog counterpart.
+    manual = manual_draft("alcohol_flush")
+    manual.texts.description = edited.texts.description
+    curator.write_entry(workspace["drafts"] / "manual" / "alcohol_flush.json", manual)
     assert curator.main(["diff", "alcohol_flush", "--catalog", "manual"]) == 0
     out = capsys.readouterr().out
     assert "drafts" in out.splitlines()[0] and "text slots: 1 changed" in out
     assert "+ " in out and "The curator rewrote" in out
 
     # Approved and moved: the run's first pass versus the pipeline entry.
-    assert curator.main(["approve", "alcohol_flush", "--reviewer", "CLI Test"]) == 0
+    assert (
+        curator.main(
+            [
+                "approve",
+                "alcohol_flush",
+                "--reviewer",
+                "CLI Test",
+                "--method",
+                "pipeline",
+            ]
+        )
+        == 0
+    )
     capsys.readouterr()
     assert curator.main(["diff", "alcohol_flush"]) == 0
     out = capsys.readouterr().out
@@ -819,7 +857,9 @@ def models_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return path
 
 
-def saved_run(runs: Path, run_id: str, model: str, seconds: float) -> Path:
+def saved_run(
+    runs: Path, run_id: str, model: str, seconds: float, trait_id: str = "alcohol_flush"
+) -> Path:
     """A finished model run of alcohol_flush with its draft."""
     from datetime import datetime, timezone
 
@@ -828,7 +868,7 @@ def saved_run(runs: Path, run_id: str, model: str, seconds: float) -> Path:
     record = RunRecord.model_validate(
         {
             "run_id": run_id,
-            "trait_id": "alcohol_flush",
+            "trait_id": trait_id,
             "trait_name": "Alcohol Flush Reaction",
             "started_at": datetime(2026, 11, 19, 10, 0, tzinfo=timezone.utc),
             "completed_at": datetime(2026, 11, 19, 10, 5, tzinfo=timezone.utc),
@@ -840,7 +880,7 @@ def saved_run(runs: Path, run_id: str, model: str, seconds: float) -> Path:
         }
     )
     (folder / "run.json").write_text(record.model_dump_json(), encoding="utf-8")
-    draft = pipeline_draft().model_copy(
+    draft = pipeline_draft(trait_id).model_copy(
         update={"keywords": ["from the run", "alcohol flush"]}
     )
     curator.write_entry(folder / "draft.json", draft)
@@ -1215,7 +1255,9 @@ def test_the_first_pass_is_taken_once_from_a_complete_manual_draft(
     )
     early = client.post("/curator/entries/drafts/earwax_type/first-pass")
     assert early.status_code == 422 and "complete" in early.text
-    curator.write_entry(workspace["drafts"] / "earwax_type.json", manual_draft())
+    curator.write_entry(
+        workspace["drafts"] / "manual" / "earwax_type.json", manual_draft()
+    )
     before = client.get("/curator/entries/drafts/earwax_type").json()
     assert before["first_pass_taken"] is False
     taken = client.post("/curator/entries/drafts/earwax_type/first-pass")
@@ -1228,7 +1270,7 @@ def test_the_first_pass_is_taken_once_from_a_complete_manual_draft(
     twice = client.post("/curator/entries/drafts/earwax_type/first-pass")
     assert twice.status_code == 409 and "taken once" in twice.text
     pipeline = client.post("/curator/entries/drafts/alcohol_flush/first-pass")
-    assert pipeline.status_code == 422 and "run" in pipeline.text
+    assert pipeline.status_code == 404
 
 
 def test_preview_shows_the_pages_of_every_genotype_and_not_in_file(
@@ -1326,15 +1368,145 @@ def test_pipeline_output_never_replaces_a_manual_draft(
     run_id = "alcohol_flush-20261119T100000Z"
     saved_run(workspace["runs"], run_id, "m", 5)
     response = client.post(f"/curator/runs/{run_id}/use")
-    assert response.status_code == 409 and "manual draft" in response.text
+    assert response.status_code == 200, response.text
+    assert response.json()["method"] == "pipeline"
+    assert (workspace["drafts"] / "pipeline" / "alcohol_flush.json").is_file()
     kept = curator.read_entry(workspace["drafts"] / "alcohol_flush.json")
     assert kept.provenance.method == "manual"
     # A file that cannot be read may be a manual draft too: it is kept as well.
     broken = workspace["drafts"] / "alcohol_flush.json"
     broken.write_text("{ half a file", encoding="utf-8")
     response = client.post(f"/curator/runs/{run_id}/use")
-    assert response.status_code == 409 and "cannot be read" in response.text
+    assert response.status_code == 200, response.text
     assert broken.read_text(encoding="utf-8") == "{ half a file"
+
+
+@pytest.mark.parametrize("legacy_manual", [False, True])
+def test_both_drafts_are_edited_and_deleted_independently(
+    client: TestClient, workspace: dict[str, Path], legacy_manual: bool
+) -> None:
+    trait_id = "earwax_type"
+    manual_path = (
+        workspace["drafts"] / ("" if legacy_manual else "manual") / f"{trait_id}.json"
+    )
+    curator.write_entry(manual_path, manual_draft(trait_id))
+    run_id = f"{trait_id}-20261119T100000Z"
+    saved_run(workspace["runs"], run_id, "m", 5, trait_id=trait_id)
+    used = client.post(f"/curator/runs/{run_id}/use")
+    assert used.status_code == 200, used.text
+    pipeline_path = workspace["drafts"] / "pipeline" / f"{trait_id}.json"
+    assert pipeline_path.is_file() and manual_path.is_file()
+    runs = client.get("/curator/runs", params={"trait_id": trait_id})
+    assert runs.status_code == 200, runs.text
+    assert runs.json()[0]["run_id"] == run_id
+    url = f"/curator/entries/drafts/{trait_id}"
+    assert client.get(url).status_code == 409, "ambiguous requests must name a method"
+    entries = [
+        e
+        for e in client.get("/curator/entries").json()
+        if e["trait_id"] == trait_id and e["location"] == "drafts"
+    ]
+    assert {e["method"] for e in entries} == {"manual", "pipeline"}
+    assert client.get("/curator/status").json()["drafts"] == 3
+
+    for method in ("manual", "pipeline"):
+        other = pipeline_path if method == "manual" else manual_path
+        unchanged = other.read_bytes()
+        detail = client.get(url, params={"method": method}).json()
+        field = "draft" if method == "manual" else "entry"
+        data = detail[field]
+        data["texts"]["description"] = f"Edited {method} description."
+        saved = client.put(
+            url,
+            params={"method": method},
+            json={field: data, "expected_sha256": detail["content_sha256"]},
+        )
+        assert saved.status_code == 200, saved.text
+        assert (
+            saved.json()[field]["texts"]["description"]
+            == f"Edited {method} description."
+        )
+        assert other.read_bytes() == unchanged
+        stale = client.delete(
+            url, params={"method": method, "expected_sha256": "0" * 64}
+        )
+        assert stale.status_code == 409
+
+    taken = client.post(f"{url}/first-pass")
+    assert taken.status_code == 200, taken.text
+    assert (
+        curator.read_entry(Path(taken.json()["path"])).texts.description
+        == "Edited manual description."
+    )
+    pipeline_bytes = pipeline_path.read_bytes()
+    manual_detail = client.get(url, params={"method": "manual"}).json()
+    removed = client.delete(
+        url,
+        params={"method": "manual", "expected_sha256": manual_detail["content_sha256"]},
+    )
+    assert removed.status_code == 204, removed.text
+    assert not manual_path.exists() and pipeline_path.read_bytes() == pipeline_bytes
+    # Starting a fresh manual draft is allowed while the pipeline draft stays.
+    created = client.post(
+        "/curator/entries/drafts",
+        json={"trait_id": trait_id, "name": "Earwax Type", "category": "appearance"},
+    )
+    assert created.status_code == 201, created.text
+    assert (workspace["drafts"] / "manual" / f"{trait_id}.json").is_file()
+    assert pipeline_path.read_bytes() == pipeline_bytes
+
+
+@pytest.mark.parametrize("first", ["manual", "pipeline"])
+def test_approving_one_draft_keeps_the_other_working_copy(
+    client: TestClient, workspace: dict[str, Path], first: str
+) -> None:
+    trait_id = "earwax_type"
+    drafts = {"manual": manual_draft(trait_id), "pipeline": pipeline_draft(trait_id)}
+    for method, entry in drafts.items():
+        curator.write_entry(workspace["drafts"] / method / f"{trait_id}.json", entry)
+    second = "pipeline" if first == "manual" else "manual"
+    for method in (first, second):
+        url = f"/curator/entries/drafts/{trait_id}"
+        detail = client.get(url, params={"method": method}).json()
+        response = client.post(
+            f"{url}/approve",
+            params={"method": method},
+            json={
+                "reviewer": "Test curator",
+                "force": True,
+                "expected_sha256": detail["content_sha256"],
+            },
+        )
+        assert response.status_code == 200, response.text
+        assert response.json()["summary"]["location"] == method
+        assert not (workspace["drafts"] / method / f"{trait_id}.json").exists()
+        assert (workspace["root"] / method / f"{trait_id}.json").is_file()
+        if method == first:
+            assert (workspace["drafts"] / second / f"{trait_id}.json").is_file()
+
+
+def test_manual_creation_ignores_an_existing_pipeline_draft(
+    client: TestClient, workspace: dict[str, Path]
+) -> None:
+    pipeline = workspace["drafts"] / "alcohol_flush.json"
+    before = pipeline.read_bytes()
+    created = client.post(
+        "/curator/entries/drafts",
+        json={
+            "trait_id": "alcohol_flush",
+            "name": "Alcohol Flush",
+            "category": "health",
+        },
+    )
+    assert created.status_code == 201, created.text
+    assert pipeline.read_bytes() == before
+    assert created.json()["summary"]["method"] == "manual"
+    assert (
+        client.get(
+            "/curator/entries/drafts/alcohol_flush", params={"method": "pipeline"}
+        ).json()["summary"]["method"]
+        == "pipeline"
+    )
 
 
 def test_runs_are_followed_live_and_cancelled(
@@ -1462,7 +1634,7 @@ def test_the_run_of_the_approved_entry_is_not_deleted(
     assert (
         drafts and drafts[0]["same_as_approved"] is False
     ), "the run's draft differs from the approved file (its keywords)"
-    curator.write_entry(workspace["drafts"] / "alcohol_flush.json", entry)
+    curator.write_entry(workspace["drafts"] / "pipeline" / "alcohol_flush.json", entry)
     detail = client.get("/curator/entries/drafts/alcohol_flush").json()
     assert detail["summary"]["same_as_approved"] is True
 

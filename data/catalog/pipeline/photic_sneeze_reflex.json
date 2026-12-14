@@ -1,0 +1,690 @@
+{
+  "schema_version": "1.0",
+  "id": "photic_sneeze_reflex",
+  "name": "Photic Sneeze Reflex",
+  "category": "health",
+  "keywords": [
+    "photic",
+    "sneeze",
+    "reflex",
+    "photic sneeze reflex",
+    "sneezing",
+    "bright light",
+    "sunlight",
+    "ZEB2",
+    "photic sneezing",
+    "light-induced sneezing",
+    "sunlight-induced sneezing",
+    "ACHOO syndrome",
+    "rs10427255",
+    "rs11856995",
+    "rs1032507",
+    "LINC00971",
+    "NR2F2",
+    "CADM2"
+  ],
+  "evidence_level": "strong",
+  "evidence_rationale": "Strong evidence for a genetic association: Eriksson et al. (2010) identified a genome-wide significant association at rs10427255, and Wang et al. (2019) replicated the association in Chinese participants and identified rs1032507. This grade concerns association evidence, not personal prediction or a proven mechanism. The rs11856995 finding is suggestive and has weaker support; the studies also report different associated alleles at rs10427255.",
+  "texts": {
+    "description": "The photic sneeze reflex is a tendency to sneeze after sudden exposure to bright light, such as stepping from a dim room into sunlight.",
+    "simple_summary": "Some people sneeze when they move into bright light. Genes contribute to this tendency, but these markers do not determine whether you experience it.",
+    "technical_summary": "Genome-wide studies link rs10427255 and rs1032507 to the photic sneeze reflex. The rs11856995 finding has weaker support, and the causal genes and mechanism remain uncertain.",
+    "model_limit_summary": "This report explains research markers and any readable genotypes. It does not determine whether you have the reflex or predict its frequency, severity or medical significance.",
+    "layers": {
+      "simple": [
+        {
+          "title": "Sneezing in bright light",
+          "body": "Stepping from a dim room into bright daylight can trigger sneezing in some people. This is called the photic sneeze reflex. Bright light does not make everyone sneeze, and the response is not a deliberate habit.",
+          "finding_ids": [
+            "f4",
+            "f14"
+          ]
+        },
+        {
+          "title": "Genes are part of the story",
+          "body": "Studies have linked several DNA regions to this tendency. These are associations across groups of people: a marker can be linked to a trait without being its direct cause. There is no single marker here that decides whether you sneeze in sunlight.",
+          "finding_ids": [
+            "f6",
+            "f5",
+            "f8",
+            "f11"
+          ]
+        },
+        {
+          "title": "An explanation, not a personal prediction",
+          "body": "The marker letters shown in this report describe your DNA at the supported sites. They do not establish whether you experience light-triggered sneezing. Research associations and a prediction for an individual are different things.",
+          "finding_ids": [
+            "f1",
+            "f2",
+            "f3",
+            "f12"
+          ]
+        }
+      ],
+      "genetic": [
+        {
+          "title": "Regions linked to the reflex",
+          "body": "The marker rs10427255 is in a DNA region near ZEB2, and rs1032507 is in a region currently annotated as LINC00971, close to CADM2. Both have been associated with photic sneezing in genome-wide studies. These gene labels help locate the findings; they do not establish which gene causes the reflex.",
+          "finding_ids": [
+            "f1",
+            "f3",
+            "f6",
+            "f5",
+            "f8",
+            "f11"
+          ]
+        },
+        {
+          "title": "A less certain candidate",
+          "body": "The original study also reported rs11856995 near NR2F2 as a suggestive association. It did not meet that study's stricter threshold across all the traits tested. In the Chinese follow-up it did not reach genome-wide significance either, so it is included here as research context rather than given the same weight as the other findings.",
+          "finding_ids": [
+            "f7",
+            "f9"
+          ]
+        }
+      ],
+      "technical": [
+        {
+          "title": "Reported allele directions differ",
+          "body": "In Eriksson's northern European sample, the C allele of rs10427255 was associated with higher odds of photic sneezing. Wang's Chinese study instead reported higher odds with T and explicitly noted the difference. The association at this site was replicated, but the reported direction was not consistent. This report therefore assigns neither letter a universal sneeze-associated effect.",
+          "finding_ids": [
+            "f6",
+            "f5",
+            "f10"
+          ]
+        },
+        {
+          "title": "Gene annotations are not a mechanism",
+          "body": "Eriksson placed rs10427255 about 725 kb from ZEB2. Wang described rs1032507 as intergenic and discussed nearby CADM2 as a candidate, while current RefSNP annotation places it within LINC00971. Gene annotations can differ between resources and over time. Neither the location nor the association proves an effect on a named gene or protein, and the pathway from light exposure to sneezing remains unresolved.",
+          "finding_ids": [
+            "f6",
+            "f3",
+            "f11"
+          ]
+        },
+        {
+          "title": "Association is not accurate personal prediction",
+          "body": "Wang reported an AUC of 0.657 for a model combining rs10427255 and rs1032507 in the Chinese study. AUC measures how well a model separates people with and without a trait; it is not the probability that a particular person has it or a percentage of correct personal results. This report does not implement that model or assume it works equally well in other populations.",
+          "finding_ids": [
+            "f12"
+          ]
+        }
+      ]
+    },
+    "practical_takeaway": [
+      {
+        "title": "Read the letters as marker information",
+        "body": "A readable genotype tells you which versions of a marker your file contains. The copy counts shown here describe those letters; they do not classify you as a photic sneezer or explain other causes of sneezing. You can read the research even when a marker is missing or cannot be read.",
+        "finding_ids": [
+          "f1",
+          "f2",
+          "f3",
+          "f12"
+        ]
+      },
+      {
+        "title": "Usually a minor quirk",
+        "body": "Photic sneezing is generally described as a common reflex rather than a disease. It can still be disruptive during activities such as driving. This genetic report does not assess whether your sneezing needs medical attention.",
+        "finding_ids": [
+          "f14"
+        ]
+      }
+    ],
+    "research_spotlight": [
+      {
+        "title": "From family observations to DNA markers",
+        "body": "The reflex and its tendency to occur in families were described before genome-wide studies. Eriksson and colleagues later studied photic sneezing in 5,390 participants of northern European ancestry and identified rs10427255 as a genome-wide significant association. Finding a marker did not establish a complete mechanism or a simple inheritance rule.",
+        "finding_ids": [
+          "f4",
+          "f6",
+          "f11"
+        ]
+      },
+      {
+        "title": "A Chinese follow-up",
+        "body": "Wang and colleagues analyzed 3,417 Chinese participants who reported whether sudden bright light made them sneeze. They replicated the rs10427255 association and identified rs1032507, while rs11856995 did not reach genome-wide significance. This extends the research beyond the original population without showing that every marker has the same effect in everyone.",
+        "finding_ids": [
+          "f5",
+          "f8",
+          "f9",
+          "f10"
+        ]
+      },
+      {
+        "title": "Clues from brain activity",
+        "body": "In a separate EEG study, Langer and colleagues compared 10 photic sneezers with 10 controls. They observed differences in visual brain responses and linked stronger nose-prickling sensations to activity in sensory-processing areas. This offers clues about the nervous system, but the small study did not test these genetic markers or establish the full pathway from light to sneezing.",
+        "finding_ids": [
+          "f13"
+        ]
+      }
+    ]
+  },
+  "markers": [
+    {
+      "rsid": "rs10427255",
+      "gene": "Intergenic region near ZEB2",
+      "summary": "rs10427255 is a C/T marker in the region near ZEB2, associated with the photic sneeze reflex in the cited studies. It is shown for research context; no personal outcome is derived.",
+      "alleles": [
+        "C",
+        "T"
+      ],
+      "placements": [
+        {
+          "genome_build": "GRCh37",
+          "chromosome": "2",
+          "position": 146125523
+        },
+        {
+          "genome_build": "GRCh38",
+          "chromosome": "2",
+          "position": 145367955
+        }
+      ],
+      "genotype_meanings": [
+        {
+          "genotype": "CC",
+          "meaning": "No copy of the T allele of rs10427255; this marker is shown for context only.",
+          "effect": "Explained only; no outcome derived",
+          "outcome": null
+        },
+        {
+          "genotype": "CT",
+          "meaning": "One copy of the T allele of rs10427255; this marker is shown for context only.",
+          "effect": "Explained only; no outcome derived",
+          "outcome": null
+        },
+        {
+          "genotype": "TT",
+          "meaning": "Two copies of the T allele of rs10427255; this marker is shown for context only.",
+          "effect": "Explained only; no outcome derived",
+          "outcome": null
+        }
+      ],
+      "finding_ids": [
+        "f1",
+        "f6",
+        "f5",
+        "f10"
+      ]
+    },
+    {
+      "rsid": "rs11856995",
+      "gene": "Intergenic region near NR2F2",
+      "summary": "rs11856995 is a T/C marker in the region near NR2F2. It was a suggestive finding in the original study and is included for research context only.",
+      "alleles": [
+        "T",
+        "C"
+      ],
+      "placements": [
+        {
+          "genome_build": "GRCh37",
+          "chromosome": "15",
+          "position": 96325643
+        },
+        {
+          "genome_build": "GRCh38",
+          "chromosome": "15",
+          "position": 95782414
+        }
+      ],
+      "genotype_meanings": [
+        {
+          "genotype": "TT",
+          "meaning": "No copy of the C allele of rs11856995; this marker is shown for context only.",
+          "effect": "Explained only; no outcome derived",
+          "outcome": null
+        },
+        {
+          "genotype": "CT",
+          "meaning": "One copy of the C allele of rs11856995; this marker is shown for context only.",
+          "effect": "Explained only; no outcome derived",
+          "outcome": null
+        },
+        {
+          "genotype": "CC",
+          "meaning": "Two copies of the C allele of rs11856995; this marker is shown for context only.",
+          "effect": "Explained only; no outcome derived",
+          "outcome": null
+        }
+      ],
+      "finding_ids": [
+        "f2",
+        "f7",
+        "f9"
+      ]
+    },
+    {
+      "rsid": "rs1032507",
+      "gene": "LINC00971",
+      "summary": "rs1032507 is currently annotated within LINC00971. Its A/G pair was studied in relation to the photic sneeze reflex; it is shown for research context, with no personal outcome derived.",
+      "alleles": [
+        "A",
+        "G"
+      ],
+      "placements": [
+        {
+          "genome_build": "GRCh37",
+          "chromosome": "3",
+          "position": 84911291
+        },
+        {
+          "genome_build": "GRCh38",
+          "chromosome": "3",
+          "position": 84862140
+        }
+      ],
+      "genotype_meanings": [
+        {
+          "genotype": "AA",
+          "meaning": "No copy of the G allele of rs1032507; this marker is shown for context only.",
+          "effect": "Explained only; no outcome derived",
+          "outcome": null
+        },
+        {
+          "genotype": "AG",
+          "meaning": "One copy of the G allele of rs1032507; this marker is shown for context only.",
+          "effect": "Explained only; no outcome derived",
+          "outcome": null
+        },
+        {
+          "genotype": "GG",
+          "meaning": "Two copies of the G allele of rs1032507; this marker is shown for context only.",
+          "effect": "Explained only; no outcome derived",
+          "outcome": null
+        }
+      ],
+      "finding_ids": [
+        "f3",
+        "f8",
+        "f11"
+      ]
+    }
+  ],
+  "interpretation": {
+    "strategy": "educational",
+    "outcomes": {
+      "educational": {
+        "tone": "uncertain",
+        "label": "Educational",
+        "headline": "This trait is explained, not predicted, from the research.",
+        "headline_tooltip": "These markers have been studied in relation to light-triggered sneezing. This report does not determine whether you experience the reflex.",
+        "card_tooltip": "Research context for photic sneezing; no personal outcome is derived from the displayed marker calls.",
+        "outcome_summary": "Research has linked these markers to light-triggered sneezing. This report does not determine whether you experience the reflex.",
+        "finding_ids": [
+          "f6",
+          "f5",
+          "f8",
+          "f7",
+          "f9",
+          "f10",
+          "f12"
+        ]
+      }
+    }
+  },
+  "evidence": {
+    "sources": [
+      {
+        "id": "dbsnp_rs10427255",
+        "name": "dbSNP rs10427255",
+        "url": "https://www.ncbi.nlm.nih.gov/snp/rs10427255",
+        "reference": "NCBI dbSNP, RefSNP rs10427255",
+        "notes": "Forward-strand GRCh37/GRCh38 placements and recorded alleles, checked against RefSNP on 2026-11-23. Coordinates in the report are one-based; SPDI positions are zero-based.",
+        "doi": null,
+        "pmid": null
+      },
+      {
+        "id": "dbsnp_rs11856995",
+        "name": "dbSNP rs11856995",
+        "url": "https://www.ncbi.nlm.nih.gov/snp/rs11856995",
+        "reference": "NCBI dbSNP, RefSNP rs11856995",
+        "notes": "Forward-strand GRCh37/GRCh38 placements and recorded alleles, checked against RefSNP on 2026-11-23. Coordinates in the report are one-based; SPDI positions are zero-based.",
+        "doi": null,
+        "pmid": null
+      },
+      {
+        "id": "dbsnp_rs1032507",
+        "name": "dbSNP rs1032507",
+        "url": "https://www.ncbi.nlm.nih.gov/snp/rs1032507",
+        "reference": "NCBI dbSNP, RefSNP rs1032507",
+        "notes": "Forward-strand GRCh37/GRCh38 placements and recorded alleles, checked against RefSNP on 2026-11-23. Coordinates in the report are one-based; SPDI positions are zero-based. RefSNP records A/C/G/T and a LINC00971 annotation; this report supports only the A/G pair studied by Wang. Annotation is not evidence that this RNA causes the trait.",
+        "doi": null,
+        "pmid": null
+      },
+      {
+        "id": "pmid_20585627",
+        "name": "Eriksson et al. 2010",
+        "url": "https://journals.plos.org/plosgenetics/article?id=10.1371/journal.pgen.1000993",
+        "reference": "Eriksson N et al. Web-Based, Participant-Driven Studies Yield Novel Genetic Associations for Common Traits. PLoS Genetics. 2010;6(6):e1000993.",
+        "notes": "Full-text trait definition, cohort, Tables 1, 2, 5, 10 and 11, and photic-sneeze Results/Discussion. rs10427255 is genome-wide significant; rs11856995 is suggestive under the study-wide threshold. C-associated direction is supported by Table 2 and Table 10.",
+        "doi": "10.1371/journal.pgen.1000993",
+        "pmid": "20585627"
+      },
+      {
+        "id": "pmid_30899065",
+        "name": "Wang et al. 2019",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6428856/",
+        "reference": "Wang M, Sun X, Shi Y, Song X, Mi H. A genome-wide association study on photic sneeze reflex in the Chinese population. Scientific Reports. 2019;9:4993.",
+        "notes": "Full-text Introduction, Results, Tables 1-2, Figure 4, Discussion and Subjects and phenotype. Final analysis: 3,417 self-reporting Chinese participants. The paper reports T-associated rs10427255 and notes the opposite C direction in Eriksson; no universal allele effect is inferred. Model AUC is not an individual probability or externally validated accuracy in this report.",
+        "doi": "10.1038/s41598-019-41551-0",
+        "pmid": "30899065"
+      },
+      {
+        "id": "langer_2010",
+        "name": "Langer et al. 2010",
+        "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0009208",
+        "reference": "Langer N, Beeli G, Jäncke L. When the Sun Prickles Your Nose: An EEG Study Identifying Neural Bases of Photic Sneezing. PLoS ONE. 2010;5(2):e9208.",
+        "notes": "Full-text Abstract, Subjects, Experimental setup, Results and Discussion. Small EEG study of visual responses and subjective nose prickling; it did not test the genetic markers or prove a complete mechanism. Controlled visual stimuli are not evidence that ordinary bright-screen use commonly triggers sneezing.",
+        "doi": "10.1371/journal.pone.0009208",
+        "pmid": null
+      }
+    ],
+    "findings": [
+      {
+        "id": "f1",
+        "source_id": "dbsnp_rs10427255",
+        "statement": "RefSNP records forward-strand C and T at rs10427255 in an intergenic region: chromosome 2, GRCh37 position 146125523 and GRCh38 position 145367955 (one-based).",
+        "locator": "primary_snapshot_data.placements_with_allele; NC_000002.11 and NC_000002.12; SPDI positions 146125522 and 145367954 plus one.",
+        "support": "context",
+        "rsid": "rs10427255",
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f2",
+        "source_id": "dbsnp_rs11856995",
+        "statement": "RefSNP records forward-strand T and C at rs11856995 in an intergenic region: chromosome 15, GRCh37 position 96325643 and GRCh38 position 95782414 (one-based).",
+        "locator": "primary_snapshot_data.placements_with_allele; NC_000015.9 and NC_000015.10; SPDI positions 96325642 and 95782413 plus one.",
+        "support": "context",
+        "rsid": "rs11856995",
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f3",
+        "source_id": "dbsnp_rs1032507",
+        "statement": "RefSNP records forward-strand A, C, G and T at rs1032507: chromosome 3, GRCh37 position 84911291 and GRCh38 position 84862140 (one-based). Assembly annotation lists LINC00971 (Gene ID 440970).",
+        "locator": "primary_snapshot_data.placements_with_allele, NC_000003.11/NC_000003.12, SPDI positions 84911290/84862139 plus one; allele_annotations[].assembly_annotation[].genes (locus LINC00971).",
+        "support": "context",
+        "rsid": "rs1032507",
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f4",
+        "source_id": "pmid_20585627",
+        "statement": "Photic sneezing is a tendency to sneeze on moving from relative darkness into bright light, usually sunlight. The Introduction describes its long history, and the Discussion cites familial inheritance observations predating this GWAS.",
+        "locator": "Introduction: Photic sneeze; Discussion: Associations, Photic sneeze.",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "photic sneeze reflex",
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f5",
+        "source_id": "pmid_30899065",
+        "statement": "In the Chinese sample, rs10427255 was associated with photic sneezing at P = 5.52e-20; the additive odds ratio per T allele was 1.68 (95% CI 1.50-1.88). This replicated the association at the site, with a different reported allele direction from Eriksson.",
+        "locator": "Results: GWAS identified both replicative and novel genetic loci; Tables 1-2; rs10427255 and rs1032507 display independent and combinational associations; Discussion, first paragraph.",
+        "support": "supports",
+        "rsid": "rs10427255",
+        "allele": "T",
+        "phenotype": "photic sneeze reflex",
+        "population": "3,417 Chinese participants in the final GWAS dataset; 874 self-reported photic sneezing.",
+        "quote": null
+      },
+      {
+        "id": "f6",
+        "source_id": "pmid_20585627",
+        "statement": "The photic-sneeze GWAS included 5,390 northern European participants. rs10427255 had a genome-wide significant association, with -log10(P) = 10.93 and an additive OR of 1.323 per minor C allele. Table 10 shows increasing sneeze prevalence across TT, TC and CC. The intergenic marker was about 725 kb from ZEB2.",
+        "locator": "Table 1 (sample size); cohort paragraph after Table 1; Table 2 and its minor-allele coding note; Results: Photic sneeze reflex; Table 10.",
+        "support": "supports",
+        "rsid": "rs10427255",
+        "allele": "C",
+        "phenotype": "photic sneeze reflex",
+        "population": "5,390 participants of northern European ancestry from the 23andMe customer cohort; self-reported photic sneezing.",
+        "quote": null
+      },
+      {
+        "id": "f7",
+        "source_id": "pmid_20585627",
+        "statement": "rs11856995, about 560 kb from NR2F2, had a suggestive association with photic sneezing: -log10(P) = 7.13 and OR approximately 0.78. It did not meet the stricter significance threshold across all 22 traits.",
+        "locator": "Results: Photic sneeze reflex; genome-wide/suggestive threshold discussion preceding Table 2; Table 5; Table 11.",
+        "support": "context",
+        "rsid": "rs11856995",
+        "allele": null,
+        "phenotype": "photic sneeze reflex",
+        "population": "5,390 participants of northern European ancestry from the 23andMe customer cohort; self-reported photic sneezing.",
+        "quote": null
+      },
+      {
+        "id": "f8",
+        "source_id": "pmid_30899065",
+        "statement": "rs1032507 was associated with photic sneezing at P = 5.92e-14; the additive OR per A allele was 0.65 (95% CI 0.58-0.72). It was an independent chromosome-3 association in this study.",
+        "locator": "Results: GWAS identified both replicative and novel genetic loci; Tables 1-2; rs10427255 and rs1032507 display independent and combinational associations.",
+        "support": "supports",
+        "rsid": "rs1032507",
+        "allele": "A",
+        "phenotype": "photic sneeze reflex",
+        "population": "3,417 Chinese participants in the final GWAS dataset; 874 self-reported photic sneezing.",
+        "quote": null
+      },
+      {
+        "id": "f9",
+        "source_id": "pmid_30899065",
+        "statement": "The earlier suggestive rs11856995 association had -log10(P) = 2.8 in the Chinese study, below genome-wide significance.",
+        "locator": "Discussion, first paragraph (rs11856995); Statistical methods and data analysis (genome-wide threshold).",
+        "support": "context",
+        "rsid": "rs11856995",
+        "allele": null,
+        "phenotype": "photic sneeze reflex",
+        "population": "3,417 Chinese participants in the final GWAS dataset; 874 self-reported photic sneezing.",
+        "quote": null
+      },
+      {
+        "id": "f10",
+        "source_id": "pmid_30899065",
+        "statement": "The final analysis included 3,417 Chinese participants, of whom 874 (25.6%) reported photic sneezing. Phenotype was defined by a web questionnaire about sneezing after moving from a dark or dim environment into bright light. The Discussion explicitly contrasts C-associated rs10427255 in the U.S. study with T-associated rs10427255 in the Chinese study; it does not resolve the difference.",
+        "locator": "Results: A large-sample study of photic sneeze reflex in the Chinese population; Methods: Subjects and phenotype and Data quality check; Discussion, first paragraph.",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "photic sneeze reflex",
+        "population": "3,417 Chinese participants in the final GWAS dataset; 874 self-reported photic sneezing.",
+        "quote": null
+      },
+      {
+        "id": "f11",
+        "source_id": "pmid_30899065",
+        "statement": "Multiple associated regions support a complex genetic basis; simple autosomal dominant inheritance remains inconclusive. The causal variants and biological mechanism are unresolved. The authors describe rs1032507 as intergenic, about 97 kb upstream of CADM2, and discuss gene regulation as a hypothesis rather than an established mechanism. Nearest genes need not be causal.",
+        "locator": "Introduction (inheritance); Results: GWAS identified both replicative and novel genetic loci, paragraphs on gene locations and possible explanations; Discussion (polygenic basis and CADM2).",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "photic sneeze reflex",
+        "population": "3,417 Chinese participants in the final GWAS dataset; 874 self-reported photic sneezing.",
+        "quote": null
+      },
+      {
+        "id": "f12",
+        "source_id": "pmid_30899065",
+        "statement": "In the Chinese study, the logistic-regression model combining rs10427255 and rs1032507 had an AUC of 0.657, compared with 0.628 for rs10427255 alone and 0.617 for rs1032507 alone. The paper defines AUC as the area under the ROC curve and reports these results in the study dataset.",
+        "locator": "Results: rs10427255 and rs1032507 display independent and combinational associations with PSR; Table 2 and its AUC definition; Figure 4.",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "photic sneeze reflex",
+        "population": "3,417 Chinese participants in the final GWAS dataset; 874 self-reported photic sneezing.",
+        "quote": null
+      },
+      {
+        "id": "f13",
+        "source_id": "langer_2010",
+        "statement": "The EEG study compared 10 photic sneezers with 10 controls and found enhanced visual-cortex responses in photic sneezers. In the sneezer group, stronger subjective nose prickling was associated with insula and secondary somatosensory activity. These are preliminary neural correlates, not a demonstrated pathway from these genetic markers to sneezing; no marker association was tested.",
+        "locator": "Abstract; Methods: Subjects, Experimental setup and Block 2; Results; Discussion (localization limitations and interpretations).",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "photic sneeze reflex",
+        "population": "10 photic sneezers and 10 age/sex-matched controls; healthy university students, five women and five men in each group.",
+        "quote": null
+      },
+      {
+        "id": "f14",
+        "source_id": "pmid_30899065",
+        "statement": "The Introduction describes photic sneezing as involuntary sneezing after sudden bright-light exposure, a common phenotype not generally treated as a disease. It can cause annoyance or danger in situations including driving out of a tunnel.",
+        "locator": "Introduction, paragraphs defining PSR and describing everyday and occupational consequences.",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "photic sneeze reflex",
+        "population": null,
+        "quote": null
+      }
+    ]
+  },
+  "limitations": [
+    "This is an educational report. Readable marker calls and copy counts do not determine whether you experience the photic sneeze reflex; the educational explanation is available even when calls are missing or unusable.",
+    "The main association evidence included here comes from northern European and Chinese participants and relies on self-reported sneezing. It does not establish identical effects or predictive performance in every population.",
+    "Eriksson and Wang report different associated alleles at rs10427255. No universal allele direction or genotype-based sneezer classification is assigned here; rs11856995 remains a suggestive candidate.",
+    "Associated regions do not identify a proven causal gene or a complete mechanism. The findings do not establish a simple dominant inheritance rule for these markers.",
+    "No personal probability, frequency, severity, medical significance or cause of other sneezing is assessed. The published two-marker classification model is not implemented in this report.",
+    "A usable marker call must match a supported GRCh37 or GRCh38 position and the report's forward-strand allele pair. RefSNP also records C and T alternatives at rs1032507, but this entry supports only A/G; calls containing the additional alleles are outside its scope."
+  ],
+  "citations": {
+    "name": [
+      "f4"
+    ],
+    "keywords": [
+      "f1",
+      "f2",
+      "f3",
+      "f4",
+      "f6",
+      "f7",
+      "f11"
+    ],
+    "evidence_level": [
+      "f6",
+      "f5",
+      "f8",
+      "f7",
+      "f9",
+      "f10"
+    ],
+    "evidence_rationale": [
+      "f6",
+      "f5",
+      "f8",
+      "f7",
+      "f9",
+      "f10",
+      "f11",
+      "f12"
+    ],
+    "texts.description": [
+      "f4",
+      "f14"
+    ],
+    "texts.simple_summary": [
+      "f4",
+      "f6",
+      "f5",
+      "f8",
+      "f11",
+      "f12"
+    ],
+    "texts.technical_summary": [
+      "f6",
+      "f5",
+      "f8",
+      "f7",
+      "f9",
+      "f11"
+    ],
+    "texts.model_limit_summary": [
+      "f11",
+      "f12",
+      "f14"
+    ],
+    "limitations[0]": [
+      "f1",
+      "f2",
+      "f3",
+      "f12"
+    ],
+    "limitations[1]": [
+      "f6",
+      "f10",
+      "f12"
+    ],
+    "limitations[2]": [
+      "f6",
+      "f5",
+      "f7",
+      "f9",
+      "f10"
+    ],
+    "limitations[3]": [
+      "f11",
+      "f13"
+    ],
+    "limitations[4]": [
+      "f12",
+      "f14"
+    ],
+    "limitations[5]": [
+      "f1",
+      "f2",
+      "f3"
+    ],
+    "markers.rs10427255.alleles": [
+      "f1"
+    ],
+    "markers.rs10427255.placements.GRCh37": [
+      "f1"
+    ],
+    "markers.rs10427255.placements.GRCh38": [
+      "f1"
+    ],
+    "markers.rs11856995.alleles": [
+      "f2"
+    ],
+    "markers.rs11856995.placements.GRCh37": [
+      "f2"
+    ],
+    "markers.rs11856995.placements.GRCh38": [
+      "f2"
+    ],
+    "markers.rs1032507.alleles": [
+      "f3"
+    ],
+    "markers.rs1032507.placements.GRCh37": [
+      "f3"
+    ],
+    "markers.rs1032507.placements.GRCh38": [
+      "f3"
+    ]
+  },
+  "provenance": {
+    "method": "pipeline",
+    "run_id": "photic_sneeze_reflex-20261122T182417Z",
+    "generator": "whoami-research/3",
+    "prompt_version": "9006d5e4a30a",
+    "drafted_at": "2026-11-22T18:26:09.083571Z",
+    "notes": "Manual scientific and readability revision on 2026-11-23. Checked Eriksson full-text trait/cohort/results/discussion and Tables 1, 2, 5, 10 and 11; Wang full-text Introduction, Results, Tables 1-2, Figure 4, Discussion and phenotype methods; Langer full-text Abstract, Subjects, Experimental setup, Results and Discussion; saved RefSNP responses and live records checked during review. Findings are curator paraphrases, not verbatim quotations; original title-only/abstract-snippet findings were replaced. Strong is a manually reviewed association-evidence grade, not the pipeline Catalog-retrieval heuristic, proof of causality or individual accuracy; the weaker rs11856995 candidate and differing rs10427255 allele directions are explicit. Educational strategy, supported allele pairs, genome coordinates, genotype copy counts and null personal outcomes are retained. Readability generalizations: common tendency/genes contribute summarizes group-level evidence without a fixed population prevalence or single-gene inheritance claim; near ZEB2/near NR2F2 is regional shorthand, not a causal assignment; brain/sensory-processing activity summarizes a small EEG study, not a settled mechanism; usually a minor quirk describes the source's non-disease framing while preserving situational disruption. Copy counts and application scope are editorial report policy. Citations on those policy/limit statements supply relevant scientific or marker context, not evidence that papers implemented this software. AUC explanations distinguish discrimination from probability and classification accuracy. Extra RefSNP rs1032507 alleles are documented without expanding supported calls. Full audit and generalization boundaries are recorded in curation/pipeline_trait_review_changes.md. Original pipeline run metadata and draft review status are preserved. Within-group consistency review on 2026-11-23: evidence grades describe genetic-association strength, not personal predictive accuracy. Counted supporting studies are primary human association reports for the modeled marker, including the original discovery report for its locus. Functional experiments, reviews and secondary summaries, other-marker or other-phenotype results, and background are retained as context without adding to the association-study count. Counts represent distinct included sources, not necessarily independent replications. Context findings can still support cited explanations and scientific limitations. Reader-facing prose uses American English spelling within this group; quoted evidence, source titles and original publication wording are preserved."
+  },
+  "review": {
+    "status": "approved",
+    "reviewer": "Yuliia",
+    "approved_at": "2026-12-03T11:13:03.334190Z",
+    "approved_sha256": "81ba1c0c92faf2fedd57cd550884de715632920e946aa703f32916238f566e5c"
+  }
+}

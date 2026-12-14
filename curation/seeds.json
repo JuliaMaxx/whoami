@@ -11,53 +11,327 @@
       "rsids": ["rs671"],
       "pmids": ["2562960", "37875790"],
       "gwas_terms": ["alcohol flushing"],
-      "effect": {"rsid": "rs671", "allele": "A", "results": {"no_copies": {"label": "No flush"}, "one_copy": {"label": "Flushes"}, "two_copies": {"label": "Flushes"}}, "pmid": "2562960"}
+      "effect": {
+        "rsid": "rs671",
+        "allele": "A",
+        "results": {
+          "no_copies": { "label": "No flush" },
+          "one_copy": { "label": "Flushes" },
+          "two_copies": { "label": "Flushes" }
+        },
+        "pmid": "2562960"
+      }
     },
     {
       "trait_id": "lactose_intolerance",
       "name": "Lactose Digestion Ability",
       "category": "nutrition",
-      "synonyms": ["lactose intolerance", "lactase persistence", "lactose digestion", "adult-type hypolactasia"],
+      "synonyms": [
+        "lactose intolerance",
+        "lactase persistence",
+        "lactose digestion",
+        "adult-type hypolactasia"
+      ],
       "keywords": ["lactose", "lactase", "dairy", "milk", "LCT", "MCM6"],
       "rsids": ["rs4988235", "rs182549"],
       "pmids": ["11788828", "17159977"],
       "gwas_terms": ["lactose intolerance"],
-      "effect": {"rsid": "rs4988235", "allele": "A", "results": {"no_copies": {"label": "Lactose intolerant"}, "one_copy": {"label": "Digests lactose"}, "two_copies": {"label": "Digests lactose"}}, "pmid": "11788828"}
+      "effect": {
+        "rsid": "rs4988235",
+        "allele": "A",
+        "results": {
+          "no_copies": { "label": "Lactose intolerant" },
+          "one_copy": { "label": "Digests lactose" },
+          "two_copies": { "label": "Digests lactose" }
+        },
+        "pmid": "11788828"
+      }
     },
     {
       "trait_id": "caffeine_metabolism",
       "name": "Caffeine Processing Speed",
       "category": "nutrition",
-      "synonyms": ["caffeine metabolism", "caffeine processing", "coffee metabolism"],
+      "synonyms": [
+        "caffeine metabolism",
+        "caffeine processing",
+        "coffee metabolism"
+      ],
       "keywords": ["caffeine", "coffee", "CYP1A2"],
       "rsids": ["rs762551"],
       "pmids": ["10233211", "16522833", "39613205"],
-      "gwas_terms": ["caffeine consumption", "caffeine measurement", "caffeine metabolite measurement"],
-      "phenotype_terms": ["rapid caffeine metabolizer", "fast caffeine metabolism", "rapid caffeine metabolism", "fast caffeine metabolizer", "slow caffeine metabolizer"],
-      "allele_aliases": {"rs762551": {"*1A": "A"}},
-      "effect": {"rsid": "rs762551", "allele": "A", "results": {"no_copies": {"label": "Slow"}, "one_copy": {"label": "Slow"}, "two_copies": {"label": "Fast"}}, "pmid": "16522833"}
+      "gwas_terms": [
+        "caffeine consumption",
+        "caffeine measurement",
+        "caffeine metabolite measurement"
+      ],
+      "phenotype_terms": [
+        "rapid caffeine metabolizer",
+        "fast caffeine metabolism",
+        "rapid caffeine metabolism",
+        "fast caffeine metabolizer",
+        "slow caffeine metabolizer"
+      ],
+      "allele_aliases": { "rs762551": { "*1A": "A" } },
+      "effect": {
+        "rsid": "rs762551",
+        "allele": "A",
+        "results": {
+          "no_copies": { "label": "Slow" },
+          "one_copy": { "label": "Slow" },
+          "two_copies": { "label": "Fast" }
+        },
+        "pmid": "16522833"
+      }
     },
     {
       "trait_id": "eye_color",
       "name": "Eye Color",
       "category": "appearance",
       "synonyms": ["eye colour", "iris color", "iris pigmentation"],
-      "keywords": ["eye color", "iris", "HERC2", "OCA2", "blue eyes", "brown eyes"],
+      "keywords": [
+        "eye color",
+        "iris",
+        "HERC2",
+        "OCA2",
+        "blue eyes",
+        "brown eyes"
+      ],
       "rsids": ["rs12913832"],
       "pmids": ["18252222", "18172690"],
       "gwas_terms": ["eye color"],
-      "effect": {"rsid": "rs12913832", "allele": "G", "results": {"no_copies": {"label": "Darker eyes"}, "one_copy": {"label": "Darker eyes"}, "two_copies": {"label": "Blue eyes"}}, "pmid": "18252222"}
+      "effect": {
+        "rsid": "rs12913832",
+        "allele": "G",
+        "results": {
+          "no_copies": { "label": "Darker eyes" },
+          "one_copy": { "label": "Darker eyes" },
+          "two_copies": { "label": "Blue eyes" }
+        },
+        "pmid": "18252222"
+      }
     },
     {
       "trait_id": "bitter_taste",
       "name": "Bitter Taste Response",
       "category": "nutrition",
-      "synonyms": ["bitter taste perception", "PTC tasting", "phenylthiocarbamide tasting", "bitter taste"],
+      "synonyms": [
+        "bitter taste perception",
+        "PTC tasting",
+        "phenylthiocarbamide tasting",
+        "bitter taste"
+      ],
       "keywords": ["bitter", "taste", "TAS2R38", "PTC", "PROP"],
       "rsids": ["rs713598"],
       "pmids": ["12595690"],
       "gwas_terms": ["bitter taste perception"],
-      "effect": {"rsid": "rs713598", "allele": "G", "results": {"no_copies": {"label": "Non-taster"}, "one_copy": {"label": "Medium taster"}, "two_copies": {"label": "Taster"}}, "pmid": "12595690"}
+      "effect": {
+        "rsid": "rs713598",
+        "allele": "G",
+        "results": {
+          "no_copies": { "label": "Non-taster" },
+          "one_copy": { "label": "Medium taster" },
+          "two_copies": { "label": "Taster" }
+        },
+        "pmid": "12595690"
+      }
+    },
+    {
+      "trait_id": "blond_hair_association",
+      "name": "Blond Hair Association",
+      "category": "appearance",
+      "synonyms": [
+        "blonde hair",
+        "natural blond hair",
+        "blond hair pigmentation"
+      ],
+      "keywords": [
+        "blond hair",
+        "hair pigmentation",
+        "KITLG",
+        "KIT ligand",
+        "hair follicle enhancer",
+        "LEF1"
+      ],
+      "rsids": ["rs12821256"],
+      "pmids": ["17952075", "24880339", "29662168"],
+      "gwas_terms": ["blond hair", "hair color", "strand of hair color"],
+      "effect": {
+        "rsid": "rs12821256",
+        "allele": "C",
+        "results": {
+          "no_copies": { "label": "Blond variant absent" },
+          "one_copy": { "label": "Blond variant present" },
+          "two_copies": { "label": "Blond variant present" }
+        },
+        "pmid": "24880339"
+      }
+    },
+    {
+      "trait_id": "caffeine_induced_anxiety_sensitivity",
+      "name": "Caffeine-induced Anxiety Sensitivity",
+      "category": "nutrition",
+      "synonyms": [
+        "caffeine-induced anxiety",
+        "caffeine anxiogenic response",
+        "anxiety after caffeine"
+      ],
+      "keywords": ["caffeine", "anxiety", "ADORA2A", "adenosine receptor"],
+      "rsids": ["rs5751876"],
+      "pmids": ["12825092", "18305461", "20520601"],
+      "gwas_terms": ["caffeine-induced anxiety"],
+      "phenotype_terms": [
+        "caffeine-induced anxiety",
+        "anxiogenic effects of caffeine",
+        "anxiety after caffeine administration"
+      ],
+      "effect": {
+        "rsid": "rs5751876",
+        "allele": "T",
+        "results": {
+          "no_copies": {
+            "label": "Lower sensitivity"
+          },
+          "one_copy": {
+            "label": "Lower sensitivity"
+          },
+          "two_copies": {
+            "label": "Higher sensitivity"
+          }
+        },
+        "pmid": "20520601"
+      }
+    },
+    {
+      "trait_id": "hair_curl_tendency",
+      "name": "Hair Curl Tendency",
+      "category": "appearance",
+      "synonyms": [
+        "hair curliness",
+        "hair curvature",
+        "hair shape",
+        "hair morphology"
+      ],
+      "keywords": [
+        "hair curl",
+        "straight hair",
+        "wavy hair",
+        "curly hair",
+        "trichohyalin",
+        "TCHH",
+        "TCHHL1"
+      ],
+      "rsids": ["rs17646946"],
+      "pmids": ["19896111", "20585627", "29220522", "33190678"],
+      "gwas_terms": ["hair shape", "hair morphology", "hair curliness"],
+      "effect": {
+        "rsid": "rs17646946",
+        "allele": "A",
+        "results": {
+          "no_copies": {
+            "label": "Higher curl tendency"
+          },
+          "one_copy": {
+            "label": "Intermediate tendency"
+          },
+          "two_copies": {
+            "label": "Lower curl tendency"
+          }
+        },
+        "pmid": "29220522"
+      }
+    },
+    {
+      "trait_id": "earwax_type",
+      "name": "Earwax Type",
+      "category": "appearance",
+      "synonyms": ["ear wax type", "cerumen type", "earwax phenotype"],
+      "keywords": ["earwax", "cerumen", "wet earwax", "dry earwax", "ABCC11"],
+      "rsids": ["rs17822931"],
+      "pmids": ["16444273", "19383836"],
+      "gwas_terms": ["earwax type"],
+      "effect": {
+        "rsid": "rs17822931",
+        "allele": "T",
+        "results": {
+          "no_copies": {
+            "label": "Wet earwax"
+          },
+          "one_copy": {
+            "label": "Wet earwax"
+          },
+          "two_copies": {
+            "label": "Dry earwax"
+          }
+        },
+        "pmid": "16444273"
+      }
+    },
+    {
+      "trait_id": "hair_thickness",
+      "name": "Hair Thickness",
+      "category": "appearance",
+      "synonyms": [
+        "hair fibre thickness",
+        "hair fiber thickness",
+        "hair shaft thickness",
+        "hair shaft diameter"
+      ],
+      "keywords": [
+        "hair thickness",
+        "hair diameter",
+        "EDAR",
+        "ectodysplasin A receptor",
+        "V370A"
+      ],
+      "rsids": ["rs3827760"],
+      "pmids": ["18065779", "18704500", "18561327", "23415220"],
+      "gwas_terms": ["hair thickness"],
+      "phenotype_terms": [
+        "hair fiber thickness",
+        "hair cross-sectional area",
+        "head hair thickness"
+      ],
+      "effect": {
+        "rsid": "rs3827760",
+        "allele": "G",
+        "results": {
+          "no_copies": {
+            "label": "Thickness variant absent"
+          },
+          "one_copy": {
+            "label": "Thicker-hair association"
+          },
+          "two_copies": {
+            "label": "Thicker-hair association"
+          }
+        },
+        "pmid": "18065779"
+      }
+    },
+    {
+      "trait_id": "photic_sneeze_reflex",
+      "name": "Photic Sneeze Reflex",
+      "category": "health",
+      "synonyms": [
+        "photic sneezing",
+        "light-induced sneezing",
+        "sunlight-induced sneezing",
+        "ACHOO syndrome"
+      ],
+      "keywords": [
+        "photic sneeze reflex",
+        "sneezing",
+        "bright light",
+        "sunlight",
+        "ZEB2"
+      ],
+      "rsids": ["rs10427255", "rs11856995", "rs1032507"],
+      "pmids": ["20585627", "30899065"],
+      "gwas_terms": ["photic sneeze reflex"],
+      "phenotype_terms": [
+        "sneezing in response to bright light",
+        "light-triggered sneezing"
+      ]
     }
   ]
 }

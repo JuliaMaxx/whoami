@@ -11,11 +11,11 @@ export function elapsed(startedAt: string, now: number) {
 // "Caffeine draft ready: 0 errors, 3 warnings", or why there is none.
 export function endedMessage({ info, record }: EndedRun) {
   const name = info.trait_name;
+  if (record?.cancelled || (!record && info.cancelling)) {
+    return `${name}: run cancelled, no draft written`;
+  }
   if (!record) {
     return `${name}: the run ended`;
-  }
-  if (record.cancelled) {
-    return `${name}: run cancelled, no draft written`;
   }
   if (record.error) {
     return `${name}: the run failed (${record.error})`;
@@ -29,14 +29,23 @@ export function endedMessage({ info, record }: EndedRun) {
   return `${name} draft ready: ${errors} error${errors === 1 ? '' : 's'}, ${warnings} warning${warnings === 1 ? '' : 's'}`;
 }
 
-// A research run that ended well wrote (or offers) a draft worth opening;
-// a redraft, a cancelled or a failed run is read in the trait's Runs tab.
+// Only finished, retained runs have something to open.
+export function endedWithSavedRun({ info, record }: EndedRun) {
+  return Boolean(
+    info.kind !== 'discover' &&
+    record?.completed_at &&
+    !record.cancelled &&
+    !record.error &&
+    (record.drafter || record.draft_path),
+  );
+}
+
+// A successful research run opens the draft; a redraft opens the Runs tab.
 export function endedWithDraft({ info, record }: EndedRun) {
   return (
     info.kind === 'research' &&
-    record !== null &&
-    !record.cancelled &&
-    !record.error
+    endedWithSavedRun({ info, record }) &&
+    Boolean(record?.draft_path)
   );
 }
 
@@ -141,12 +150,13 @@ export function countOf(count: number, word: string) {
   return `${count} ${word}${count === 1 ? '' : 's'}`;
 }
 
-// A file path as the project names it: "curation/first-pass/manual/x.json"
+// A file path as the project names it: "thesis/first-pass/manual/x.json"
 // instead of the whole path on the server's disk.
 export function projectPath(path: string) {
   const parts = path.split(/[\\/]/);
   const start = Math.max(
     parts.lastIndexOf('curation'),
+    parts.lastIndexOf('thesis'),
     parts.lastIndexOf('data'),
   );
   return start >= 0 ? parts.slice(start).join('/') : path;

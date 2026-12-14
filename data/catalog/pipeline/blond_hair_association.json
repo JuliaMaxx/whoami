@@ -1,0 +1,575 @@
+{
+  "schema_version": "1.0",
+  "id": "blond_hair_association",
+  "name": "Blond Hair Association",
+  "category": "appearance",
+  "keywords": [
+    "blond",
+    "hair",
+    "association",
+    "blond hair",
+    "hair pigmentation",
+    "KITLG",
+    "KIT ligand",
+    "hair follicle enhancer",
+    "LEF1",
+    "blonde hair",
+    "natural blond hair",
+    "blond hair pigmentation",
+    "rs12821256"
+  ],
+  "evidence_level": "strong",
+  "evidence_rationale": "Strong evidence for the association: Sulem et al. and Morgan et al. report genome-wide significant rs12821256 associations, and Guenther et al. provide functional evidence. This does not establish a personal hair-color prediction.",
+  "texts": {
+    "description": "Blond hair contains relatively little eumelanin, the pigment that makes hair brown or black.",
+    "simple_summary": "The C version of rs12821256 is associated with blond hair in European populations. Your result shows how many copies you carry.",
+    "technical_summary": "rs12821256 is a noncoding variant in a KITLG hair-follicle enhancer, a DNA control region. Its C allele is associated with blond hair in European studies.",
+    "model_limit_summary": "This report counts C copies at one marker. It does not combine other hair-color variants or predict whether your hair is blond, its exact shade or future color changes.",
+    "layers": {
+      "simple": [
+        {
+          "title": "What makes hair blond",
+          "body": "Hair color depends on pigment. Blond hair has relatively little of the dark pigment eumelanin; brown and black hair contain more. Many genes help determine how much pigment reaches the growing hair.",
+          "finding_ids": [
+            "f24"
+          ]
+        },
+        {
+          "title": "Hair color is a spectrum",
+          "body": "Blond, light brown, dark brown and black hair form a range of shades. A large study found many DNA variants associated with this range, so one marker describes only part of the genetic contribution.",
+          "finding_ids": [
+            "f27"
+          ]
+        },
+        {
+          "title": "Childhood hair can darken",
+          "body": "Some blond children have darker hair by their teenage years, particularly among people of European descent. This differs from later graying, when hair loses pigment. The marker result does not predict either change.",
+          "finding_ids": [
+            "f25",
+            "f27"
+          ]
+        },
+        {
+          "title": "Different populations, different genetic routes",
+          "body": "This marker was studied in European populations. Blond hair also occurs elsewhere: a study of Solomon Islanders identified a different genetic route involving TYRP1. The same appearance can have different genetic causes.",
+          "finding_ids": [
+            "f28",
+            "f29"
+          ]
+        }
+      ],
+      "genetic": [
+        {
+          "title": "The marker and its letters",
+          "body": "A marker is a position in DNA. At rs12821256, this report reads the T and C versions and counts C copies: TT has none, CT has one and CC has two. CT and CC share the variant-detected label, while their headlines show the copy count. This grouping is a display choice and does not imply equal effects or dominant inheritance. These are marker results, rather than hair-color categories.",
+          "finding_ids": [
+            "f1",
+            "f13",
+            "f19"
+          ]
+        },
+        {
+          "title": "A control region for KITLG",
+          "body": "This variant sits outside protein-coding DNA in a control region for KITLG. Such regions help regulate gene activity. Experiments link this region to hair pigmentation.",
+          "finding_ids": [
+            "f26"
+          ]
+        },
+        {
+          "title": "An association across studies",
+          "body": "Studies comparing blond hair with darker hair found that C was associated with higher odds of blond hair. The comparison groups differed between studies; this is a population association and does not give your personal probability.",
+          "finding_ids": [
+            "f13",
+            "f19"
+          ]
+        }
+      ],
+      "technical": [
+        {
+          "title": "What the functional tests showed",
+          "body": "Guenther et al. found that the blond-associated enhancer responded less to LEF1, a protein that helps activate genes, in cultured human cells. Matched mouse experiments also showed pigmentation differences. The precise downstream changes in pigment cells remain unresolved.",
+          "finding_ids": [
+            "f26"
+          ]
+        },
+        {
+          "title": "Why the paper uses different letters",
+          "body": "Guenther et al. describe the blond-associated allele as G on the complementary DNA strand. It corresponds to C in this report; their A corresponds to T. Letter differences therefore do not by themselves indicate disagreement.",
+          "finding_ids": [
+            "f1",
+            "f30"
+          ]
+        },
+        {
+          "title": "Association strength and prediction",
+          "body": "The included association records report an effect per C copy. This does not establish a dominant inheritance rule or show that one or two copies make someone blond. Hair color involves many variants, and this report has no combined prediction model.",
+          "finding_ids": [
+            "f13",
+            "f19",
+            "f27"
+          ]
+        }
+      ]
+    },
+    "practical_takeaway": [
+      {
+        "title": "Read the result as a copy count",
+        "body": "One or two copies means you carry C at this marker. No copies means you do not carry C here. It does not mean you lack all genetic contributions to blond hair; many other variants contribute to hair color.",
+        "finding_ids": [
+          "f1",
+          "f13",
+          "f27"
+        ]
+      },
+      {
+        "title": "Your observed color still matters",
+        "body": "A single marker cannot settle your hair color or its exact shade. Your hair may also have darkened since childhood. Read this result as one piece of genetic context alongside the color you actually observe.",
+        "finding_ids": [
+          "f25",
+          "f27"
+        ]
+      },
+      {
+        "title": "Keep the study populations in view",
+        "body": "The association evidence here comes from Icelandic, Dutch and white British participants. Applying it elsewhere requires care; the TYRP1 finding in Solomon Islanders illustrates why one marker cannot describe blond hair worldwide.",
+        "finding_ids": [
+          "f28",
+          "f31",
+          "f29"
+        ]
+      }
+    ],
+    "research_spotlight": [
+      {
+        "title": "From association to mechanism",
+        "body": "Sulem et al. identified the association in European samples. Guenther et al. later tested its regulatory activity, adding experimental evidence beyond the original statistical link.",
+        "finding_ids": [
+          "f19",
+          "f26",
+          "f28"
+        ]
+      },
+      {
+        "title": "A larger study revealed many contributors",
+        "body": "Morgan et al. analyzed 343,234 unrelated white British participants in UK Biobank. Blond hair was associated with over 200 variants, reinforcing why a result at rs12821256 captures only part of the picture.",
+        "finding_ids": [
+          "f27",
+          "f31"
+        ]
+      }
+    ]
+  },
+  "markers": [
+    {
+      "rsid": "rs12821256",
+      "gene": "KITLG (upstream regulatory region)",
+      "summary": "This report counts the blond-associated C allele at rs12821256, a regulatory marker upstream of KITLG.",
+      "alleles": [
+        "T",
+        "C"
+      ],
+      "placements": [
+        {
+          "genome_build": "GRCh37",
+          "chromosome": "12",
+          "position": 89328335
+        },
+        {
+          "genome_build": "GRCh38",
+          "chromosome": "12",
+          "position": 88934558
+        }
+      ],
+      "genotype_meanings": [
+        {
+          "genotype": "TT",
+          "meaning": "No copies of C at rs12821256. This describes this marker, not your hair color.",
+          "effect": "Blond-associated variant not detected",
+          "outcome": "no_copies"
+        },
+        {
+          "genotype": "CT",
+          "meaning": "One copy of C at rs12821256. This describes this marker, not your hair color.",
+          "effect": "Blond-associated variant detected",
+          "outcome": "one_copy"
+        },
+        {
+          "genotype": "CC",
+          "meaning": "Two copies of C at rs12821256. This describes this marker, not your hair color.",
+          "effect": "Blond-associated variant detected",
+          "outcome": "two_copies"
+        }
+      ],
+      "finding_ids": [
+        "f1",
+        "f13",
+        "f19",
+        "f26",
+        "f30"
+      ]
+    }
+  ],
+  "interpretation": {
+    "strategy": "decision_table",
+    "primary_marker": "rs12821256",
+    "rules": [
+      {
+        "genotype": "TT",
+        "outcome": "no_copies"
+      },
+      {
+        "genotype": "CT",
+        "outcome": "one_copy"
+      },
+      {
+        "genotype": "CC",
+        "outcome": "two_copies"
+      }
+    ],
+    "outcomes": {
+      "no_copies": {
+        "tone": "uncertain",
+        "label": "Blond-associated variant not detected",
+        "headline": "You have no copies of this blond-associated variant.",
+        "headline_tooltip": "No copies of C at rs12821256. This describes this marker, not your hair color.",
+        "card_tooltip": "TT at rs12821256: no copies of the blond-associated C allele.",
+        "outcome_summary": "You do not carry C at this marker. Other genetic variants can still contribute to blond hair.",
+        "finding_ids": [
+          "f1",
+          "f13",
+          "f19",
+          "f27"
+        ]
+      },
+      "one_copy": {
+        "tone": "uncertain",
+        "label": "Blond-associated variant detected",
+        "headline": "You have one copy of this blond-associated variant.",
+        "headline_tooltip": "One copy of C at rs12821256. This describes this marker, not your hair color.",
+        "card_tooltip": "CT at rs12821256: one copy of the blond-associated C allele.",
+        "outcome_summary": "You carry one copy of C, an allele associated with blond hair in European studies. This does not determine your hair color.",
+        "finding_ids": [
+          "f1",
+          "f13",
+          "f19",
+          "f27"
+        ]
+      },
+      "two_copies": {
+        "tone": "uncertain",
+        "label": "Blond-associated variant detected",
+        "headline": "You have two copies of this blond-associated variant.",
+        "headline_tooltip": "Two copies of C at rs12821256. This describes this marker, not your hair color.",
+        "card_tooltip": "CC at rs12821256: two copies of the blond-associated C allele.",
+        "outcome_summary": "You carry two copies of C, an allele associated with blond hair in European studies. This does not determine your hair color.",
+        "finding_ids": [
+          "f1",
+          "f13",
+          "f19",
+          "f27"
+        ]
+      },
+      "unavailable": {
+        "tone": "uncertain",
+        "label": "Unavailable",
+        "headline": "This marker could not be read from your file.",
+        "headline_tooltip": "rs12821256 was missing, unreadable or outside the positions or genotypes supported by this report.",
+        "card_tooltip": "No usable rs12821256 genotype was available in your file.",
+        "outcome_summary": "No trait result was assigned. The research remains available for context.",
+        "finding_ids": []
+      }
+    }
+  },
+  "evidence": {
+    "sources": [
+      {
+        "id": "dbsnp_rs12821256",
+        "name": "dbSNP rs12821256",
+        "url": "https://www.ncbi.nlm.nih.gov/snp/rs12821256",
+        "reference": "NCBI dbSNP, RefSNP rs12821256",
+        "notes": "Marker placements and alleles.",
+        "doi": null,
+        "pmid": null
+      },
+      {
+        "id": "pmid_17952075",
+        "name": "Sulem et al. 2007",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/17952075/",
+        "reference": "Nature genetics 2007; 39:1443-1452",
+        "notes": "Association and replication in Icelandic and Dutch participants. The rs12821256 effect in f19 is transcribed from GWAS Catalog association 5942 (GCST000118), which indexes this paper.",
+        "doi": "10.1038/ng.2007.13",
+        "pmid": "17952075"
+      },
+      {
+        "id": "pmid_24880339",
+        "name": "Guenther et al. 2014",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4704868/",
+        "reference": "Nature genetics 2014; 46:748-752",
+        "notes": "Functional experiments on the KITLG hair-follicle enhancer. Reports complementary-strand A/G alleles; G corresponds to forward-strand C.",
+        "doi": "10.1038/ng.2991",
+        "pmid": "24880339"
+      },
+      {
+        "id": "pmid_30531825",
+        "name": "Morgan et al. 2018",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6288091/",
+        "reference": "Nature communications 2018; 9:5271",
+        "notes": "Polygenic hair-color findings in UK Biobank. The rs12821256 effect in f13 is transcribed from GWAS Catalog association 35792924 (GCST006988), which indexes this paper.",
+        "doi": "10.1038/s41467-018-07691-z",
+        "pmid": "30531825"
+      },
+      {
+        "id": "medlineplus_hair_color",
+        "name": "MedlinePlus Genetics: Hair color",
+        "url": "https://medlineplus.gov/genetics/understanding/traits/haircolor/",
+        "reference": "US National Library of Medicine. Is hair color determined by genetics?",
+        "notes": "Background on melanin, many-gene inheritance and childhood darkening versus later greying.",
+        "doi": null,
+        "pmid": null
+      },
+      {
+        "id": "pmid_22556244",
+        "name": "Kenny et al. 2012",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/22556244/",
+        "reference": "Science 2012; 336(6081):554",
+        "notes": "Melanesian blond hair is caused by an amino acid change in TYRP1. Population context only; this report does not interpret TYRP1 genotypes.",
+        "doi": "10.1126/science.1217849",
+        "pmid": "22556244"
+      }
+    ],
+    "findings": [
+      {
+        "id": "f1",
+        "source_id": "dbsnp_rs12821256",
+        "statement": "RefSNP lists forward-strand T, A, C and G alleles at rs12821256. Its primary chromosome-12 placements are GRCh37:89328335 and GRCh38:88934558 (one-based). This entry interprets only the studied T/C pair.",
+        "locator": "RefSNP primary_snapshot_data.placements_with_allele; NC_000012.11 and NC_000012.12; SPDI zero-based positions converted to one-based",
+        "support": "context",
+        "rsid": "rs12821256",
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f13",
+        "source_id": "pmid_30531825",
+        "statement": "GWAS Catalog association 35792924, indexing Morgan et al. 2018, reports an odds ratio of 1.659 per rs12821256 C allele for blond versus brown/black hair (p = 2e-308). This is a relative-odds association, not an absolute probability.",
+        "locator": "GWAS Catalog association 35792924, study GCST006988",
+        "support": "supports",
+        "rsid": "rs12821256",
+        "allele": "C",
+        "phenotype": "Blond vs. brown/black hair color",
+        "population": "White British participants in UK Biobank; blond versus brown/black hair comparison.",
+        "quote": null
+      },
+      {
+        "id": "f19",
+        "source_id": "pmid_17952075",
+        "statement": "GWAS Catalog association 5942, indexing Sulem et al. 2007, reports an odds ratio of 2.32 per rs12821256 C allele for blond versus brown hair (p = 4e-30). This is a relative-odds association, not an absolute probability.",
+        "locator": "GWAS Catalog association 5942, study GCST000118",
+        "support": "supports",
+        "rsid": "rs12821256",
+        "allele": "C",
+        "phenotype": "Blond vs. brown hair color",
+        "population": "Icelandic participants, with replication in a second Icelandic sample and a Dutch sample.",
+        "quote": null
+      },
+      {
+        "id": "f24",
+        "source_id": "medlineplus_hair_color",
+        "statement": "Blond hair contains very little eumelanin; brown and black hair contain more. Many genes influence hair pigmentation.",
+        "locator": "Opening paragraphs and table: The type and amount of melanin determines hair color",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "Hair pigmentation",
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f25",
+        "source_id": "medlineplus_hair_color",
+        "statement": "Light hair can darken during childhood, particularly in people of European descent; later greying involves loss of pigment production. These are distinct changes.",
+        "locator": "Paragraphs beginning Hair color may change over time and Gray hair is partly hereditary",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "Hair-color changes with age",
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f26",
+        "source_id": "pmid_24880339",
+        "statement": "rs12821256 alters a KITLG hair-follicle enhancer. Cell assays found reduced LEF1 responsiveness; matched mouse transgenes differed in pigmentation. The downstream melanocyte mechanism remains unresolved.",
+        "locator": "Abstract; Figures 2-5; discussion paragraph beginning Additional studies will be required",
+        "support": "context",
+        "rsid": "rs12821256",
+        "allele": null,
+        "phenotype": "Hair pigmentation",
+        "population": "Human-cell assays and transgenic mice; European hair-color association context.",
+        "quote": null
+      },
+      {
+        "id": "f27",
+        "source_id": "pmid_30531825",
+        "statement": "Blond hair was associated with over 200 variants, with a continuum through brown to black hair. This establishes a polygenic trait, rather than a single-marker hair-color classification.",
+        "locator": "Abstract; Results and Discussion: Genome-wide association analysis of blonde hair colour",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "Blond hair and hair-color variation",
+        "population": "White British participants in UK Biobank.",
+        "quote": null
+      },
+      {
+        "id": "f28",
+        "source_id": "pmid_17952075",
+        "statement": "Sulem et al. studied 2,986 Icelanders and replicated associations in 2,718 additional Icelanders and 1,214 Dutch participants.",
+        "locator": "Abstract: discovery and replication samples",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "Pigmentation traits",
+        "population": "Icelandic and Dutch participants.",
+        "quote": null
+      },
+      {
+        "id": "f29",
+        "source_id": "pmid_22556244",
+        "statement": "Kenny et al. identified a TYRP1 amino-acid change as a major determinant of blond hair in Solomon Islanders, illustrating a genetic route distinct from the European KITLG association.",
+        "locator": "Abstract",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "Blond hair",
+        "population": "Solomon Islanders.",
+        "quote": null
+      },
+      {
+        "id": "f30",
+        "source_id": "pmid_24880339",
+        "statement": "The paper reports the blond-associated rs12821256 allele as G and the ancestral allele as A on the complementary strand. For the forward-strand T/C comparison used here, G corresponds to C and A to T.",
+        "locator": "Figure 1b; Figure 3 and accompanying text; complementary-base mapping checked against RefSNP",
+        "support": "context",
+        "rsid": "rs12821256",
+        "allele": "C",
+        "phenotype": "Blond hair",
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f31",
+        "source_id": "pmid_30531825",
+        "statement": "The primary analysis included 343,234 unrelated participants of white British ancestry in UK Biobank.",
+        "locator": "Methods: Study participants; Results and Discussion: UK Biobank",
+        "support": "context",
+        "rsid": null,
+        "allele": null,
+        "phenotype": "Natural hair color",
+        "population": "White British participants in UK Biobank.",
+        "quote": null
+      }
+    ]
+  },
+  "limitations": [
+    "The report counts copies at rs12821256 only; it does not combine the many variants contributing to hair color.",
+    "No absolute probability, exact shade or future color change is predicted. Carrying C does not establish blond hair, and TT does not exclude it.",
+    "The direct association evidence retained here comes from Icelandic, Dutch and white British participants. Applicability to other populations is not established by this entry.",
+    "Cell and mouse experiments support a regulatory effect; they do not measure an individual user's hair pigment or fully resolve the downstream melanocyte mechanism.",
+    "Only forward-strand T/C genotypes at the listed GRCh37 or GRCh38 positions are interpreted. Other alleles recorded by dbSNP are outside this report's scope."
+  ],
+  "citations": {
+    "evidence_level": [
+      "f13",
+      "f19",
+      "f26"
+    ],
+    "evidence_rationale": [
+      "f13",
+      "f19",
+      "f26",
+      "f27"
+    ],
+    "texts.description": [
+      "f24"
+    ],
+    "texts.simple_summary": [
+      "f13",
+      "f19"
+    ],
+    "texts.technical_summary": [
+      "f13",
+      "f19",
+      "f26"
+    ],
+    "texts.model_limit_summary": [
+      "f27",
+      "f25"
+    ],
+    "markers.rs12821256.placements.GRCh37": [
+      "f1"
+    ],
+    "markers.rs12821256.placements.GRCh38": [
+      "f1"
+    ],
+    "markers.rs12821256.alleles": [
+      "f1"
+    ],
+    "markers.rs12821256.gene": [
+      "f26"
+    ],
+    "limitations[0]": [
+      "f27"
+    ],
+    "limitations[1]": [
+      "f13",
+      "f19",
+      "f25",
+      "f27"
+    ],
+    "limitations[2]": [
+      "f28",
+      "f31",
+      "f29"
+    ],
+    "limitations[3]": [
+      "f26"
+    ],
+    "limitations[4]": [
+      "f1"
+    ],
+    "name": [
+      "f13",
+      "f19"
+    ],
+    "keywords": [
+      "f1",
+      "f26",
+      "f30"
+    ],
+    "rules.TT": [
+      "f1"
+    ],
+    "rules.CT": [
+      "f1"
+    ],
+    "rules.CC": [
+      "f1"
+    ]
+  },
+  "provenance": {
+    "method": "pipeline",
+    "run_id": "blond_hair_association-20261122T171256Z",
+    "generator": "whoami-research/3",
+    "prompt_version": "9006d5e4a30a",
+    "drafted_at": "2026-11-22T17:17:07.232895Z",
+    "notes": "Manually revised on 2026-11-23 following source review. Original pipeline run identifiers are retained as origin metadata. Results report whether the blond-associated C allele was detected, with copy counts in the headlines and uncertain tones. Sharing a label for CT and CC is an editorial display choice, not an equal-effect claim, a published dominant model or a calibrated phenotype prediction. Removed curator declaration f23, title-only findings, peripheral-marker findings and mixed-phenotype records; retained two explicit C-allele associations and added directly located functional and contextual findings. Alleles and positions checked against the saved RefSNP record; association values checked against saved GWAS Catalog response 005.json. Reviewed full text for Guenther and Morgan and MedlinePlus background. Review status remains draft. Result wording standardized across manual and pipeline drafts on 2026-11-23: labels and marker effects agree; variant labels retain copy counts in the details, study/tendency labels describe group associations, and unavailable results use shared input-status wording. Earwax type retains likely tones; other decision-table outcomes use uncertain tones. These are editorial display choices, with genotype rules, evidence, alleles and placements unchanged. Within-group consistency review on 2026-11-23: evidence grades describe genetic-association strength, not personal predictive accuracy. Counted supporting studies are primary human association reports for the modeled marker, including the original discovery report for its locus. Functional experiments, reviews and secondary summaries, other-marker or other-phenotype results, and background are retained as context without adding to the association-study count. Counts represent distinct included sources, not necessarily independent replications. Context findings can still support cited explanations and scientific limitations. Reader-facing prose uses American English spelling within this group; quoted evidence, source titles and original publication wording are preserved."
+  },
+  "review": {
+    "status": "approved",
+    "reviewer": "Yuliia",
+    "approved_at": "2026-12-03T11:12:54.606330Z",
+    "approved_sha256": "576388d1a22436fc9b69a6a1e0bb6880f5f4ea2d775433809478055cf724cdbb"
+  }
+}

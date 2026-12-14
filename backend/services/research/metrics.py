@@ -32,7 +32,7 @@ Contract used by ``run.py``::
   the template gets ``model_failed`` instead.
 
 These are measures to compare drafts, not grades: the human ratings
-(``curation/model-ratings.csv``) judge accuracy and interest."""
+(``thesis/model-ratings.csv``) judge accuracy and interest."""
 
 import json
 import platform

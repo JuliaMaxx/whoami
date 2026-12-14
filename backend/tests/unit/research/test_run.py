@@ -205,7 +205,9 @@ def test_template_fallback_when_the_model_endpoint_is_down(
     saved = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
     assert saved["drafter"] == "template" and saved["completed_at"]
     draft = TraitEntry.model_validate(
-        json.loads((folders["drafts"] / "alcohol_flush.json").read_text("utf-8"))
+        json.loads(
+            (folders["drafts"] / "pipeline" / "alcohol_flush.json").read_text("utf-8")
+        )
     )
     assert draft.provenance.run_id == record.run_id
     assert draft.provenance.prompt_version is None, "no prompt was used"
@@ -222,7 +224,9 @@ def test_model_draft_is_used_when_the_endpoint_answers(
     assert record.llm.prompt_version and len(record.llm.prompt_version) == 12
     # The model no longer reads papers: the draft is its only call.
     assert "llm_findings" not in [step.name for step in record.steps]
-    draft = json.loads((folders["drafts"] / "alcohol_flush.json").read_text("utf-8"))
+    draft = json.loads(
+        (folders["drafts"] / "pipeline" / "alcohol_flush.json").read_text("utf-8")
+    )
     assert "model-drafted" in draft["keywords"]
     assert draft["provenance"]["prompt_version"] == record.llm.prompt_version
     assert llm.log_dir == folders["runs"] / record.run_id / "llm"
@@ -260,13 +264,14 @@ def test_unresolvable_markers_fail_the_run_visibly(
 def test_existing_draft_is_kept_unless_overwrite(folders: dict[str, Path]) -> None:
     first = research(folders, use_llm=False)
     assert first.researched, "every search was made: the run can be redrafted"
-    target = folders["drafts"] / "alcohol_flush.json"
+    target = folders["drafts"] / "pipeline" / "alcohol_flush.json"
     # A curator's edited pipeline draft (only a readable one is ever replaced).
     edited = json.dumps({"provenance": {"method": "pipeline"}})
     target.write_text(edited, encoding="utf-8")
     later = datetime(2026, 11, 14, 13, 0, tzinfo=timezone.utc)
     second = run_module.research(
         "alcohol_flush",
+        seed=fakes.seed(),
         runs_dir=folders["runs"],
         drafts_dir=folders["drafts"],
         cache_dir=folders["cache"],
@@ -281,6 +286,7 @@ def test_existing_draft_is_kept_unless_overwrite(folders: dict[str, Path]) -> No
     assert second.draft_path and second.draft_path.endswith("draft.json")
     third = run_module.research(
         "alcohol_flush",
+        seed=fakes.seed(),
         runs_dir=folders["runs"],
         drafts_dir=folders["drafts"],
         cache_dir=folders["cache"],
@@ -315,7 +321,9 @@ def test_sources_nobody_cites_are_dropped_from_the_draft(
     )
     record = research(folders, use_llm=False)
     assert record.error is None
-    draft = json.loads((folders["drafts"] / "alcohol_flush.json").read_text("utf-8"))
+    draft = json.loads(
+        (folders["drafts"] / "pipeline" / "alcohol_flush.json").read_text("utf-8")
+    )
     assert [s["id"] for s in draft["evidence"]["sources"]] == [
         "dbsnp_rs671",
         "pmid_2562960",

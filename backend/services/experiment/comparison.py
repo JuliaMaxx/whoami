@@ -12,11 +12,11 @@ Contract used by ``__main__.py``::
   text (``model_failed``); ``template`` is a run with no model. A run whose
   model calls were all answered from the reply cache measured nothing new
   and is left out.
-- **Blind sheet.** ``curation/blind/<trait_id>/versions.md`` shows those
+- **Blind sheet.** ``thesis/blind/<trait_id>/versions.md`` shows those
   drafts, and the hand-written entry when the trait has one, as "Version A,
   B, C..." in a random order. The key is kept apart, in
-  ``curation/blind/keys/<trait_id>.json``. A rater fills
-  ``curation/model-ratings.csv`` by version letter without opening the key.
+  ``thesis/blind/keys/<trait_id>.json``. A rater fills
+  ``thesis/model-ratings.csv`` by version letter without opening the key.
   A key is never replaced while the ratings file has rows for its trait, and
   otherwise only with ``force``.
 - **Table.** Once a trait has a key, its rows are the key's versions (the
@@ -40,6 +40,7 @@ from backend.services.catalog import read_entry
 from backend.services.research.metrics import measure
 from backend.services.research.run import INPUTS_FILE
 from backend.services.research.types import RunRecord
+from backend.services.thesis_storage import run_record_files, thesis_path
 
 from .diff import ExperimentModel
 
@@ -140,7 +141,7 @@ def saved_runs(root: Path) -> list[tuple[RunRecord, Path]]:
     Runs from before the measures existed, and runs whose model calls all
     came from the reply cache, are left out."""
     found = []
-    for path in sorted((root / "curation" / "runs").glob("*/run.json")):
+    for path in run_record_files(root):
         try:
             record = RunRecord.model_validate_json(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -178,7 +179,7 @@ def hand_written(root: Path, trait_id: str) -> TraitEntry | None:
 
 
 def key_path(root: Path, trait_id: str) -> Path:
-    return root / "curation" / "blind" / "keys" / f"{trait_id}.json"
+    return thesis_path(root, "blind", "keys", f"{trait_id}.json")
 
 
 def write_blind(root: Path, trait_id: str, force: bool = False) -> tuple[Path, Path]:
@@ -209,13 +210,13 @@ def write_blind(root: Path, trait_id: str, force: bool = False) -> tuple[Path, P
     lines = [
         f"# {entries[0][1].name}: versions to rate",
         "",
-        "Rate every version in `curation/model-ratings.csv`, one row per version,",
+        "Rate every version in `thesis/model-ratings.csv`, one row per version,",
         "before opening the key. Count factual errors against the papers.",
         "",
     ]
     for letter, (_, entry) in zip(letters, entries):
         lines += [f"## Version {letter}", "", *entry_text(entry), ""]
-    sheet = root / "curation" / "blind" / trait_id / "versions.md"
+    sheet = thesis_path(root, "blind", trait_id, "versions.md")
     sheet.parent.mkdir(parents=True, exist_ok=True)
     sheet.write_text("\n".join(lines), encoding="utf-8", newline="\n")
     key = {
@@ -273,7 +274,7 @@ def entry_text(entry: TraitEntry) -> list[str]:
 
 
 def ratings_path(root: Path) -> Path:
-    return root / "curation" / "model-ratings.csv"
+    return thesis_path(root, "model-ratings.csv")
 
 
 def read_ratings(path: Path, problems: list[str]) -> list[Rating]:
@@ -449,7 +450,7 @@ def cached_only_runs(root: Path) -> list[RunRecord]:
     """Runs with a draft whose model calls were all answered from the reply
     cache: they measured nothing, so ``saved_runs`` leaves them out."""
     found = []
-    for path in sorted((root / "curation" / "runs").glob("*/run.json")):
+    for path in run_record_files(root):
         try:
             record = RunRecord.model_validate_json(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):

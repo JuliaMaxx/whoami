@@ -96,7 +96,7 @@ function NewManualDraft({
       ) : null}
       {taken ? (
         <p className="ui-detail-note mt-xs text-warning-content">
-          drafts/{traitId}.json already exists: open it from the list.
+          A manual draft of this trait already exists: open it from the list.
         </p>
       ) : null}
       <div className="mt-md">

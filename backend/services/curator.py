@@ -1,6 +1,6 @@
 """The curator's file operations: list, read, save, check, diff and approve entries.
 
-Entries live in three places: ``curation/drafts/`` (drafts of either method,
+Entries live in ``curation/drafts/<method>/`` (separate working drafts,
 never served), ``data/catalog/pipeline/`` and ``data/catalog/manual/`` (served
 only while approved and unedited). Approval writes the content hash into the
 review block; the terminal path (``python -m backend.services.curator``) and
@@ -52,6 +52,7 @@ from backend.models.trait import (
     linked_paths,
 )
 from backend.services.catalog import CATALOG_ROOT, trait_detail
+from backend.services.draft_storage import draft_files, draft_method, draft_path
 from backend.services.experiment.diff import diff_entries
 from backend.services.research import refsnp
 from backend.services.research.checks import check_entry
@@ -62,7 +63,6 @@ from backend.services.research.run import (
     ROOT,
     RUNNING,
     RUNS_DIR,
-    draft_method,
 )
 from backend.services.research.types import (
     Effect,
@@ -70,6 +70,7 @@ from backend.services.research.types import (
     RunInputs,
     RunRecord,
 )
+from backend.services.thesis_storage import thesis_path
 
 LOCATIONS: tuple[EntryLocation, ...] = ("drafts", "pipeline", "manual")
 CATALOGS: tuple[CatalogName, ...] = ("pipeline", "manual")
@@ -106,7 +107,7 @@ class EntryConflict(CuratorError):
     would overwrite."""
 
 
-FIRST_PASS_DIR = ROOT / "curation" / "first-pass"
+FIRST_PASS_DIR = thesis_path(ROOT, "first-pass")
 
 
 STALE_MESSAGE = (
@@ -156,10 +157,33 @@ class CuratorPaths:
             return self.drafts_dir
         return self.catalog_root / location
 
-    def path(self, location: EntryLocation, trait_id: str) -> Path:
+    def path(
+        self, location: EntryLocation, trait_id: str, method: CatalogName | None = None
+    ) -> Path:
         if not trait_id.replace("_", "").isalnum() or trait_id != trait_id.lower():
             raise EntryNotFound(f"{trait_id!r} is not a trait id")
-        return self.folder(location) / f"{trait_id}.json"
+        if location != "drafts":
+            return self.folder(location) / f"{trait_id}.json"
+        if method is not None:
+            return draft_path(self.drafts_dir, trait_id, method)
+        # Existing callers may omit the method when only one draft exists.
+        legacy = self.drafts_dir / f"{trait_id}.json"
+        if legacy.is_file() and draft_method(legacy) is None:
+            return legacy
+        candidates = [
+            path
+            for name in CATALOGS
+            if (path := draft_path(self.drafts_dir, trait_id, name)).is_file()
+        ]
+        if len(candidates) > 1:
+            raise EntryConflict(
+                f"both drafts of {trait_id} exist; specify manual or pipeline"
+            )
+        return (
+            candidates[0]
+            if candidates
+            else draft_path(self.drafts_dir, trait_id, "pipeline")
+        )
 
 
 def read_entry(path: Path) -> TraitEntry:
@@ -328,8 +352,8 @@ def run_effect(run_dir: Path | None) -> Effect | None:
 
 def checks_for(entry: TraitEntry, paths: CuratorPaths) -> list[CheckItem]:
     """The automatic checks. A marker with no RefSNP record in the cache or the
-    entry's run folder is a warning, not an error; a record that is there but
-    does not support the marker stays an error."""
+    entry's run folder is a warning for pipeline entries and ignored for manual
+    entries; a record that does not support the marker stays an error."""
     run_dir = run_folder(entry, paths.runs_dir)
     items = []
     resolved = cached_markers(entry, paths.cache_dir, run_dir)
@@ -337,6 +361,8 @@ def checks_for(entry: TraitEntry, paths: CuratorPaths) -> list[CheckItem]:
         level = result.level
         message = result.message
         if result.name == "marker_unresolved":
+            if entry.provenance.method == "manual":
+                continue
             level = "warning"
             message += (
                 " (no RefSNP record in the cache or the entry's run folder; run "
@@ -425,18 +451,29 @@ def same_as_approved(
 
 
 def list_entries(paths: CuratorPaths) -> list[EntrySummary]:
-    """Every entry file in the three folders; unreadable files are listed as
+    """Working drafts and catalog entries; unreadable files are listed as
     "invalid" with the parse error."""
     summaries = []
     for location in LOCATIONS:
         folder = paths.folder(location)
         if not folder.is_dir():
             continue
-        for path in sorted(folder.glob("*.json")):
+        files = (
+            draft_files(folder)
+            if location == "drafts"
+            else [(path, None) for path in sorted(folder.glob("*.json"))]
+        )
+        for path, method in files:
             try:
                 loaded = load(path)
+                if method and loaded.method != method:
+                    raise EntryInvalid(
+                        f"a {loaded.method} entry is stored in {method} drafts"
+                    )
             except CuratorError as error:
-                summaries.append(invalid_summary(location, path, error))
+                summary = invalid_summary(location, path, error)
+                summary.method = method
+                summaries.append(summary)
                 continue
             checks = checks_for(loaded.entry, paths) if loaded.entry else []
             summary = summarize(location, path, loaded, checks)
@@ -451,12 +488,17 @@ def coverage(entry: TraitEntry | DraftEntry) -> Coverage:
 
 
 def get_entry(
-    paths: CuratorPaths, location: EntryLocation, trait_id: str
+    paths: CuratorPaths,
+    location: EntryLocation,
+    trait_id: str,
+    method: CatalogName | None = None,
 ) -> EntryDetail:
-    path = paths.path(location, trait_id)
+    path = paths.path(location, trait_id, method)
     if not path.is_file():
         raise EntryNotFound(f"no {location} entry {trait_id}")
     loaded = load(path)
+    if location == "drafts" and method and loaded.method != method:
+        raise EntryInvalid(f"a {loaded.method} entry is stored in {method} drafts")
     entry = loaded.entry
     checks = checks_for(entry, paths) if entry is not None else []
     shown = entry or loaded.draft
@@ -483,6 +525,7 @@ def save_entry(
     entry: TraitEntry | None = None,
     expected_sha256: str | None = None,
     draft: DraftEntry | None = None,
+    method: CatalogName | None = None,
 ) -> EntryDetail:
     """Write an edited entry; approval is a separate, explicit step.
 
@@ -510,7 +553,11 @@ def save_entry(
             raise EntryInvalid(
                 f"a catalog entry must be complete: {missing_message(items)}"
             )
-    path = paths.path(location, trait_id)
+    if location == "drafts" and method and item.provenance.method != method:
+        raise EntryInvalid(
+            f"a {item.provenance.method} draft cannot be saved as {method}"
+        )
+    path = paths.path(location, trait_id, method)
     if not path.is_file():
         raise EntryNotFound(f"no {location} entry {trait_id}")
     try:
@@ -526,25 +573,30 @@ def save_entry(
             )
         review = on_disk.review
     write_entry(path, item.model_copy(update={"review": review}))
-    return get_entry(paths, location, trait_id)
+    return get_entry(paths, location, trait_id, method)
 
 
 def create_draft(
     paths: CuratorPaths, trait_id: str, name: str, category: TraitCategory
 ) -> EntryDetail:
     """A new, empty manual draft in the drafts folder."""
-    path = paths.path("drafts", trait_id)
+    path = paths.path("drafts", trait_id, "manual")
     if path.exists():
-        raise EntryConflict(f"drafts/{trait_id}.json already exists")
+        raise EntryConflict(f"a manual draft of {trait_id} already exists")
     write_entry(path, empty_draft(trait_id, name.strip(), category))
-    return get_entry(paths, "drafts", trait_id)
+    return get_entry(paths, "drafts", trait_id, "manual")
 
 
-def delete_draft(paths: CuratorPaths, trait_id: str, expected_sha256: str) -> None:
+def delete_draft(
+    paths: CuratorPaths,
+    trait_id: str,
+    expected_sha256: str,
+    method: CatalogName | None = None,
+) -> None:
     """Delete a draft file for good: either method, a broken file too. Run
     folders and first-pass copies stay. Refused when the file changed since
     the curator opened it (``expected_sha256`` as the list or detail gave it)."""
-    path = paths.path("drafts", trait_id)
+    path = paths.path("drafts", trait_id, method)
     if not path.is_file():
         raise EntryNotFound(f"no draft {trait_id}")
     require_unchanged(file_sha256(path), expected_sha256)
@@ -557,10 +609,10 @@ def manual_first_pass(paths: CuratorPaths, trait_id: str) -> Path:
 
 
 def take_first_pass(paths: CuratorPaths, trait_id: str) -> Path:
-    """Copy a complete manual draft to ``first-pass/manual/<id>.json``, the
+    """Copy a complete manual draft to ``thesis/first-pass/manual/<id>.json``, the
     experiment's untouched first version. Taken once: an existing copy is
     never replaced."""
-    path = paths.path("drafts", trait_id)
+    path = paths.path("drafts", trait_id, "manual")
     if not path.is_file():
         raise EntryNotFound(f"no draft {trait_id}")
     loaded = load(path)
@@ -608,6 +660,7 @@ def approve_entry(
     force: bool = False,
     overwrite: bool = False,
     expected_sha256: str | None = None,
+    method: CatalogName | None = None,
 ) -> tuple[EntrySummary, Path, str]:
     """Bind the entry to its content hash and place it in the catalog folder.
 
@@ -620,10 +673,12 @@ def approve_entry(
     reviewer = reviewer.strip()
     if not reviewer:
         raise EntryInvalid("approval needs a reviewer name")
-    source = paths.path(location, trait_id)
+    source = paths.path(location, trait_id, method)
     if not source.is_file():
         raise EntryNotFound(f"no {location} entry {trait_id}")
     loaded = load(source)
+    if location == "drafts" and method and loaded.method != method:
+        raise EntryInvalid(f"a {loaded.method} entry is stored in {method} drafts")
     require_unchanged(loaded.sha256, expected_sha256)
     if loaded.entry is None:
         raise EntryInvalid(
@@ -683,9 +738,7 @@ def run_researched(folder: Path, record: RunRecord) -> bool:
 
 def read_inputs(folder: Path) -> RunInputs | None:
     try:
-        return RunInputs.model_validate_json(
-            (folder / INPUTS_FILE).read_text("utf-8")
-        )
+        return RunInputs.model_validate_json((folder / INPUTS_FILE).read_text("utf-8"))
     except (OSError, ValueError):
         return None
 
@@ -703,7 +756,7 @@ def shown_run(folder: Path, record: RunRecord) -> bool:
 def list_runs(paths: CuratorPaths, trait_id: str) -> list[RunSummary]:
     """The trait's finished runs, and the one going on, newest first; an
     unreadable run is skipped."""
-    paths.path("drafts", trait_id)  # a plain trait id, or EntryNotFound
+    paths.path("drafts", trait_id, "pipeline")  # validate the trait id
     summaries = []
     records: dict[str, tuple[Path, RunRecord]] = {}
     folders = paths.runs_dir.glob(f"{trait_id}-*") if paths.runs_dir.is_dir() else []
@@ -855,7 +908,9 @@ def use_run_draft(paths: CuratorPaths, run_id: str) -> EntrySummary:
     """Copy a run's draft over the trait's draft in the drafts folder; never
     over a manual draft, nor over a file that cannot be read (it may be one)."""
     entry = run_draft(paths, run_id)
-    target = paths.path("drafts", entry.id)
+    if entry.provenance.method != "pipeline":
+        raise EntryInvalid("only a pipeline run can supply the pipeline draft")
+    target = paths.path("drafts", entry.id, "pipeline")
     if target.exists() and draft_method(target) != "pipeline":
         raise EntryConflict(
             f"drafts/{entry.id}.json is a manual draft or cannot be read: "
@@ -863,7 +918,7 @@ def use_run_draft(paths: CuratorPaths, run_id: str) -> EntrySummary:
             "first to use this draft)"
         )
     write_entry(target, entry)
-    return get_entry(paths, "drafts", entry.id).summary
+    return get_entry(paths, "drafts", entry.id, "pipeline").summary
 
 
 def drafting_seconds(paths: CuratorPaths) -> dict[str, list[float]]:
@@ -886,13 +941,17 @@ def drafting_seconds(paths: CuratorPaths) -> dict[str, list[float]]:
     return seconds
 
 
-def first_pass_path(paths: CuratorPaths, trait_id: str) -> Path:
+def first_pass_path(
+    paths: CuratorPaths, trait_id: str, method: CatalogName | None = None
+) -> Path:
     """The draft to compare: the drafts folder file, else the run's first pass
     (``runs/<run_id>/draft.json``) of the catalog entry."""
-    draft = paths.path("drafts", trait_id)
+    draft = paths.path("drafts", trait_id, method)
     if draft.is_file():
         return draft
-    for catalog in CATALOGS:
+    if method == "manual" and manual_first_pass(paths, trait_id).is_file():
+        return manual_first_pass(paths, trait_id)
+    for catalog in ((method,) if method else CATALOGS):
         path = paths.path(catalog, trait_id)
         if path.is_file():
             run_id = read_entry(path).provenance.run_id
@@ -915,7 +974,9 @@ def diff_entry(
     )
     if approved_path is None:
         raise EntryNotFound(f"no catalog entry {trait_id}")
-    draft_path = first_pass_path(paths, trait_id)
+    draft_path = first_pass_path(
+        paths, trait_id, read_entry(approved_path).provenance.method
+    )
     result = diff_entries(read_entry(draft_path), read_entry(approved_path))
     lines = [f"{trait_id}: {draft_path} -> {approved_path}"]
     for name, counts in (("text slots", result.texts), ("facts", result.facts)):
@@ -952,6 +1013,7 @@ def main(argv: list[str] | None = None) -> int:
     check = commands.add_parser("check", help="run the automatic checks")
     check.add_argument("location", choices=LOCATIONS)
     check.add_argument("trait_id")
+    check.add_argument("--method", choices=CATALOGS, default=None)
     diff = commands.add_parser(
         "diff", help="slot-level changes from the draft to the catalog entry"
     )
@@ -960,6 +1022,7 @@ def main(argv: list[str] | None = None) -> int:
     approve_cmd = commands.add_parser("approve", help="approve into a catalog")
     approve_cmd.add_argument("trait_id")
     approve_cmd.add_argument("--reviewer", required=True, help="your name")
+    approve_cmd.add_argument("--method", choices=CATALOGS, default=None)
     approve_cmd.add_argument(
         "--from", dest="location", choices=LOCATIONS, default="drafts"
     )
@@ -986,14 +1049,15 @@ def main(argv: list[str] | None = None) -> int:
             for item in list_entries(paths):
                 print(
                     f"{item.location:8} {item.state:8} {item.trait_id:24} "
-                    f"errors={item.errors} warnings={item.warnings}"
+                    f"errors={item.errors} warnings={item.warnings} "
+                    f"method={item.method or 'unknown'}"
                     + (f" {item.error}" if item.error else "")
                 )
         elif args.command == "diff":
             for line in diff_entry(paths, args.trait_id, args.catalog):
                 print(line)
         elif args.command == "check":
-            detail = get_entry(paths, args.location, args.trait_id)
+            detail = get_entry(paths, args.location, args.trait_id, args.method)
             for outcome in detail.checks:
                 print(f"{outcome.level:7} {outcome.name}: {outcome.message}")
             print(f"state={detail.summary.state} sha256={detail.content_sha256}")
@@ -1008,6 +1072,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.force,
                 args.overwrite,
                 args.expected_sha256,
+                args.method,
             )
             print(f"approved {summary.trait_id} -> {target} ({digest[:12]})")
     except CuratorError as error:

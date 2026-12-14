@@ -209,7 +209,7 @@ export interface paths {
         put?: never;
         /**
          * Take First Pass
-         * @description Copy a complete manual draft to curation/first-pass/manual, once.
+         * @description Copy a complete manual draft to thesis/first-pass/manual, once.
          */
         post: operations["take_first_pass_curator_entries_drafts__trait_id__first_pass_post"];
         delete?: never;
@@ -2855,6 +2855,7 @@ export interface operations {
         parameters: {
             query: {
                 expected_sha256: string;
+                method?: ("manual" | "pipeline") | null;
             };
             header?: never;
             path: {
@@ -2948,7 +2949,9 @@ export interface operations {
     };
     read_entry_curator_entries__location___trait_id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                method?: ("manual" | "pipeline") | null;
+            };
             header?: never;
             path: {
                 location: "drafts" | "pipeline" | "manual";
@@ -2980,7 +2983,9 @@ export interface operations {
     };
     save_entry_curator_entries__location___trait_id__put: {
         parameters: {
-            query?: never;
+            query?: {
+                method?: ("manual" | "pipeline") | null;
+            };
             header?: never;
             path: {
                 location: "drafts" | "pipeline" | "manual";
@@ -3016,7 +3021,9 @@ export interface operations {
     };
     approve_entry_curator_entries__location___trait_id__approve_post: {
         parameters: {
-            query?: never;
+            query?: {
+                method?: ("manual" | "pipeline") | null;
+            };
             header?: never;
             path: {
                 location: "drafts" | "pipeline" | "manual";

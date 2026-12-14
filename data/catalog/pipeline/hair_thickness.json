@@ -1,0 +1,501 @@
+{
+  "schema_version": "1.0",
+  "id": "hair_thickness",
+  "name": "Hair Thickness",
+  "category": "appearance",
+  "keywords": [
+    "hair",
+    "thickness",
+    "hair thickness",
+    "hair diameter",
+    "EDAR",
+    "ectodysplasin A receptor",
+    "V370A",
+    "hair fibre thickness",
+    "hair fiber thickness",
+    "hair shaft thickness",
+    "hair shaft diameter",
+    "rs3827760"
+  ],
+  "evidence_level": "strong",
+  "evidence_rationale": "Strong evidence for the association: Fujimoto and colleagues reported an EDAR hair-strand thickness association in Southeast Asian samples and replicated it in Japanese participants. Cell experiments and mouse models support a biological effect of EDAR signaling and the V370A variant. This does not establish a personal thickness prediction or accuracy across populations.",
+  "texts": {
+    "description": "Hair thickness means the thickness of individual scalp-hair strands. It is different from how many hairs you have or how full your hair looks.",
+    "simple_summary": "The G version of rs3827760 in EDAR is associated with thicker hair strands in studies of Asian populations. Your result shows how many copies you carry.",
+    "technical_summary": "rs3827760 is a protein-altering EDAR variant known as V370A. Its forward-strand G allele is associated with greater scalp-hair strand thickness in human studies, with functional support from cell and mouse experiments.",
+    "model_limit_summary": "This report counts G copies at one marker. It does not measure your hair, combine other genetic or non-genetic influences, or predict your actual strand thickness, hair density or hair loss.",
+    "layers": {
+      "simple": [
+        {
+          "title": "Strand thickness and fullness",
+          "body": "Here, thickness describes an individual scalp-hair strand. Researchers measured the area of a cut across the strand, rather than the number of hairs on the scalp. This result is about strand thickness, not overall fullness or hair loss.",
+          "finding_ids": [
+            "f13"
+          ]
+        },
+        {
+          "title": "A variant linked to thicker strands",
+          "body": "Studies in Thai-Mai, Indonesian and Japanese participants linked a common EDAR variant to thicker hair strands. We call it the thicker-hair variant as a convenient shorthand for that association; it is not a guarantee about your hair.",
+          "finding_ids": [
+            "f12",
+            "f13",
+            "f21"
+          ]
+        },
+        {
+          "title": "What your result tells you",
+          "body": "AA means no G copies, AG means one and GG means two at this marker. Carrying G does not guarantee thick hair, and having no G copies does not establish thin or average hair. The result describes this part of your DNA rather than measuring your appearance.",
+          "finding_ids": [
+            "f12",
+            "f13",
+            "f21"
+          ]
+        }
+      ],
+      "genetic": [
+        {
+          "title": "The marker and its gene",
+          "body": "rs3827760 changes a building block of the EDAR protein from valine to alanine. The change is called V370A. In this report, G identifies the alanine version and A the valine version. EDAR is the gene investigated in the hair-thickness studies.",
+          "finding_ids": [
+            "f1",
+            "f12",
+            "f21"
+          ]
+        },
+        {
+          "title": "How EDAR relates to hair",
+          "body": "EDAR makes a receptor, a protein on the cell surface that takes part in signals involved in hair-follicle development. The alanine version produced stronger signals in cell experiments. Increasing Edar activity in mice produced enlarged follicles and thicker hairs; that experiment supports the pathway, rather than predicting how thick a person's hair will be.",
+          "finding_ids": [
+            "f14"
+          ]
+        },
+        {
+          "title": "Copies are not a hair category",
+          "body": "The decision table distinguishes no G copies, one G copy and two G copies. AG and GG share the thickness-associated variant detected label, while their headlines show the copy count. This grouping is a display choice; it does not imply equal effects, dominant inheritance or twice the effect with two copies. The marker does not determine your actual strand thickness. The association was studied in particular populations, not against a universal average.",
+          "finding_ids": [
+            "f12",
+            "f13",
+            "f21"
+          ]
+        }
+      ],
+      "technical": [
+        {
+          "title": "Why papers use different letters",
+          "body": "The original paper calls the thickness-associated version EDAR 1540C, using T/C notation. The current EDAR transcript describes the substitution as c.1109T>C, producing p.Val370Ala. EDAR is read from the opposite DNA strand, so its C corresponds to forward-strand G and its T to forward-strand A. These are different notations for the same studied variant.",
+          "finding_ids": [
+            "f1",
+            "f12",
+            "f21"
+          ]
+        },
+        {
+          "title": "What the experiments show",
+          "body": "Mou and colleagues compared EDAR protein versions in cells and increased Edar activity in transgenic mice. Kamberov and colleagues later introduced the specific V370A change into the mouse Edar gene and observed increased hair thickness. This strengthens the biological interpretation, but mouse hair measurements are not an estimate of a human carrier's strand diameter.",
+          "finding_ids": [
+            "f14",
+            "f15"
+          ]
+        },
+        {
+          "title": "Association strength and prediction",
+          "body": "The Japanese replication found an association with hair cross-sectional area at P = 2.7 x 10^-6; the combined Thai-Mai, Indonesian and Japanese analysis reported P = 3.8 x 10^-10. These statistics describe evidence for an association, not an individual probability or an amount of extra thickness. This report does not turn them into a personal prediction.",
+          "finding_ids": [
+            "f13"
+          ]
+        }
+      ]
+    },
+    "practical_takeaway": [
+      {
+        "title": "Read this as a genetic clue",
+        "body": "Use the result to understand one researched influence on strand thickness. It does not tell you whether your hair is thin, average or thick, or explain how full it looks. Your observed hair and this marker result answer different questions.",
+        "finding_ids": [
+          "f12",
+          "f13"
+        ]
+      },
+      {
+        "title": "No product prescription",
+        "body": "The studies behind this result examine hair morphology and EDAR biology. This report does not use your genotype to choose a shampoo, protein treatment, moisturizer, brush or styling routine. Those product recommendations were not established by the evidence used here.",
+        "finding_ids": [
+          "f12",
+          "f13",
+          "f14",
+          "f15"
+        ]
+      }
+    ],
+    "research_spotlight": [
+      {
+        "title": "The original human association",
+        "body": "Fujimoto and colleagues identified EDAR as a candidate and associated its 1540C version with greater hair thickness. Their reporter assays also suggested an effect on NF-kappaB, a protein complex involved in switching genes on. The paper's C version corresponds to G in this report.",
+        "finding_ids": [
+          "f12",
+          "f21"
+        ]
+      },
+      {
+        "title": "Replication in Japan",
+        "body": "A separate Fujimoto paper tested a Japanese population after the earlier Thai-Mai and Indonesian studies. The association with hair cross-sectional area was replicated, strengthening the case that the finding was not limited to the original Southeast Asian samples.",
+        "finding_ids": [
+          "f13"
+        ]
+      },
+      {
+        "title": "Testing the specific variant in mice",
+        "body": "Kamberov and colleagues made mice carrying the EDAR370A variant and found increased hair thickness. This provides experimental support for an effect of the variant. The human association and the mouse experiment remain distinct kinds of evidence.",
+        "finding_ids": [
+          "f15"
+        ]
+      }
+    ]
+  },
+  "markers": [
+    {
+      "rsid": "rs3827760",
+      "gene": "EDAR",
+      "summary": "rs3827760 is an EDAR protein-altering variant. This report reads forward-strand A/G genotypes and counts G copies, the version associated with thicker scalp-hair strands in the included human research.",
+      "alleles": [
+        "A",
+        "G"
+      ],
+      "placements": [
+        {
+          "genome_build": "GRCh37",
+          "chromosome": "2",
+          "position": 109513601
+        },
+        {
+          "genome_build": "GRCh38",
+          "chromosome": "2",
+          "position": 108897145
+        }
+      ],
+      "genotype_meanings": [
+        {
+          "genotype": "AA",
+          "meaning": "AA means no copies of G at rs3827760. This identifies the marker result, not your actual strand thickness.",
+          "effect": "Thickness-associated variant not detected",
+          "outcome": "no_copies"
+        },
+        {
+          "genotype": "AG",
+          "meaning": "AG means one copy of G at rs3827760. This identifies the marker result, not your actual strand thickness.",
+          "effect": "Thickness-associated variant detected",
+          "outcome": "one_copy"
+        },
+        {
+          "genotype": "GG",
+          "meaning": "GG means two copies of G at rs3827760. This identifies the marker result, not your actual strand thickness.",
+          "effect": "Thickness-associated variant detected",
+          "outcome": "two_copies"
+        }
+      ],
+      "finding_ids": [
+        "f1",
+        "f12",
+        "f13",
+        "f21"
+      ]
+    }
+  ],
+  "interpretation": {
+    "strategy": "decision_table",
+    "primary_marker": "rs3827760",
+    "rules": [
+      {
+        "genotype": "AA",
+        "outcome": "no_copies"
+      },
+      {
+        "genotype": "AG",
+        "outcome": "one_copy"
+      },
+      {
+        "genotype": "GG",
+        "outcome": "two_copies"
+      }
+    ],
+    "outcomes": {
+      "no_copies": {
+        "tone": "uncertain",
+        "label": "Thickness-associated variant not detected",
+        "headline": "You have no copies of this thickness-associated variant.",
+        "headline_tooltip": "Your rs3827760 genotype is AA: no copies of the EDAR version associated with thicker strands in the studied populations.",
+        "card_tooltip": "Your rs3827760 genotype is AA. This result describes a strand-thickness association, not hair density or hair loss.",
+        "outcome_summary": "You do not carry G at this marker. This does not mean your hair is thin or average; the marker alone cannot determine your strand thickness.",
+        "finding_ids": [
+          "f1",
+          "f12",
+          "f13",
+          "f21"
+        ]
+      },
+      "one_copy": {
+        "tone": "uncertain",
+        "label": "Thickness-associated variant detected",
+        "headline": "You have one copy of this thickness-associated variant.",
+        "headline_tooltip": "Your rs3827760 genotype is AG: one copy of the EDAR version associated with thicker strands in the studied populations.",
+        "card_tooltip": "Your rs3827760 genotype is AG. This result describes a strand-thickness association, not hair density or hair loss.",
+        "outcome_summary": "You carry one copy of G, associated with thicker strands in the studied Asian populations. Your actual strand thickness cannot be determined from this marker alone.",
+        "finding_ids": [
+          "f1",
+          "f12",
+          "f13",
+          "f21"
+        ]
+      },
+      "two_copies": {
+        "tone": "uncertain",
+        "label": "Thickness-associated variant detected",
+        "headline": "You have two copies of this thickness-associated variant.",
+        "headline_tooltip": "Your rs3827760 genotype is GG: two copies of the EDAR version associated with thicker strands in the studied populations.",
+        "card_tooltip": "Your rs3827760 genotype is GG. This result describes a strand-thickness association, not hair density or hair loss.",
+        "outcome_summary": "You carry two copies of G, associated with thicker strands in the studied Asian populations. Your actual strand thickness cannot be determined from this marker alone.",
+        "finding_ids": [
+          "f1",
+          "f12",
+          "f13",
+          "f21"
+        ]
+      },
+      "unavailable": {
+        "tone": "uncertain",
+        "label": "Unavailable",
+        "headline": "This marker could not be read from your file.",
+        "headline_tooltip": "rs3827760 was missing, unreadable or outside the positions or genotypes supported by this report.",
+        "card_tooltip": "No usable rs3827760 genotype was available in your file.",
+        "outcome_summary": "No trait result was assigned. The research remains available for context.",
+        "finding_ids": []
+      }
+    }
+  },
+  "evidence": {
+    "sources": [
+      {
+        "id": "dbsnp_rs3827760",
+        "name": "dbSNP rs3827760",
+        "url": "https://www.ncbi.nlm.nih.gov/snp/rs3827760",
+        "reference": "NCBI dbSNP, RefSNP rs3827760",
+        "notes": "Forward alleles, GRCh37/GRCh38 placements, EDAR protein consequence and complementary transcript notation. Also annotates an overlapping RANBP2 intron; that annotation is not the hair-thickness mechanism.",
+        "doi": null,
+        "pmid": null
+      },
+      {
+        "id": "pmid_18065779",
+        "name": "Fujimoto et al. 2008 (discovery)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/18065779/",
+        "reference": "Human molecular genetics 2008; 17:835-843",
+        "notes": "A scan for genetic determinants of human hair morphology: EDAR is associated with Asian hair thickness. Human association and reporter assays; original 1540T/C notation is complementary to forward A/G. Reviewed abstract, not full text.",
+        "doi": "10.1093/hmg/ddm355",
+        "pmid": "18065779"
+      },
+      {
+        "id": "pmid_18704500",
+        "name": "Fujimoto et al. 2008 (replication)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/18704500/",
+        "reference": "Human genetics 2008; 124:179-185",
+        "notes": "A replication study confirmed the EDAR gene to be a major contributor to population differentiation regarding head hair thickness in Asia. Japanese replication and combined Thai-Mai/Indonesian/Japanese analysis. Reviewed abstract, not full text.",
+        "doi": "10.1007/s00439-008-0537-1",
+        "pmid": "18704500"
+      },
+      {
+        "id": "pmid_18561327",
+        "name": "Mou et al. 2008",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/18561327/",
+        "reference": "Human mutation 2008; 29:1405-1411",
+        "notes": "Enhanced ectodysplasin-A receptor (EDAR) signaling alters multiple fiber characteristics to produce the East Asian hair form. Distinguishes in-vitro protein comparison from increased Edar activity in transgenic mice. Reviewed abstract, not full text.",
+        "doi": "10.1002/humu.20795",
+        "pmid": "18561327"
+      },
+      {
+        "id": "pmid_23415220",
+        "name": "Kamberov et al. 2013",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3575602/",
+        "reference": "Cell 2013; 152:691-702",
+        "notes": "Modeling recent human evolution in mice by expression of a selected EDAR variant. Variant-specific knock-in mouse evidence; human findings on other organs are outside this report. Reviewed abstract and full-text hair-thickness results.",
+        "doi": "10.1016/j.cell.2013.01.016",
+        "pmid": "23415220"
+      }
+    ],
+    "findings": [
+      {
+        "id": "f1",
+        "source_id": "dbsnp_rs3827760",
+        "statement": "RefSNP lists forward alleles A, C and G at rs3827760, with one-based chromosome-2 positions 109513601 on GRCh37 and 108897145 on GRCh38. The modeled A>G change is EDAR c.1109T>C, p.Val370Ala (V370A); the record also lists a RANBP2 intronic consequence. This report interprets A/G genotypes only.",
+        "locator": "Saved RefSNP response refsnp-001.json: primary_snapshot_data.placements_with_allele, NC_000002.11/.12 and NM_022336.4; allele_annotations, EDAR NP_071731.1. Genomic HGVS positions are one-based.",
+        "support": "context",
+        "rsid": "rs3827760",
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      },
+      {
+        "id": "f12",
+        "source_id": "pmid_18065779",
+        "statement": "Fujimoto and colleagues associated the EDAR 1540C allele with increased hair thickness. The paper identifies the change as 1540T/C, 370Val/Ala, and reports that reporter assays suggested altered downstream NF-kappaB activity. Its thickness-associated transcript C corresponds to forward G at rs3827760 (see f1/f21).",
+        "locator": "Abstract: EDAR candidate, directional 1540C association and reporter-gene assay sentences; strand conversion cross-checked against RefSNP NM_022336.4 and genomic A>G.",
+        "support": "supports",
+        "rsid": "rs3827760",
+        "allele": "G",
+        "phenotype": "Scalp-hair strand thickness",
+        "population": "Thai-Mai and Indonesian samples, identified in the subsequent replication abstract (f13); sample counts not extracted.",
+        "quote": null
+      },
+      {
+        "id": "f13",
+        "source_id": "pmid_18704500",
+        "statement": "The replication paper describes earlier Thai-Mai and Indonesian head-hair fiber-thickness associations and tests a Japanese population. EDAR 1540T/C was associated with hair cross-sectional area in Japanese participants (P = 2.7 x 10^-6) and in the combined Thai-Mai, Indonesian and Japanese analysis (P = 3.8 x 10^-10). The measured phenotype is the size of individual hair cross-sections, not scalp-hair density or hair loss.",
+        "locator": "Abstract: prior populations, Japanese replication, hair cross-sectional area and combined-population results. The phenotype exclusions describe the scope of this report, not additional tested outcomes.",
+        "support": "supports",
+        "rsid": "rs3827760",
+        "allele": null,
+        "phenotype": "Scalp-hair cross-sectional area",
+        "population": "Japanese replication; combined Thai-Mai, Indonesian and Japanese analysis. Sample counts not extracted.",
+        "quote": null
+      },
+      {
+        "id": "f14",
+        "source_id": "pmid_18561327",
+        "statement": "EDAR is a cell-surface receptor involved in hair-follicle development. The derived EDAR370A protein had stronger signaling output than EDAR370V in vitro. Elevating Edar activity in transgenic mice produced enlarged follicles and thicker individual hairs. The cell comparison and the increased-activity mouse model are distinct experiments.",
+        "locator": "Abstract: receptor function; in-vitro EDAR370A/370V comparison; increased Edar activity, hair thickening and enlarged follicle sentences.",
+        "support": "context",
+        "rsid": "rs3827760",
+        "allele": null,
+        "phenotype": "EDAR signaling and experimental hair morphology",
+        "population": "In-vitro protein comparison and transgenic mice; not a human prediction-validation cohort.",
+        "quote": null
+      },
+      {
+        "id": "f15",
+        "source_id": "pmid_23415220",
+        "statement": "A knock-in mouse model carrying the specific EDAR V370A substitution showed increased hair thickness. The study measured mouse hair size using medulla-cell counts across hair shafts and supports a biological effect of the variant; those measurements do not provide an individual human strand-diameter prediction.",
+        "locator": "Abstract; Results, Generation of 370A mouse model and 370A increases hair thickness in mice; Figure 3; Experimental Procedures, Mouse hair size.",
+        "support": "context",
+        "rsid": "rs3827760",
+        "allele": null,
+        "phenotype": "Hair thickness in variant-specific knock-in mice",
+        "population": "EDAR370A knock-in mice compared with other Edar genotypes; human individual prediction not evaluated by this experiment.",
+        "quote": null
+      },
+      {
+        "id": "f21",
+        "source_id": "dbsnp_rs3827760",
+        "statement": "At the modeled A>G genomic substitution, forward G maps to C in EDAR transcript NM_022336.4 (c.1109T>C), encoding alanine at protein position 370; forward A maps to transcript T, encoding valine. Thus the original paper's thickness-associated 1540C/370A version corresponds to forward G.",
+        "locator": "Saved RefSNP placements_with_allele: compare A>G alleles on NC_000002.11/.12 with T>C on NM_022336.4; allele_annotations EDAR NP_071731.1 position 369 (zero-based); paper abstract f12 supplies legacy 1540C/370A notation.",
+        "support": "context",
+        "rsid": "rs3827760",
+        "allele": null,
+        "phenotype": null,
+        "population": null,
+        "quote": null
+      }
+    ]
+  },
+  "limitations": [
+    "This report assesses only rs3827760. Other genetic and non-genetic influences are not modeled, and the result does not measure actual strand thickness, hair density or hair loss.",
+    "No personal probability, thickness threshold or increase in strand diameter is predicted. No G copies does not establish thin or average hair; one or two G copies does not guarantee thick hair or imply identical effects.",
+    "The direct human thickness evidence comes from Thai-Mai, Indonesian and Japanese samples. These studies do not establish equal effect sizes or prediction accuracy across populations, and the result does not infer your ancestry.",
+    "Cell assays and mouse models support EDAR biology but are not human prediction-validation studies. The strong evidence grade describes the association and functional support, not the accuracy of this personal report.",
+    "Only forward-strand A/G genotypes at the listed GRCh37 or GRCh38 positions are interpreted. RefSNP also lists a forward C allele, which is outside this report's scope. The papers' transcript C corresponds to forward G, not that additional forward C allele."
+  ],
+  "citations": {
+    "name": [
+      "f13"
+    ],
+    "keywords": [
+      "f1",
+      "f12"
+    ],
+    "evidence_level": [
+      "f12",
+      "f13",
+      "f14",
+      "f15"
+    ],
+    "evidence_rationale": [
+      "f12",
+      "f13",
+      "f14",
+      "f15"
+    ],
+    "texts.description": [
+      "f13"
+    ],
+    "texts.simple_summary": [
+      "f12",
+      "f13",
+      "f21"
+    ],
+    "texts.technical_summary": [
+      "f1",
+      "f12",
+      "f14",
+      "f15",
+      "f21"
+    ],
+    "texts.model_limit_summary": [
+      "f12",
+      "f13"
+    ],
+    "markers.rs3827760.alleles": [
+      "f1"
+    ],
+    "markers.rs3827760.placements.GRCh37": [
+      "f1"
+    ],
+    "markers.rs3827760.placements.GRCh38": [
+      "f1"
+    ],
+    "rules.AA": [
+      "f1",
+      "f21"
+    ],
+    "rules.AG": [
+      "f1",
+      "f21"
+    ],
+    "rules.GG": [
+      "f1",
+      "f21"
+    ],
+    "limitations[0]": [
+      "f12",
+      "f13"
+    ],
+    "limitations[1]": [
+      "f12",
+      "f13",
+      "f21"
+    ],
+    "limitations[2]": [
+      "f13"
+    ],
+    "limitations[3]": [
+      "f12",
+      "f13",
+      "f14",
+      "f15"
+    ],
+    "limitations[4]": [
+      "f1",
+      "f21"
+    ]
+  },
+  "provenance": {
+    "method": "pipeline",
+    "run_id": "hair_thickness-20261122T180827Z",
+    "generator": "whoami-research/3",
+    "prompt_version": "9006d5e4a30a",
+    "drafted_at": "2026-11-22T18:10:06.665940Z",
+    "notes": "Manually revised on 2026-11-23 following source review; original pipeline origin metadata retained. Corrected trait-relevant gene from overlapping RANBP2 annotation to EDAR; removed curator-declared f16 and peripheral eyebrow, beard, straightness and population-structure evidence. Replaced title-only findings with source-specific paraphrases (quote fields null), and added explicit allele/strand conversion f21. Verified alleles, placements and EDAR protein consequence against the saved RefSNP response. Reviewed Fujimoto discovery/replication and Mou abstracts, plus Kamberov abstract and full-text hair-thickness results; no exhaustive supplement review or independent reanalysis. Strong evidence grade refers to the association, not personal prediction. Readability generalizations: thicker-hair variant means the G-associated version, not a guarantee or sole cause; strand thickness covers the human cross-sectional-area phenotype and is not a calibrated diameter measurement; Asian populations is shorthand for the named Thai-Mai, Indonesian and Japanese samples, not all Asian populations. EDAR signaling and cell/mouse findings are summarized without implying a complete human mechanism. AA/AG/GG retain separate no/one/two G-copy results with uncertain tones. AG and GG share a variant-detected label, with distinct copy counts in the headlines; this does not imply thin/average/thick classes, equal effects or dominant inheritance. Scope and no-product-prescription citations identify what the retained evidence addresses, not research validation of application behavior or universal absence of product research. Unsupported product/styling advice removed. Original run, first-pass copies, seed, manual draft and catalog were not edited; review remains draft. Result wording standardized across manual and pipeline drafts on 2026-11-23: labels and marker effects agree; variant labels retain copy counts in the details, study/tendency labels describe group associations, and unavailable results use shared input-status wording. Earwax type retains likely tones; other decision-table outcomes use uncertain tones. These are editorial display choices, with genotype rules, evidence, alleles and placements unchanged. Within-group consistency review on 2026-11-23: evidence grades describe genetic-association strength, not personal predictive accuracy. Counted supporting studies are primary human association reports for the modeled marker, including the original discovery report for its locus. Functional experiments, reviews and secondary summaries, other-marker or other-phenotype results, and background are retained as context without adding to the association-study count. Counts represent distinct included sources, not necessarily independent replications. Context findings can still support cited explanations and scientific limitations. Reader-facing prose uses American English spelling within this group; quoted evidence, source titles and original publication wording are preserved."
+  },
+  "review": {
+    "status": "approved",
+    "reviewer": "Yuliia",
+    "approved_at": "2026-12-03T11:13:01.643058Z",
+    "approved_sha256": "9f17fd56cf4bf3e30a7d61952c2efb21cc7676f6df27b39c876a8918bb00de8d"
+  }
+}

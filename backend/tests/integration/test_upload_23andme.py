@@ -1,24 +1,14 @@
 """The 23andMe traits fixture through the HTTP routes: the provider is reported
 and the reviewed alcohol flush wording is shown for an AG call on build 37."""
 
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-import pytest
 from fastapi.testclient import TestClient
-
-from backend.main import app
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURE = ROOT / "backend/tests/dna_samples/23andme/23andme_traits.txt"
 HEADLINE = "You are likely to flush after drinking alcohol."
-
-
-@pytest.fixture(scope="module")
-def client() -> Iterator[TestClient]:
-    with TestClient(app, raise_server_exceptions=False) as active:
-        yield active
 
 
 def post(client: TestClient, route: str) -> Any:

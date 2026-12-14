@@ -1,8 +1,8 @@
 """Tabulate the thesis measures from what the experiment leaves on disk.
 
-Every input is optional: ``curation/effort.csv``, ``curation/readability.csv``,
+Every input is optional: ``thesis/effort.csv``, ``thesis/readability.csv``,
 ``curation/runs/*/run.json``, the pipeline drafts, the manual first passes in
-``curation/first-pass/manual``, the two catalogs and the DNA fixtures. A
+``thesis/first-pass/manual``, the two catalogs and the DNA fixtures. A
 missing input gives an empty table; a malformed row or file is listed under
 problems and skipped, never raised."""
 
@@ -15,9 +15,11 @@ from pydantic import Field, ValidationError
 from backend.models.api import CatalogName, TraitAnalysisMetrics
 from backend.models.trait import EDUCATIONAL, UNAVAILABLE, TraitEntry
 from backend.services.catalog import Catalog, load_catalogs, read_entry
+from backend.services.draft_storage import draft_path
 from backend.services.evaluator import evaluate
 from backend.services.ingest import decode_upload, read_upload
 from backend.services.research.types import RunRecord
+from backend.services.thesis_storage import run_record_files, thesis_path
 
 from .diff import AlleleCheck, DiffResult, ExperimentModel, diff_entries
 from .slots import slots
@@ -149,10 +151,10 @@ def build_report(root: Path) -> Report:
     root = Path(root).resolve()
     problems: list[str] = []
     effort_rows = _read_csv(
-        root / "curation" / "effort.csv", EFFORT_COLUMNS, EffortRow, problems
+        thesis_path(root, "effort.csv"), EFFORT_COLUMNS, EffortRow, problems
     )
     readability_rows = _read_csv(
-        root / "curation" / "readability.csv",
+        thesis_path(root, "readability.csv"),
         READABILITY_COLUMNS,
         ReadabilityRow,
         problems,
@@ -206,11 +208,8 @@ def _read_csv(
 
 
 def _read_runs(root: Path, problems: list[str]) -> list[tuple[Path, RunRecord]]:
-    runs_dir = root / "curation" / "runs"
-    if not runs_dir.is_dir():
-        return []
     found: list[tuple[Path, RunRecord]] = []
-    for path in sorted(runs_dir.glob("*/run.json")):
+    for path in run_record_files(root):
         try:
             record = RunRecord.model_validate_json(path.read_text(encoding="utf-8-sig"))
         except (OSError, ValueError) as error:
@@ -363,20 +362,23 @@ def _first_pass(
     approved: TraitEntry,
     runs: list[tuple[Path, RunRecord]],
 ) -> Path | None:
-    """A manual entry's first pass is the copy in curation/first-pass/manual.
-    A pipeline entry's is its untouched output: the draft of the run the entry
-    names, else the newest run of the trait, else the working draft in
-    curation/drafts."""
+    """A manual entry's first pass is the copy in thesis/first-pass/manual.
+    A pipeline entry's is its preserved first-pass snapshot, else the draft of
+    the run the entry names, else the newest run of the trait, else the working
+    draft in curation/drafts. Legacy artifact locations remain readable."""
     if method == "manual":
-        copy = root / "curation" / "first-pass" / "manual" / f"{approved.id}.json"
+        copy = thesis_path(root, "first-pass", "manual", f"{approved.id}.json")
         return copy if copy.is_file() else None
+    snapshot = thesis_path(root, "first-pass", "pipeline", f"{approved.id}.json")
+    if snapshot.is_file():
+        return snapshot
     candidates = [
         run_dir / "draft.json"
         for run_dir, record in runs
         if record.trait_id == approved.id
     ]
     named = [p for p in candidates if p.parent.name == approved.provenance.run_id]
-    working = root / "curation" / "drafts" / f"{approved.id}.json"
+    working = draft_path(root / "curation" / "drafts", approved.id, "pipeline")
     for path in [*named, *reversed(candidates), working]:
         if path.is_file():
             return path
