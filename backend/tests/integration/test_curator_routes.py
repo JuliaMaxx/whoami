@@ -341,14 +341,13 @@ def test_refsnp_route_lists_the_letters_and_warns_on_a_palindromic_site(
     """The seed form looks a marker up in dbSNP (a fake fetch here) and offers
     its letters; a C/G pair says to check the allele against dbSNP."""
     import backend.routes.curator as curator_routes
-    from backend.services.research.run import CACHE_DIR
 
     asked: list[str] = []
 
     def fake_fetch(url: str) -> tuple[int, bytes]:
         asked.append(url)
         number = url.rstrip("/").rsplit("/", 1)[-1]
-        path = CACHE_DIR / f"rs{number}.json"
+        path = FIXTURES / f"refsnp-rs{number}.json"
         return (200, path.read_bytes()) if path.is_file() else (404, b"{}")
 
     monkeypatch.setattr(curator_routes, "refsnp_fetch", fake_fetch)
